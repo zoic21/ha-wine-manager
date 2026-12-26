@@ -51,7 +51,7 @@ async def test_inventory(wine_server, width, scheme):
         await panel.locator(".face").first.click()
         await button("Retour à la cave").click()
         await button(
-            "Ouvrir une bouteille de Domaine des Mûriers · Les Terrasses 2022"
+            "Ouvrir une bouteille de Domaine des Mûriers · Les Terrasses 2022 · Rouge"
         ).click()
 
         await panel.get_by_role("button", name="Emplacement").click()
@@ -452,4 +452,57 @@ async def test_blend(wine_server, page):
     await expect(box).to_have_count(0)
     wine = next(iter(entry.runtime_data.data["wines"].values()))
     assert wine["format"] == 72.5 and wine["grapes"] == "Syrah, Grenache"
+    await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_incomplete_filter(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="Haut")
+    (rack,) = cellar.data["racks"]
+    base = {
+        "producer": "Domaine du Val",
+        "color": "Rouge",
+        "country": "FR",
+        "region": "Bourgogne",
+        "grapes": "Pinot noir",
+    }
+    for wine in (
+        dict(base, score_red_meat=0),
+        dict(base, wine="Le Clos"),
+        dict(base, wine="La Côte", pairing="Agneau"),
+        dict(base, wine="Les Pins", color="Blanc", grapes="Chardonnay"),
+    ):
+        await change(cellar, "create", rack=rack, wine=wine, quantity=2)
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    filters = panel.get_by_role("button", name="Filtrer et trier")
+    await filters.click()
+    await dialog.locator("ha-switch").click()
+    await dialog.get_by_role("button", name="Type de vin").click()
+    await page.get_by_role("menuitem", name="Rouge").click()
+    await check_width(panel)
+    await dialog.get_by_role("button", name="Appliquer").click()
+    await expect(dialog).to_have_count(0)
+    await expect(panel.locator(".face")).to_have_count(1)
+    await expect(panel.locator(".face")).to_contain_text("Le Clos")
+    await expect(panel.locator(".face .missing")).to_have_text("Accords")
+    await check_width(panel)
+    await panel.get_by_role("button", name="Liste", exact=True).click()
+    await panel.locator(".face").click()
+    await expect(panel.locator(".drawer .missing")).to_contain_text("Accords")
+    await page.keyboard.press("Escape")
+    await expect(panel.locator(".face")).to_have_count(1)
+    key = next(k for k, w in cellar.data["wines"].items() if w.get("wine") == "Le Clos")
+    await change(
+        cellar, "edit", id=key, wine=dict(base, wine="Le Clos", pairing="Viande rouge")
+    )
+    await expect(panel.locator(".empty")).to_contain_text("Aucun résultat")
+    await panel.get_by_role("button", name="À compléter", exact=True).click()
+    await expect(panel.locator(".face")).to_have_count(3)
+    await filters.click()
+    await dialog.get_by_role("button", name="Réinitialiser").click()
+    await expect(panel.locator(".face")).to_have_count(4)
     await check_width(panel)

@@ -16,7 +16,7 @@ from homeassistant.util.hass_dict import HassKey
 from .cellar import ID, Cellar, whole
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate
-from .sommelier import QUESTION, SommelierError, ask
+from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
 from .tracker import TrackerView
 
 DOMAIN = "wine_manager"
@@ -81,7 +81,11 @@ async def async_setup_entry(hass, entry):
         sidebar_title="Wine Manager",
         sidebar_icon="mdi:bottle-wine",
         module_url=f"/{DOMAIN}/{name}/panel.js",
-        config={"entry_id": entry.entry_id, "options": dict(entry.options)},
+        config={
+            "entry_id": entry.entry_id,
+            "options": dict(entry.options),
+            "meal_patterns": MEAL_PATTERNS,
+        },
         require_admin=False,
         handle_safe_area=True,
     )
@@ -237,7 +241,7 @@ async def estimate_scores(hass, connection, msg):
             )
     except Exception:  # noqa: BLE001 - Do not expose provider data.
         suggestions = None
-    if suggestions is None or (not complete and not suggestions):
+    if suggestions is None:
         connection.send_error(
             msg["id"],
             "unavailable",

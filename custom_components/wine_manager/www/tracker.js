@@ -29,7 +29,7 @@ function preview(result) {
       el(
         "div",
         { className: "line" },
-        el("span", {}, shortTitle(wine), el("small", {}, rack)),
+        el("span", {}, shortTitle(wine), el("small", {}, wine.color + " · " + rack)),
         el("b", {}, "× " + quantity),
       ),
     ),

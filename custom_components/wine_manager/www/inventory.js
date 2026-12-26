@@ -1,4 +1,4 @@
-import { scores, taste, countryName } from "./forms.js";
+import { fields, scores, taste, countryName } from "./forms.js";
 
 // Inventory views share a single snapshot. Only the integration writes stock.
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
@@ -42,7 +42,7 @@ export const wineName = (w) => join(w.producer, w.wine);
 export const title = (w) => wineName(w) + " " + (w.vintage || "NM");
 const volume = (w) => format.format(w.format) + " cl";
 export const shortTitle = (w) => join(title(w), w.format === 75 ? "" : volume(w));
-export const description = (w) => join(title(w), volume(w), !w.wine && w.area, !w.wine && w.color);
+export const description = (w) => join(title(w), volume(w), w.color, !w.wine && w.area);
 
 // Group once per snapshot for the plan, capacity checks and the stock counter.
 export function countStock(wines) {
@@ -103,7 +103,7 @@ export function winePreview(w) {
       "div",
       {},
       el("strong", {}, join(title(w), volume(w))),
-      el("small", {}, join(w.area || w.color, bottles(quantity(w)) + " en cave")),
+      el("small", {}, join(w.color, w.area, bottles(quantity(w)) + " en cave")),
     ),
   );
 }
@@ -117,7 +117,7 @@ export function dot(color) {
 function card(p, [id, w]) {
   const count = quantity(w);
   const size = w.format === 75 ? "" : volume(w);
-  const name = shortTitle(w);
+  const name = join(shortTitle(w), w.color);
   const locations = Object.keys(w.stock);
   const position = locations.map((k) => p.data.racks[k].name).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
@@ -139,6 +139,10 @@ function card(p, [id, w]) {
       ),
     ),
   );
+  if (p.filters.incomplete) {
+    const missing = missingFields(w).join(" · ");
+    face.querySelector(".summary").append(el("small", { className: "missing", title: missing }, missing));
+  }
   const jump = el(
     "button",
     {
@@ -184,12 +188,19 @@ export function matches(w, q) {
   );
 }
 
+function missingFields(w) {
+  const keys = ["producer", "country", "region", "grapes"].filter((key) => !w[key]);
+  if (!w.pairing && !Object.keys(scores).some((key) => w[key] != null)) keys.push("pairing");
+  return keys.map((key) => fields[key]);
+}
+
 export function results(p) {
   const f = p.filters;
   const items = Object.entries(p.data.wines).filter(
     ([, w]) =>
       quantity(w) &&
       matches(w, p.search) &&
+      (!f.incomplete || missingFields(w).length) &&
       (!f.color || f.color === w.color) &&
       (!f.period || periods[maturity(w)] === f.period),
   );
@@ -383,6 +394,20 @@ export function inventory(p) {
     return;
   }
   const filters = [p.filters.color, p.filters.period, p.filters.order].filter(Boolean).join(" · ");
+  if (p.filters.incomplete) {
+    p.main.append(
+      button(
+        fields.incomplete,
+        () => {
+          p.filters.incomplete = false;
+          p.index = 0;
+          p.renderPage();
+        },
+        "plain",
+        "close",
+      ),
+    );
+  }
   if (filters) p.main.append(button(filters, () => p.reset(), "plain", "close"));
   p.results = el("section", { ariaLive: "polite" });
   p.main.append(p.results);
@@ -551,7 +576,13 @@ export function detail(p, id, receipt) {
         p.editor(id);
       }),
     );
-  const content = el("section", { className: "identity" }, label(w), identity(w));
+  const info = identity(w);
+  if (p.filters.incomplete && !p.page[0] && p.view !== "racks") {
+    const missing = missingFields(w);
+    if (missing.length)
+      info.append(el("small", { className: "missing" }, [fields.incomplete, ...missing].join(" · ")));
+  }
+  const content = el("section", { className: "identity" }, label(w), info);
   const stock = el("div", { className: "line" }, el("strong", {}, bottles(count) + " en cave"));
   if (p.admin)
     stock.append(

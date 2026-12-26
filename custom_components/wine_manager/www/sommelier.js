@@ -21,7 +21,6 @@ const meals = [
     score: "score_red_meat",
     glyph: "food-steak",
     image: "viande",
-    match: /\b(viandes? rouges?|agneau|gigot|boeuf|bœuf|entrecote|steak|magret|canard|gibier)\b/,
     types: ["Rouge"],
     fallback: "Les tanins du rouge équilibrent le gras d’une viande grillée.",
   },
@@ -29,7 +28,6 @@ const meals = [
     score: "score_white_meat",
     glyph: "food-drumstick",
     image: "volaille",
-    match: /\b(viandes? blanches?|volailles?|poulets?|poularde|chapon|dinde|pintade|veau|porc|lapin|blanquette)\b/,
     types: ["Blanc", "Rosé"],
     fallback: "Pour une volaille rôtie, privilégiez la fraîcheur et peu de tanins.",
   },
@@ -37,7 +35,6 @@ const meals = [
     score: "score_fish",
     glyph: "fish",
     image: "poisson",
-    match: /\b(poissons?|saumon|truite|cabillaud|sole|dorade|daurade|thon|turbot)\b/,
     types: ["Blanc", "Bulles"],
     fallback: "Un vin frais souligne la finesse du poisson sans masquer ses saveurs.",
   },
@@ -45,8 +42,6 @@ const meals = [
     score: "score_seafood",
     glyph: "waves",
     image: "fruits-de-mer",
-    match:
-      /\b(fruits? de mer|huitres?|crustaces?|coquillages?|crevettes?|homard|langoustines?|moules|saint[- ]jacques)\b/,
     types: ["Blanc", "Bulles"],
     fallback: "Avec des coquillages, recherchez un vin vif et sec qui accompagne les notes iodées.",
   },
@@ -54,7 +49,6 @@ const meals = [
     score: "score_vegetarian",
     glyph: "leaf",
     image: "vegetarien",
-    match: /\b(vegetarien(?:ne)?s?|vegetale?s?|legumes?|ratatouille|tian|champignons?|asperges?|aubergines?)\b/,
     types: ["Rosé", "Blanc", "Orange"],
     fallback: "Un vin frais et fruité accompagne les légumes rôtis sans dominer le plat.",
   },
@@ -62,7 +56,6 @@ const meals = [
     score: "score_apero",
     glyph: "glass-cocktail",
     image: "apero",
-    match: /\b(apero|aperitif|tapas|olives?|charcuteries?)\b/,
     types: ["Rosé", "Bulles", "Blanc"],
     fallback: "Servi frais, ce vin apporte du contraste aux bouchées salées de l’apéritif.",
   },
@@ -70,7 +63,6 @@ const meals = [
     score: "score_cheese",
     glyph: "cheese",
     image: "fromage",
-    match: /\b(fromages?|chevre|comte|raclette|brie|roquefort)\b/,
     types: ["Blanc", "Rouge", "Bulles"],
     fallback: "Avec un fromage à pâte pressée, ce vin équilibre la richesse du lait.",
   },
@@ -78,7 +70,6 @@ const meals = [
     score: "score_dessert",
     glyph: "cake-variant",
     image: "dessert",
-    match: /\b(desserts?|patisseries?|chocolat|gateaux?|tartes? aux fruits|tatin|creme brulee)\b/,
     types: [],
     fallback: "La douceur de ce vin accompagne un dessert fruité.",
   },
@@ -87,7 +78,8 @@ const threadPath = "/sommelier/discussion";
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
 
 function pairings(p, meal) {
-  const { match, types, fallback } = meal;
+  const { types, fallback } = meal;
+  const match = new RegExp(p.config.meal_patterns[meal.score]);
   const options = [];
   for (const [id, w] of Object.entries(p.data.wines)) {
     const stage = maturity(w);
@@ -276,7 +268,6 @@ function wineKey(w) {
     w &&
     JSON.stringify([
       description(w),
-      w.color,
       w.price,
       w.area,
       w.region,
@@ -284,6 +275,7 @@ function wineKey(w) {
       w.classification,
       w.aromas,
       ...Object.keys(taste).map((key) => w[key]),
+      ...Object.keys(scores).map((key) => w[key]),
       w.grapes,
       w.start,
       w.end,

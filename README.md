@@ -33,6 +33,10 @@ Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capaci
 
 ## Compléter une fiche
 
+Dans **Ma cave**, ouvrez **Filtrer et trier** en grille ou en liste, activez **À compléter** puis touchez **Appliquer**. Le filtre affiche les vins en stock auxquels il manque le domaine, le pays, la région, les cépages ou les accords. Un accord écrit ou un seul score, même à 0 %, suffit pour les accords. Les champs manquants apparaissent sur la carte et dans la fiche. Une fois la fiche complétée et enregistrée, elle disparaît des résultats filtrés.
+
+Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/captures/filtre-mobile.webp) · [Grille sur ordinateur](docs/captures/a-completer-ordinateur.webp)
+
 - Vérifiez le **format**. Vous pouvez choisir une contenance dans la liste ou saisir une autre valeur en centilitres, par exemple `72,5`. Les formats enregistrés sont proposés lors des prochains ajouts.
 - Dans **Cépages**, touchez **Ajouter** pour chercher un cépage puis recommencez pour chaque variété de l’assemblage. La croix retire uniquement le cépage choisi. Vous pouvez ajouter une variété absente de la liste.
 - Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les domaines, cuvées, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
@@ -52,7 +56,7 @@ Captures de Home Assistant avec une fiche fictive et des réponses IA simulées 
 
 Quand l’export contient un nom sans producteur, Wine Manager reprend le nom dans **Domaine** et laisse la cuvée vide. L’aperçu indique combien de références sont concernées. Les anciennes fiches sans domaine restent consultables. Renseignez le domaine lors de leur prochaine modification.
 
-Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, le millésime et le format. Sans cuvée, le type et l’appellation distinguent également les références. Si vous complétez une fiche importée, Wine Manager garde aussi la référence d’origine pour éviter un doublon lors d’un nouvel import. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
+Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, la couleur, le millésime et le format. Sans cuvée, elle tient aussi compte de l’appellation. Trois rouges et deux blancs d’une même cuvée apparaissent donc sur deux lignes dans l’aperçu. Si vous complétez une fiche importée, Wine Manager garde aussi la référence d’origine pour éviter un doublon lors d’un nouvel import. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
 
 L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
 
@@ -63,7 +67,7 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
 3. Vérifiez le domaine, les cépages et le format. Quand la contenance est illisible, la fiche propose **75 cl** et affiche aussi les autres formats du vin présents en cave. Vérifiez le format avant de compléter un stock. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
-4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
+4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Si la couleur est absente ou incertaine, vérifiez-la avant de choisir la référence. Une couleur, un millésime ou un format différent crée une référence distincte.
 5. Choisissez la quantité et la clayette. Pour une nouvelle référence, vous pouvez indiquer le prix et la date d’achat. Pour un réassort, le prix est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 
 ## Historique et statistiques
@@ -83,7 +87,7 @@ Sur `main`, après la préversion `0.5.0-dev.3`, le **Sommelier** propose huit a
 
 [Aperçu sur mobile](docs/captures/accords-mobile.webp) · [Aperçu sur ordinateur](docs/captures/accords-ordinateur.webp)
 
-La lecture d’une étiquette peut proposer huit scores indépendants dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Cette action envoie à la tâche IA du scan la description du vin et ses accords, sans photo, prix ni notes de dégustation. Vérifiez le résultat puis enregistrez.
+La lecture d’une étiquette peut proposer huit scores indépendants dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Comme **Compléter avec l’IA**, cette commande conserve les scores déjà saisis, y compris 0 %. Pour réestimer un accord, effacez sa valeur au préalable. L’estimation envoie à la tâche IA du scan la description du vin et ses accords, sans photo, prix ni notes de dégustation. Vérifiez le résultat puis enregistrez.
 
 Le pourcentage affiché est une appréciation de l’accord. Sous 50 %, le vin est écarté uniquement pour ce plat. Par exemple, un vin peut convenir au bœuf et être écarté pour une volaille. Sans score, le sommelier privilégie les accords écrits, puis le type de vin. Pour un dessert, en l’absence de score et d’accord écrit, il faut une sucrosité d’au moins 70 sur 100. La maturité et votre note affinent le classement, sans nouvel appel à l’IA.
 
@@ -92,6 +96,8 @@ Pour poser une question libre, choisissez dans **Réglages → Agent du sommelie
 1. Demandez par exemple « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Aucune catégorie n’est obligatoire. Le sommelier propose jusqu’à trois références. Touchez une réponse pour ouvrir la fiche.
 2. Précisez le plat ou le budget. **Une autre idée** écarte les vins de la dernière réponse. Si la sélection est vide, élargissez le budget ou le choix de couleurs. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient au choix du plat.
 3. Si l’agent ne répond pas ou si la cave change pendant la demande, touchez **Réessayer**. Si les réponses restent illisibles, vérifiez que les consignes de votre agent autorisent les réponses JSON. Une discussion ne modifie jamais le stock.
+
+Quand la question désigne un seul type de plat reconnu, Wine Manager écarte les scores inférieurs à 50 % pour ce plat et privilégie les meilleurs accords avant de sélectionner les 24 vins à soumettre à l’agent. Un score absent laisse le vin en lice. Si vous mentionnez plusieurs plats, l’agent reçoit les scores disponibles sans filtrage sur un seul plat.
 
 Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. « Pas plus de 20 € » inclut aussi les vins à 20 €. Si vous avez importé votre cave sans les prix, posez d’abord une question sans budget. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
 
@@ -103,7 +109,7 @@ La lecture utilise un fichier temporaire dans le dossier média Home Assistant n
 
 Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
 
-Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords et les années de garde. Les photos, les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
+Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords écrits, les scores par plat renseignés et les années de garde. Les photos, les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
 
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 

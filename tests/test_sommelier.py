@@ -425,3 +425,46 @@ async def test_local_dishes(wine_server, page):
     await expect(panel.get_by_role("button", name="Ouvrir", exact=True)).to_have_count(
         0
     )
+
+
+def test_meal_shortlist_before_limit():
+    from custom_components.wine_manager.cellar import SCORES
+    from custom_components.wine_manager.sommelier import (
+        MEAL_PATTERNS,
+        requested_meal,
+        shortlist,
+    )
+
+    assert MEAL_PATTERNS.keys() == SCORES.keys()
+    for dish, score in (
+        ("bœuf", "score_red_meat"),
+        ("poulet rôti", "score_white_meat"),
+        ("huîtres", "score_seafood"),
+        ("légumes", "score_vegetarian"),
+        ("saumon", "score_fish"),
+        ("brie", "score_cheese"),
+        ("apéro", "score_apero"),
+        ("dessert", "score_dessert"),
+    ):
+        assert requested_meal([dish, "Moins de 20 €"]) == score
+    assert requested_meal(["sans poisson"]) is None
+    assert requested_meal(["poulet et poisson"]) is None
+    assert requested_meal(["du veau", "Et pour un gigot ?"]) == "score_red_meat"
+
+    wine = dict(WINE, stock={"rack": 1}, score_red_meat=91, score_white_meat=0)
+    wines = {str(i): dict(wine, wine=str(i)) for i in range(24)}
+    wines["top"] = dict(wine, score_white_meat=99, score_red_meat=0, rating=2)
+    question = "Que boire avec une viande blanche ?"
+    keys, prompt = shortlist(wines, [question], [], 2026)
+    assert keys == ["top"]
+    assert json.loads(prompt)["vins"][0]["score_white_meat"] == 99
+    assert json.loads(prompt)["vins"][0]["score_red_meat"] == 0
+    assert not shortlist(wines, [question, "Une autre idée ?"], keys, 2026)[0]
+    assert not shortlist(wines, [question, "Moins de 18 €"], [], 2026)[0]
+
+    for w in list(wines.values())[:24]:
+        del w["score_white_meat"]
+    keys, prompt = shortlist(wines, [question], [], 2026)
+    assert len(keys) == 24 and keys[0] == "top"
+    assert "score_white_meat" not in json.loads(prompt)["vins"][1]
+    assert "top" not in shortlist(wines, [question, "Et avec du bœuf ?"], [], 2026)[0]

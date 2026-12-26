@@ -123,6 +123,8 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .summary .line{line-height:1.4;gap:4px}
 .summary strong,.area,.position span,.mobile-meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .area{margin-top:4px}
+.missing{color:var(--primary-color)}
+.summary .missing{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
 .area .dot,.details .dot{margin-right:5px}
 .grid .mobile-meta{display:none}
 .position{gap:4px;--mdc-icon-size:16px;padding:6px 9px;border-radius:10px;font-size:12px;font-weight:600}

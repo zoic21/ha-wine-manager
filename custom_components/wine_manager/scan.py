@@ -137,11 +137,10 @@ grapes = tous les cépages séparés par des virgules, color = Rouge, Blanc, Ros
 
 
 async def estimate(hass, entity, context, profile, complete):
-    keys = SCORES
-    if complete:
-        keys = tuple(k for k in (*DESCRIPTORS, *SUGGESTIONS) if k not in profile)
-        if not keys:
-            return {}
+    candidates = (*DESCRIPTORS, *SUGGESTIONS) if complete else SCORES
+    keys = tuple(k for k in candidates if k not in profile)
+    if not keys:
+        return {}
     result = await ai_task.async_generate_data(
         hass,
         entity_id=entity,

@@ -152,7 +152,7 @@ async def test_import_panel(wine_server, page):
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("5")
     first = dialog.locator(".tracker-sample .line").first
     await expect(first).to_contain_text("Les Vignes · La Côte 2021")
-    await expect(first.locator("small")).to_have_text("Étage 1")
+    await expect(first.locator("small")).to_have_text("Blanc · Étage 1")
     assert not entry.runtime_data.data["wines"]
     await check_width(panel)
     await page.keyboard.press("Escape")
@@ -273,3 +273,37 @@ async def test_reimport_after_edit_and_reload(wine_server):
     assert again["duplicates"] == 2 and again["count"] == 2 and again["bottles"] == 6
     data = entry.runtime_data.data
     assert len(data["history"]) == 2 and sum(data["wines"][key]["stock"].values()) == 6
+
+
+@pytest.mark.asyncio
+async def test_import_same_cuvee_two_colors(wine_server):
+    from custom_components.wine_manager.tracker import build_plan
+
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    red = dict(ROW, type="Rotwein", image="", quantity=3)
+    white = dict(ROW, type="Weisswein", image="", quantity=2, location="Bas")
+
+    def preview(*rows):
+        data = cellar.draft(cellar.data["revision"])
+        result, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
+        return data, result
+
+    for rows in [(red, white), (white, red)]:
+        _, result = preview(*rows)
+        assert result["count"] == 2 and result["bottles"] == 5
+        assert {w["color"]: w["quantity"] for w in result["sample"]} == {
+            "Rouge": 3,
+            "Blanc": 2,
+        }
+
+    initial, _ = preview(red)
+    await cellar.commit(initial)
+    updated, result = preview(red, white)
+    assert result["duplicates"] == 1 and result["bottles"] == 2
+    assert {
+        w["color"]: sum(w["stock"].values()) for w in updated["wines"].values()
+    } == {"Rouge": 3, "Blanc": 2}
+    await cellar.commit(updated)
+    _, again = preview(white, red)
+    assert again["duplicates"] == 2 and again["bottles"] == 0

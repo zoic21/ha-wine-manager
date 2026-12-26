@@ -383,8 +383,12 @@ class WineManagerPanel extends HTMLElement {
       select("color", ["Tous les vins", ...colors]),
       select("period", ["Toutes les périodes", ...periods.slice(1)]),
       select("order", orders),
+      { name: "incomplete", selector: { boolean: {} } },
     ];
+    box.form.computeHelper = ({ name }) =>
+      name === "incomplete" ? "Domaine, pays, région, cépages ou accords manquants." : undefined;
     box.form.data = {
+      incomplete: Boolean(this.filters.incomplete),
       color: this.filters.color || "Tous les vins",
       period: this.filters.period || "Toutes les périodes",
       order: this.filters.order || orders[0],
@@ -395,6 +399,7 @@ class WineManagerPanel extends HTMLElement {
     };
     this.submit(box, "Appliquer", (data) => {
       this.filters = {
+        incomplete: data.incomplete,
         color: colors.includes(data.color) ? data.color : "",
         period: periods.includes(data.period) ? data.period : "",
         order: data.order === orders[0] ? "" : data.order,

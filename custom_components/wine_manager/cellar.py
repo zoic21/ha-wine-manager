@@ -131,13 +131,14 @@ def normalized(value):
 
 def identity(wine):
     cuvee = normalized(wine.get("wine", ""))
-    # Without a named cuvée, distinguish a producer's appellations and colours.
+    # Colour always distinguishes references, even when the cuvée has a name.
     return (
         normalized(wine.get("producer", "")),
         cuvee,
         wine.get("vintage"),
         wine["format"],
-        None if cuvee else (normalized(wine.get("area", "")), wine["color"]),
+        wine["color"],
+        None if cuvee else normalized(wine.get("area", "")),
     )
 
 

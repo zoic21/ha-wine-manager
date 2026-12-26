@@ -517,6 +517,11 @@ async def test_meal_scores(wine_server, reader, page):
     ).to_have_count(8)
     await dialog.get_by_role("spinbutton", name="Viande rouge").fill("99")
     await dialog.get_by_role("spinbutton", name="Viande blanche").fill("0")
+    await dialog.get_by_role("button", name="Estimer avec l’IA").click()
+    await expect(
+        dialog.get_by_text("Tous les scores sont renseignés", exact=False)
+    ).to_be_visible()
+    assert len(reader.calls) == 1
     assert not any("score_red_meat" in w for w in cellar.data["wines"].values())
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(dialog).to_have_count(0)
@@ -847,3 +852,87 @@ async def test_scan_missing_volume(wine_server, reader, page):
     assert {
         w["format"]: sum(w["stock"].values()) for w in cellar.data["wines"].values()
     } == {75: 1, 150: 2}
+
+
+@pytest.mark.asyncio
+async def test_score_estimate_preserves_existing_values(wine_server, reader, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(
+        cellar,
+        "create",
+        wine={"producer": "Domaine du Val", "color": "Rouge", "score_white_meat": 0},
+        quantity=1,
+    )
+    reader.result = {"score_white_meat": 86, "score_red_meat": 92, "score_fish": 10}
+    panel = await open_panel(page, hass, url)
+    await panel.locator(".face").click()
+    await panel.get_by_role("button", name="Modifier le vin").click()
+    dialog = panel.locator(".wine-dialog")
+    await dialog.locator(".score-editor summary").click()
+    white = dialog.get_by_role("spinbutton", name="Viande blanche")
+    red = dialog.get_by_role("spinbutton", name="Viande rouge")
+    await red.fill("83")
+    estimate = dialog.get_by_role("button", name="Estimer avec l’IA")
+    await estimate.click()
+    await expect(dialog.get_by_role("spinbutton", name="Poisson")).to_have_value("10")
+    await expect(white).to_have_value("0")
+    await expect(red).to_have_value("83")
+    keys = reader.calls[-1].structure.schema
+    assert (
+        "score_fish" in keys
+        and "score_white_meat" not in keys
+        and "score_red_meat" not in keys
+    )
+    await estimate.click()
+    await expect(dialog.locator(".score-editor")).to_contain_text("Aucun complément")
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    (wine,) = cellar.data["wines"].values()
+    assert (
+        wine["score_white_meat"] == 0
+        and wine["score_red_meat"] == 83
+        and wine["score_fish"] == 10
+    )
+
+
+@pytest.mark.asyncio
+async def test_scan_color_required_for_automatic_match(wine_server, reader, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    base = {
+        "producer": "Domaine du Val",
+        "wine": "Le Clos",
+        "vintage": 2022,
+        "format": 75,
+    }
+    await change(cellar, "create", wine=dict(base, color="Rouge"), quantity=3)
+    panel = await open_panel(page, hass, url)
+    reader.result = dict(base, color="Blanc")
+    dialog = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    await expect(dialog.get_by_text("5 champs lus")).to_be_visible()
+    await expect(dialog.locator(".scan-matches")).to_be_empty()
+    await dialog.get_by_role("button", name="Ajouter 1 bouteille").click()
+    await expect(panel.locator(".scan-receipt")).to_be_visible()
+    reader.result = base
+    await panel.get_by_role("button", name="Scanner un autre vin").click()
+    await read_photo(panel)
+    await expect(dialog.get_by_text("Déjà dans votre cave")).to_have_count(0)
+    await expect(dialog.locator(".scan-matches")).to_contain_text("Rouge")
+    await expect(dialog.locator(".scan-matches")).to_contain_text("Blanc")
+    await expect(dialog.get_by_role("button", name="Compléter ce stock")).to_have_count(
+        2
+    )
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    reader.result = dict(base, color="Blanc")
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    await expect(dialog.locator(".scan-known")).to_contain_text("Blanc")
+    await dialog.get_by_role("button", name="Ajouter 1 bouteille").click()
+    await expect(panel.locator(".scan-receipt")).to_be_visible()
+    assert {
+        w["color"]: sum(w["stock"].values()) for w in cellar.data["wines"].values()
+    } == {"Rouge": 3, "Blanc": 2}

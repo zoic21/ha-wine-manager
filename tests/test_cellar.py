@@ -319,3 +319,20 @@ async def test_producer_without_cuvee(wine_server):
     ):
         await change(cellar, "create", wine={**base, **variant}, quantity=1, rack=rack)
     assert len(cellar.data["wines"]) == 5
+
+
+@pytest.mark.asyncio
+async def test_named_cuvee_two_colors(wine_server):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=3)
+    (rack,) = cellar.data["racks"]
+    await change(
+        cellar, "create", wine=dict(WINE, color="Blanc"), rack=rack, quantity=2
+    )
+    red, white = cellar.data["wines"]
+    with pytest.raises(ValueError, match="existe déjà"):
+        await change(cellar, "edit", id=white, wine=WINE)
+    assert cellar.data["wines"][red]["stock"] == {rack: 3}
+    assert cellar.data["wines"][white]["stock"] == {rack: 2}
+    assert cellar.data["wines"][white]["color"] == "Blanc"

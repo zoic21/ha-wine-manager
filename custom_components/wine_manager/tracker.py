@@ -147,6 +147,7 @@ def preview_item(data, key):
         "wine": wine.get("wine"),
         "vintage": wine.get("vintage"),
         "producer": wine.get("producer"),
+        "color": wine["color"],
         "format": wine["format"],
         "quantity": sum(stock.values()),
         "rack": data["racks"][next(iter(stock))]["name"]

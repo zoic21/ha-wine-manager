@@ -55,6 +55,7 @@ export const fields = {
   rack: "Emplacement",
   name: "Nom de la clayette",
   query: "Domaine, cuvée ou année",
+  incomplete: "À compléter",
   period: "Maturité",
   order: "Trier par",
 };

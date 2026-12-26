@@ -279,7 +279,8 @@ function same(a, b) {
   return (
     normal(a.producer) === normal(b.producer) &&
     normal(a.wine) === normal(b.wine) &&
-    (Boolean(normal(a.wine)) || (normal(a.area) === normal(b.area) && a.color === b.color)) &&
+    a.color === b.color &&
+    (Boolean(normal(a.wine)) || normal(a.area) === normal(b.area)) &&
     a.vintage === b.vintage &&
     a.format === b.format
   );
@@ -293,7 +294,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const entries = Object.entries(wines);
   const count = Object.keys(values).length;
   // A default bottle size is not evidence that the label matches an existing wine.
-  const identified = Boolean(values.producer && values.wine && values.vintage && values.format);
+  const identified = Boolean(values.producer && values.wine && values.color && values.vintage && values.format);
   let formatKnown = values.format != null;
   values.format ??= 75;
   let existing;
@@ -397,6 +398,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const cuvee = normal(values.wine);
     if (existing || (!producer && !cuvee)) return;
     const likely = entries.filter(([, wine]) => {
+      if (values.color && !pending.has("color") && values.color !== wine.color) return false;
       if (values.vintage && !pending.has("vintage") && values.vintage !== wine.vintage) return false;
       if (formatKnown && !pending.has("format") && values.format !== wine.format) return false;
       if (producer && wine.producer) {
@@ -491,10 +493,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     candidates();
     position.selectWine(id);
   }
-  const exact =
-    !pending.size &&
-    identified &&
-    entries.find(([, w]) => same(values, w) && (!values.color || values.color === w.color));
+  const exact = !pending.size && identified && entries.find(([, w]) => same(values, w));
   show(exact?.[0]);
 }
 
@@ -604,6 +603,10 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
       message.textContent = "Indiquez le domaine.";
       return;
     }
+    if (!missing && scoreKeys.every((key) => key in wine)) {
+      message.textContent = "Tous les scores sont renseignés. Effacez un score pour le réestimer.";
+      return;
+    }
     complete.disabled = estimate.disabled = true;
     message.textContent = "Estimation en cours…";
     try {
@@ -617,17 +620,17 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
         message.textContent = "Fiche modifiée. Relancez l’estimation.";
         return;
       }
-      if (!missing) {
-        scoreForm.data = { ...scoreForm.data, ...result };
-        message.textContent = "Vérifiez les scores avant d’enregistrer.";
-        return;
-      }
       const additions = Object.entries(result).filter(([key]) => !(key in wine));
       if (!additions.length) {
         message.textContent = "Aucun complément fiable à proposer.";
         return;
       }
       const values = Object.fromEntries(additions);
+      if (!missing) {
+        scoreForm.data = { ...scoreForm.data, ...values };
+        message.textContent = "Vérifiez les scores avant d’enregistrer.";
+        return;
+      }
       fill({ ...read(), ...values });
       const applied = read();
       for (const [key] of additions) proposed[key] = applied[key];
