@@ -1,6 +1,7 @@
 {
   "domain": "wine_manager",
   "name": "Wine Manager",
+  "after_dependencies": ["ai_task"],
   "codeowners": ["@zoic21"],
   "config_flow": true,
   "dependencies": ["config", "image_upload", "panel_custom", "websocket_api"],

@@ -29,6 +29,7 @@ async def wine_server(tmp_path, monkeypatch, unused_tcp_port):
 
 @asynccontextmanager
 async def run_server(tmp_path, monkeypatch, unused_tcp_port):
+    (tmp_path / "media").mkdir(exist_ok=True)
     storage = tmp_path / ".storage"
     storage.mkdir(exist_ok=True)
     (storage / "onboarding").write_text(
@@ -61,6 +62,7 @@ async def run_server(tmp_path, monkeypatch, unused_tcp_port):
             "time_zone": "Europe/Paris",
             "country": "FR",
             "language": "fr",
+            "media_dirs": {"local": str(tmp_path / "media")},
         },
         "http": {"server_port": unused_tcp_port, "server_host": "127.0.0.1"},
         "frontend": {},

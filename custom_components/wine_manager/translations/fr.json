@@ -19,6 +19,7 @@
           "show_conditions": "Afficher les mesures disponibles",
           "capacity": "Capacité en bouteilles",
           "temperature": "Température",
+          "label_task": "Tâche IA pour lire les étiquettes",
           "humidity": "Humidité"
         }
       }

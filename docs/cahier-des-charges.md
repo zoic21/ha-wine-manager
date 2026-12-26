@@ -11,7 +11,7 @@ Cocher chaque jalon après validation de ses critères dans Home Assistant. J0 p
 - [x] J0 · Maquettes Signature validées sur mobile et ordinateur
 - [x] J1 · Installation, navigation et réglages du panneau
 - [x] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
-- [ ] J3 · Ajout par photo, vérification de la fiche et détection des doublons
+- [x] J3 · Ajout par photo, vérification de la fiche et détection des doublons
 - [ ] J4 · Historique et statistiques reliés aux filtres de la cave
 - [ ] J5 · Accords illustrés et discussion libre avec le sommelier
 - [ ] J6 · Validation des parcours dans Home Assistant avant diffusion
@@ -81,6 +81,10 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 [Prise de vue](maquettes/scan-photo.webp) · [Galerie](maquettes/scan-galerie.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp) · [Fiche après ajout](maquettes/scan-resultat.webp)
 
+**Implémentation J3** — Le choix d’une entité AI Task acceptant les pièces jointes est facultatif. Seuls les administrateurs peuvent lancer la lecture. Le navigateur prépare le cadrage et le serveur retire les métadonnées avant transmission. La comparaison avec les références est locale. La validation réutilise les règles de stock et le journal de J2. Le prix d’un réassort reste associé au mouvement. Les conseils sont facultatifs et désactivés par défaut.
+
+**Recette sur Home Assistant Core 2026.12.3** — Les trois scénarios ci-dessus passent dans Chromium avec une entité AI Task de test et des réponses contrôlées. La prise de vue utilise une caméra virtuelle. Les essais couvrent aussi les champs incomplets, les erreurs, les droits, la concurrence, le double appui et l’annulation. Le rendu a été contrôlé en clair et sombre, sur mobile et ordinateur. Les tests ne mesurent pas la précision du modèle choisi par l’utilisateur. La caméra physique et l’application mobile restent à essayer sur l’installation cible.
+
 ## J4 · Historique et statistiques
 
 - Filtrer les mouvements par période et par sens. Ouvrir la fiche du vin depuis un mouvement. Conserver l’historique d’une référence épuisée.
@@ -114,4 +118,4 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 ## Points à préciser avant leur mise en œuvre
 
 - **Reprise de Wine Tracker** — examiner un export anonymisé, les champs disponibles et les photos avant de décider du périmètre de l’import.
-- **IA** — vérifier séparément la prise en charge des images et de la conversation par les agents choisis dans Home Assistant.
+- **IA** — pour J5, choisir l’agent de conversation indépendamment de la tâche de lecture d’étiquette de J3.

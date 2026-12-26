@@ -441,7 +441,7 @@ function identity(w) {
   );
 }
 
-export function detail(p, id) {
+export function detail(p, id, receipt) {
   const w = p.data.wines[id];
   const count = quantity(w);
   const drawer = el("dialog", { className: "drawer", ariaLabel: "Fiche du vin" });
@@ -540,7 +540,32 @@ export function detail(p, id) {
     el("span", {}, w.notes || "Aucune note de dégustation"),
   );
   drawer.append(header, el("div", { className: "scroll" }, content, range, serving, note));
-  if (p.admin && count) {
+  if (receipt) {
+    const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
+    const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;
+    const undo = button("Annuler", async () => {
+      if (await p.save({ action: "undo" }, receipt.revision)) {
+        if (receipt.uploaded) await p.discardPhoto(receipt.uploaded);
+      }
+    });
+    drawer.append(
+      el("div", { className: "scan-receipt" }, icon("check-circle-outline"), el("span", {}, text), undo),
+      el(
+        "footer",
+        { className: "scan-next" },
+        button("Ma cave", close, "outlined"),
+        button(
+          "Scanner un autre vin",
+          () => {
+            close();
+            p.addWine(true);
+          },
+          "accent",
+          "camera-outline",
+        ),
+      ),
+    );
+  } else if (p.admin && count) {
     drawer.append(
       el(
         "footer",

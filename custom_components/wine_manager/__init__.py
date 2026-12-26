@@ -12,6 +12,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
 from .cellar import Cellar, whole
+from .scan import ScanView
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
@@ -23,8 +24,16 @@ async def async_setup(hass, config):
     """Register one immutable frontend asset per HA instance, including reloads."""
     websocket_api.async_register_command(hass, subscribe)
     websocket_api.async_register_command(hass, write)
+    hass.http.register_view(ScanView)
     directory = Path(__file__).parent / "www"
-    files = ("panel.js", "inventory.js", "inventory.css")
+    files = (
+        "panel.js",
+        "inventory.js",
+        "forms.js",
+        "scan.js",
+        "inventory.css",
+        "scan.css",
+    )
     name = await hass.async_add_executor_job(panel_name, directory, files)
 
     await hass.http.async_register_static_paths(

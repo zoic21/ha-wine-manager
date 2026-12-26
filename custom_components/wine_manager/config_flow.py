@@ -64,6 +64,19 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                 vol.Optional("humidity"): selector.EntitySelector(
                     {"domain": "sensor", "device_class": "humidity"}
                 ),
+                vol.Optional("label_task"): selector.EntitySelector(
+                    {
+                        "filter": {
+                            "domain": "ai_task",
+                            "supported_features": [
+                                [
+                                    "ai_task.AITaskEntityFeature.GENERATE_DATA",
+                                    "ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS",
+                                ]
+                            ],
+                        }
+                    }
+                ),
             }
         )
         return self.async_show_form(

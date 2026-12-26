@@ -1,0 +1,94 @@
+/* Capture and review share HA's dialog, controls, typography and theme. */
+.scan-stage {
+  min-height: 220px;
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #fff;
+  background: #182327;
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: center;
+}
+.scan-stage > ha-icon { --mdc-icon-size: 56px; color: #a4d5e8; }
+.scan-stage > span { max-width: 230px; line-height: 1.5; }
+.scan-stage canvas, .scan-stage video { max-width: 100%; max-height: 44dvh; display: block; }
+.scan-stage canvas { touch-action: none; cursor: grab; }
+.scan-live { position: relative; display: grid; min-width: 0; justify-self: center; }
+.scan-stage .scan-frame {
+  position: absolute;
+  inset: 10% 12%;
+  max-width: 26dvh;
+  margin: auto;
+  border: 2px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 0 0 200vmax #0004;
+  pointer-events: none;
+}
+.scan-actions, .scan-controls, .scan-receipt, .scan-heading, .scan-suggestions summary, .scan-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scan-actions, .scan-controls { flex-wrap: wrap; justify-content: center; }
+.scan-actions { margin: 14px 0 10px; }
+.scan-controls:not(:empty) { margin-top: 6px; }
+.scan-info { text-align: center; font-size: 13px; line-height: 1.5; margin-bottom: 0; overflow-wrap: anywhere; }
+.scan-header { margin-bottom: 12px; color: var(--primary-color); }
+.scan-identity { display: grid; grid-template-columns: minmax(78px, 30%) minmax(0, 1fr); gap: 14px; align-items: start; }
+.scan-thumb { position: relative; border-radius: 12px; overflow: hidden; width: 100%; background: #172326; }
+.scan-thumb img { display: block; height: 128px; width: 100%; object-fit: contain; }
+.scan-thumb ha-icon { position: absolute; bottom: 4px; right: 4px; padding: 5px; background: #000a; color: #fff; --mdc-icon-size: 18px; border-radius: 7px; }
+.scan-thumb.large, .scan-thumb.large + div, .scan-thumb.large ~ .scan-known { grid-column: 1 / -1; }
+.scan-thumb.large img { height: auto; max-height: 64dvh; }
+.scan-known, .scan-fields { display: grid; gap: 8px; min-width: 0; }
+.scan-fields.attributes { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 8px; }
+.scan-fields.attributes > div:first-child { grid-column: 1 / -1; }
+.scan-fields > div { min-width: 0; }
+@container (min-width: 540px) {
+  .scan-fields.attributes { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .scan-fields.attributes > div:nth-child(-n+2) { grid-column: span 3; }
+  .scan-fields.attributes > div:nth-child(n+3) { grid-column: span 2; }
+}
+.scan-fields ha-form, .scan-suggestions ha-form { margin: 0; }
+.scan-known { line-height: 1.25; gap: 6px; overflow-wrap: anywhere; }
+.scan-known b { font-size: 18px; }
+.scan-known ha-button { justify-self: start; }
+.scan-warning { flex-wrap: wrap; justify-content: space-between; gap: 2px; padding: 5px 8px; margin-top: 4px; border-radius: 9px;
+  background: color-mix(in srgb, var(--warning-color) 14%, transparent); font-size: 13px; }
+.scan-suggestions, .scan-matches:not(:empty), .scan-stock, .scan-receipt {
+  border-radius: 12px;
+  margin-top: 16px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--primary-color) 8%, var(--card-background-color));
+  overflow-wrap: anywhere;
+}
+.scan-suggestions summary { cursor: pointer; font-weight: 500; }
+.scan-suggestions summary::after { content: ""; margin: 0 6px 3px auto; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform:rotate(45deg); }
+.scan-suggestions[open] summary::after { transform:rotate(225deg); }
+.scan-suggestions .line { margin-block: 12px; flex-wrap: wrap; }
+.scan-matches:not(:empty) { display: grid; gap: 8px; }
+.scan-heading { margin: 18px 0 10px; padding-top: 14px; font-size: 16px; border-top: 1px solid var(--divider-color); }
+.scan-heading ha-icon, .scan-suggestions ha-icon, .scan-stock div:nth-child(2) strong { color: var(--primary-color); }
+.scan-stock { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; color: var(--secondary-text-color); font-size: 13px; }
+.scan-stock strong { display: block; color: var(--primary-text-color); font-size: 16px; margin-top: 4px; }
+.scan-stock span { grid-column: 1/-1; }
+.scan-receipt { margin: 8px 12px; padding: 4px 10px; background: color-mix(in srgb, var(--success-color) 12%, var(--card-background-color)); }
+.scan-receipt ha-icon {color: var(--success-color);}
+.scan-receipt span { flex: 1; }
+.drawer footer.scan-next { flex-wrap: wrap; }
+.scan-next ha-button:last-child { flex: 2; }
+.scan-fields[hidden], .scan-known[hidden], .scan-stock[hidden], ha-dialog ha-button[hidden] { display: none; }
+@container (max-width: 385px) {
+  .scan-identity { gap: 8px; }
+  .scan-fields.attributes { gap: 10px 6px; }
+  .scan-known ha-button, .scan-next ha-button, .scan-header ha-button { --ha-button-padding: 0 8px; }
+  .scan-next ha-button ha-icon { display: none; }
+}
+@container (min-width: 385px) {
+  .scan-placement { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); align-items: start; column-gap: 10px; }
+  .scan-placement .quantity, .scan-placement ha-alert { grid-column: 1 / -1; }
+  .scan-placement ha-alert { grid-row: 3; }
+}

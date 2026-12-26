@@ -1,3 +1,5 @@
+import { fields, clean, text, number, select, grid, group } from "./forms.js";
+import { scan } from "./scan.js";
 import {
   el,
   icon,
@@ -28,35 +30,6 @@ const views = {
   list: ["Liste", "format-list-bulleted"],
   racks: ["Clayettes", "layers-outline"],
 };
-const fields = {
-  view: "Affichage par défaut",
-  show_conditions: "Afficher les mesures disponibles",
-  capacity: "Capacité en bouteilles",
-  temperature: "Température",
-  humidity: "Humidité",
-  wine: "Cuvée",
-  producer: "Domaine",
-  vintage: "Millésime",
-  format: "Format (cl)",
-  area: "Appellation",
-  color: "Type de vin",
-  grapes: "Cépages",
-  start: "Début de garde",
-  end: "Fin de garde",
-  service: "Température de service",
-  decant: "Carafage",
-  pairing: "Accords",
-  notes: "Dégustation",
-  price: "Prix unitaire (€)",
-  rating: "Note sur 5",
-  id: "Vin",
-  rack: "Emplacement",
-  name: "Nom de la clayette",
-  query: "Vin, domaine ou année",
-  period: "Maturité",
-  order: "Trier par",
-};
-
 class WineManagerPanel extends HTMLElement {
   constructor() {
     super();
@@ -118,6 +91,7 @@ class WineManagerPanel extends HTMLElement {
 
   disconnectedCallback() {
     this.resize.disconnect();
+    this.stopScan?.();
     this.subscription?.then((unsubscribe) => unsubscribe?.());
     this.shadowRoot.querySelector(".drawer")?.close();
     this.cancelFlow?.();
@@ -155,6 +129,7 @@ class WineManagerPanel extends HTMLElement {
     );
     this.shadowRoot.append(
       el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
+      el("link", { rel: "stylesheet", href: new URL("./scan.css", import.meta.url).href }),
       this.layout,
     );
     this.resize = new ResizeObserver(([entry]) => {
@@ -285,10 +260,26 @@ class WineManagerPanel extends HTMLElement {
     );
   }
 
-  async save(change, revision, dialog) {
+  async discardPhoto(image_id) {
+    await this._hass
+      .callWS({ type: "image/delete", image_id })
+      .catch(() => this.notify("La photo reste dans Home Assistant."));
+  }
+
+  async save(change, revision, dialog, photo) {
     if (this.busy || !this.admin) return;
     this.busy = true;
+    let uploaded;
     try {
+      if (photo) {
+        const body = new FormData();
+        body.append("file", photo);
+        const res = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
+        if (!res.ok) return this.error(dialog, "Image refusée. Choisissez un fichier JPEG ou PNG.");
+        uploaded = (await res.json()).id;
+        if (!dialog.open || !dialog.isConnected) return this.discardPhoto(uploaded);
+        change.wine.image = uploaded;
+      }
       const updated = await this._hass.callWS({ type: "wine_manager/write", revision, change });
       if (dialog) dialog.open = false;
       const { action, quantity: n, rack } = change;
@@ -302,7 +293,11 @@ class WineManagerPanel extends HTMLElement {
           updated,
         );
       }
+      return updated;
     } catch (error) {
+      // Only remove a fresh upload on a definitive rejection. A lost reply may hide a successful write.
+      if (uploaded && ["invalid", "unauthorized", "unavailable"].includes(error.code))
+        await this.discardPhoto(uploaded);
       const text = error.message || "Enregistrement impossible. Vérifiez la connexion.";
       if (dialog) this.error(dialog, text);
       else this.notify(text);
@@ -428,8 +423,21 @@ class WineManagerPanel extends HTMLElement {
 
   addWine(camera = false, rack) {
     if (!this.data || !this.admin) return;
-    if (camera || !Object.keys(this.data.wines).length) this.editor(null, rack, camera);
+    if (camera) return scan(this, rack);
+    if (!Object.keys(this.data.wines).length) this.editor(null, rack);
     else this.movement(null, "add", rack);
+  }
+
+  scanButton(dialog, rack) {
+    return button(
+      "Scanner une étiquette",
+      () => {
+        dialog.open = false;
+        this.addWine(true, rack);
+      },
+      "plain",
+      "camera-outline",
+    );
   }
 
   movement(id, action, rack) {
@@ -454,6 +462,7 @@ class WineManagerPanel extends HTMLElement {
           "plain",
           "plus",
         ),
+        this.scanButton(box.dialog, rack),
       );
     } else box.dialog.prepend(el("strong", { className: "choice" }, description(this.data.wines[id])));
     const position = this.position(box, rack, id, !adding);
@@ -463,7 +472,7 @@ class WineManagerPanel extends HTMLElement {
     });
   }
 
-  position(box, initial, id, removing = false) {
+  position(box, initial, id, removing = false, onQuantity) {
     const stock = removing ? this.data.wines[id].stock : null;
     const choices = Object.entries(this.data.racks)
       .filter(([id]) => !stock || stock[id])
@@ -491,6 +500,7 @@ class WineManagerPanel extends HTMLElement {
       n = Math.min(100000, Math.max(1, n + delta));
       value.textContent = n;
       less.disabled = n === 1;
+      onQuantity?.(n);
     };
     change(0);
     const note = el("ha-alert", { alertType: "warning", hidden: true });
@@ -521,7 +531,7 @@ class WineManagerPanel extends HTMLElement {
     place.addEventListener("value-changed", check);
     const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), less, value, more);
     step.addEventListener("click", check);
-    box.dialog.append(
+    (box.placement || box.dialog).append(
       step,
       choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
       note,
@@ -530,24 +540,18 @@ class WineManagerPanel extends HTMLElement {
     return () => {
       if (!check()) {
         if (choices.length && !place.data.rack) this.error(box.dialog, "Choisissez la clayette.");
+        else note.scrollIntoView({ block: "nearest" });
         return null;
       }
       return clean({ rack: place.data.rack, quantity: n });
     };
   }
 
-  editor(id, rack, camera = false) {
+  editor(id, rack, label) {
     const revision = this.data.revision;
-    const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", camera ? "Fermer" : "Annuler");
+    const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", "Annuler");
     const { dialog, form } = box;
-    if (camera)
-      dialog.prepend(
-        el(
-          "ha-alert",
-          { alertType: "info" },
-          "La lecture d’étiquette arrivera en J3. Vous pouvez déjà choisir la photo et saisir le vin.",
-        ),
-      );
+    if (!id && !label) dialog.prepend(this.scanButton(dialog, rack));
     const data = { ...(this.data.wines[id] || { format: 75, color: "Rouge" }) };
     delete data.stock;
     const optional = {};
@@ -567,7 +571,7 @@ class WineManagerPanel extends HTMLElement {
     ];
     const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
     const photo = button(
-      data.image ? "Changer l’étiquette" : "Choisir une étiquette",
+      label ? "Étiquette sélectionnée" : data.image ? "Changer l’étiquette" : "Choisir une étiquette",
       () => file.click(),
       "plain",
       "image-outline",
@@ -600,26 +604,12 @@ class WineManagerPanel extends HTMLElement {
       if (position && !args) return;
       const wine = clean({ ...form.data, ...extra.data });
       if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
-      if (file.files.length) {
-        try {
-          const body = new FormData();
-          body.append("file", file.files[0]);
-          const res = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
-          if (!res.ok) throw Error();
-          wine.image = (await res.json()).id;
-          if (!dialog.open || !dialog.isConnected) {
-            // Only discard the new upload, never an existing label.
-            return this._hass
-              .callWS({ type: "image/delete", image_id: wine.image })
-              .catch(() => this.notify("Enregistrement annulé. La photo reste dans Home Assistant."));
-          }
-          form.data = { ...form.data, image: wine.image };
-          file.value = "";
-        } catch {
-          return this.error(dialog, "Image refusée. Choisissez un fichier JPEG ou PNG.");
-        }
-      }
-      return this.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args }, revision, dialog);
+      return this.save(
+        id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
+        revision,
+        dialog,
+        file.files[0] || label,
+      );
     });
   }
 
@@ -678,22 +668,4 @@ if (!customElements.get(name)) customElements.define(name, WineManagerPanel);
 function singleRack(wine) {
   const locations = Object.keys(wine?.stock || {});
   return locations.length === 1 ? locations[0] : undefined;
-}
-function clean(data) {
-  return Object.fromEntries(Object.entries(data).filter(([, v]) => v != null && v !== ""));
-}
-function text(name) {
-  return { name, selector: { text: {} } };
-}
-function number(name, min, max, step = 1) {
-  return { name, selector: { number: { mode: "box", min, max, step } } };
-}
-function select(name, options) {
-  return { name, required: true, selector: { select: { mode: "dropdown", options } } };
-}
-function grid(...schema) {
-  return { type: "grid", column_min_width: "116px", schema };
-}
-function group(title, ...schema) {
-  return { type: "expandable", title, schema };
 }

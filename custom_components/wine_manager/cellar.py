@@ -68,8 +68,14 @@ CHANGE = vol.Schema(
             vol.Required("wine"): WINE,
         },
         {
-            vol.Required("action"): vol.In(["add", "drink", "gift"]),
+            vol.Required("action"): vol.In(["drink", "gift"]),
             vol.Required("id"): ID,
+            **POSITION,
+        },
+        {
+            vol.Required("action"): "add",
+            vol.Required("id"): ID,
+            vol.Optional("price"): positive_number,
             **POSITION,
         },
         {vol.Required("action"): "undo"},
@@ -176,6 +182,7 @@ def apply(data, change, capacity, user_id):
             "wine": key,
             "rack": rack,
             "delta": delta,
+            **({"price": change["price"]} if "price" in change else {}),
         }
     )
 

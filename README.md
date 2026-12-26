@@ -2,25 +2,25 @@
 
 Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la barre latérale.
 
-**Préversion J2** — la saisie manuelle enregistre désormais les bouteilles. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
+**Préversion J3** — ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
 ## Installation
 
-Home Assistant 2026.12.3 ou ultérieur. Aucun capteur, compte externe ou service d’IA nécessaire.
+Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
 
 - **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.2.0-dev.2`.
 - **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.2.0-dev.2.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 
-Si vous venez de J1, mettez l’intégration à jour puis redémarrez Home Assistant. Conservez l’entrée existante et ses réglages. Les essais de saisie de J1 n’ont créé aucune bouteille.
+Si Wine Manager est déjà installé, mettez l’intégration à jour puis redémarrez Home Assistant. Conservez l’entrée existante pour retrouver vos réglages et vos bouteilles.
 
 ## Ma première bouteille
 
 1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par **Ajouter**, la première saisie crée la clayette 1.
-2. Saisissez la cuvée, le millésime et le format. Laissez le millésime vide pour un vin non millésimé. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette. La lecture automatique viendra en J3.
+2. Saisissez la cuvée, le millésime et le format. Laissez le millésime vide pour un vin non millésimé. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
 4. Appuyez sur la pastille de la tuile pour localiser le vin. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
 5. Le bouton **−** enregistre une dégustation. **Offrir** est disponible depuis la fiche. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
@@ -29,7 +29,21 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Ajouter un vin par photo
+
+Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sélectionnez une entité [AI Task](https://www.home-assistant.io/integrations/ai_task/) de Home Assistant. Choisissez un modèle capable de lire des images et de fournir des données structurées. Enregistrez. Si la liste est vide, vérifiez que votre intégration IA fournit une entité de génération de données compatible avec les pièces jointes.
+
+1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
+2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
+3. Vérifiez les champs préremplis. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Si vous souhaitez conserver les conseils de garde, de service ou d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
+4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
+5. Choisissez la quantité et la clayette. Le prix est facultatif. Pour un réassort, il est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
+
 ## Données
+
+À la demande de lecture, Wine Manager transmet à la tâche IA le cadrage affiché en JPEG sans métadonnées d’origine, les consignes et les champs attendus. Selon le fournisseur choisi, le traitement peut avoir lieu hors de votre réseau. La comparaison avec la cave reste locale. Wine Manager ne transmet ni le stock ni les fiches existantes. Vérifiez les informations proposées avant de les enregistrer.
+
+La lecture utilise un fichier temporaire dans le dossier média Home Assistant nommé `local`, qui doit être accessible en écriture. Wine Manager le supprime à la fin de la lecture, y compris si la tâche échoue. La validation d’une nouvelle référence conserve le cadrage comme illustration. Un réassort garde l’étiquette existante.
 
 Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
 
@@ -37,7 +51,7 @@ L’historique et les statistiques seront consultables en J4. Les accords du som
 
 ## Maquettes
 
-Les images ci-dessous illustrent la cible des prochains jalons avec une cave fictive de 32 bouteilles. La lecture des étiquettes et les réponses du sommelier sont simulées.
+Les maquettes ci-dessous illustrent les parcours avec une cave fictive de 32 bouteilles. Dans ces maquettes, la lecture des étiquettes et les réponses du sommelier sont simulées.
 
 ### Ma cave
 
