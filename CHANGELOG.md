@@ -1,5 +1,20 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.1
+
+**J5 · Sommelier**
+
+- Choisissez **Viande**, **Poisson**, **Apéro** ou **Fromage** pour retrouver un vin en cave. Les accords illustrés fonctionnent sans IA. Ouvrez la fiche ou localisez la bouteille sur le plan.
+- Posez une question à votre agent, par exemple « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Précisez le budget ou demandez **Une autre idée** pour écarter les vins déjà proposés dans la dernière réponse.
+- Reprenez une discussion du panneau ou touchez **Réessayer** si une réponse échoue. Les propositions devenues obsolètes après une modification de prix ou un épuisement du stock disparaissent.
+- La discussion ne modifie jamais la cave. Seuls les administrateurs peuvent enregistrer une sortie.
+
+**Pour tester** — dans HACS, affichez les préversions, installez `0.5.0-dev.1` et redémarrez Home Assistant sans supprimer l’intégration. Dans **Wine Manager → Réglages → Agent du sommelier**, choisissez un agent de conversation capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante.
+
+À chaque demande, l’agent reçoit jusqu’à huit questions du fil et une sélection de 24 références au maximum. Selon le fournisseur, le traitement peut avoir lieu hors de votre réseau.
+
+[Configuration et données transmises](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.1/README.md#utiliser-le-sommelier)
+
 ## 0.4.0-dev.1
 
 **J4 · Historique et statistiques**
