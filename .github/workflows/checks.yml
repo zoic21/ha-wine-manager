@@ -1,0 +1,73 @@
+name: Vérifications
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: integration
+          comment: "false"
+          # Custom repository only. Catalog metadata is outside this milestone.
+          ignore: "brands description license topics"
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      # Match the Python client in requirements-test.txt. This image also provides Node.js.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements-test.txt
+      - name: Installer Python 3.14 et les dépendances
+        run: |
+          # Keep the virtual environment on the same Docker mount as uv's cache for hard links.
+          export VIRTUAL_ENV="$RUNNER_TEMP/venv"
+          uv venv --python 3.14 "$VIRTUAL_ENV"
+          uv pip install -r requirements-test.txt
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+      - run: ruff check . && ruff format --check .
+      - run: node --input-type=module --check < custom_components/wine_manager/www/panel.js
+      - run: python -m pytest -q
+
+  release:
+    name: Publier la préversion testée
+    needs: [hacs, integration]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'Préversion Wine Manager ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publier la préversion testée
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' custom_components/wine_manager/manifest.json)
+          [[ "$MESSAGE" == "Préversion Wine Manager $version" ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v heading="## $version" '
+            /^## / { if (found) exit; found = ($0 == heading); next }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          grep -q '[^[:space:]]' "$notes"
+          gh release create "$version" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Wine Manager $version" --notes-file "$notes"

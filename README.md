@@ -1,12 +1,31 @@
 # Wine Manager
 
-Wine Manager est un projet d’intégration Home Assistant pour gérer sa cave, retrouver une bouteille et choisir un vin pour un repas.
+Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la barre latérale.
 
-**En conception.** Les maquettes Signature ci-dessous sont la référence validée pour le développement. Elles utilisent une cave fictive de 32 bouteilles. La lecture des étiquettes et les réponses du sommelier sont simulées. Aucune version n’est encore installable.
+**Préversion J1** — le panneau, la navigation et les réglages sont disponibles. La cave est vide. Vous pouvez essayer la saisie manuelle et les boutons de quantité. **Aucune bouteille n’est enregistrée** avant J2. L’appareil photo et les autres onglets indiquent les fonctions à venir.
 
-[Cahier des charges et jalons](docs/cahier-des-charges.md) · [Règles de contribution](AGENTS.md)
+[Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
+
+## Installation
+
+Home Assistant 2026.12.3 ou ultérieur. Aucun capteur, compte externe ou service d’IA nécessaire.
+
+- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.1.0-dev.1`.
+- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.1.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+
+Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
+
+## Premier essai
+
+1. Ouvrez **Ajouter**, saisissez une cuvée, changez la quantité et fermez la fenêtre.
+2. Avec un compte administrateur, ouvrez **Réglages**, sélectionnez **Liste**, enregistrez puis rouvrez le panneau. La vue choisie est commune au foyer. Le changement de vue dans la cave reste temporaire.
+3. Si vous avez des capteurs de température ou d’humidité, sélectionnez-les dans les réglages. Un appui sur la mesure ouvre sa fiche Home Assistant. Seules les mesures disponibles apparaissent.
+
+Home Assistant conserve les réglages localement dans l’entrée de l’intégration. Wine Manager n’envoie aucune donnée à un service externe.
 
 ## Maquettes
+
+Les images ci-dessous illustrent la cible des prochains jalons avec une cave fictive de 32 bouteilles. La lecture des étiquettes et les réponses du sommelier sont simulées.
 
 ### Ma cave
 
