@@ -1,5 +1,20 @@
 # Versions de Wine Manager
 
+## 0.3.0-dev.1
+
+**J3 · Ajouter un vin par photo**
+
+- Prenez une photo ou choisissez une image dans la galerie. Ajustez le cadrage avant d’appuyer sur **Lire l’étiquette**.
+- Vérifiez la cuvée, le domaine, l’appellation, le millésime, la couleur, les cépages et le format. Corrigez ou confirmez les mentions signalées.
+- Si le vin est déjà en cave, vérifiez le total après ajout avant de compléter son stock. Le prix, les notes et la photo de la fiche existante sont conservés.
+- Les suggestions de garde, de service, de carafage et d’accords restent facultatives. Vous pouvez annuler l’ajout ou enchaîner avec une autre bouteille.
+
+**Pour tester** — mettez Wine Manager à jour dans HACS et redémarrez Home Assistant sans supprimer l’intégration. Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sélectionnez une entité AI Task compatible avec les images et les données structurées.
+
+La lecture est réservée aux administrateurs et utilise le dossier média local de Home Assistant. Le fournisseur choisi reçoit le cadrage lors de la demande de lecture. La saisie manuelle reste disponible sans IA.
+
+[Configuration et premier scan](https://github.com/zoic21/ha-wine-manager/blob/0.3.0-dev.1/README.md#ajouter-un-vin-par-photo)
+
 ## 0.2.0-dev.2
 
 **J2 · Correctifs de gestion du stock**
