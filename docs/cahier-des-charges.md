@@ -10,7 +10,7 @@ Cocher chaque jalon après validation de ses critères dans Home Assistant. J0 p
 
 - [x] J0 · Maquettes Signature validées sur mobile et ordinateur
 - [x] J1 · Installation, navigation et réglages du panneau
-- [ ] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
+- [x] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
 - [ ] J3 · Ajout par photo, vérification de la fiche et détection des doublons
 - [ ] J4 · Historique et statistiques reliés aux filtres de la cave
 - [ ] J5 · Accords illustrés et discussion libre avec le sommelier
@@ -29,11 +29,15 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 **Recette validée sur Home Assistant Core 2026.12.3** — Chargement depuis `custom_components`, tests dans Chromium de 320 à 1 440 px en clair et sombre, annulation et persistance des réglages, mesures indisponibles et rechargement du panneau.
 
-**Implémentation J1** — L’identifiant de l’entrée de configuration identifie la cave. Home Assistant conserve les réglages communs au foyer. Seuls les administrateurs les modifient. Les vues restent accessibles aux autres utilisateurs. La saisie d’essai est effacée à la fermeture. En J2, chaque référence et chaque clayette recevra un identifiant généré une seule fois à sa création, indépendant du nom et de la position.
+**Implémentation J1** — L’entrée de configuration identifie la cave. Home Assistant conserve les réglages communs au foyer. Seuls les administrateurs les modifient. Les vues restent accessibles aux autres utilisateurs. Les essais de saisie de J1 ne sont pas repris en J2.
 
 [Réglages mobiles](maquettes/mobile-reglages.webp) · [Réglages sur ordinateur](maquettes/ordinateur-reglages.webp) · [Thème sombre sur mobile](maquettes/mobile-cave-sombre.webp) · [Thème sombre sur ordinateur](maquettes/ordinateur-cave-sombre.webp)
 
 ## J2 · Ma cave, fiche et stock
+
+**Accès validé** — Toute modification est réservée aux administrateurs et contrôlée par l’intégration. Les autres comptes consultent la cave, recherchent, filtrent et localisent les bouteilles.
+
+**Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. La cuvée, le domaine, le millésime et le format distinguent les références. Une référence épuisée reste disponible pour un réassort. Une photo facultative peut illustrer la fiche dès J2.
 
 ### Trois vues du même stock
 
@@ -54,6 +58,8 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 - Enregistrer ensemble le mouvement daté et le stock de la référence à cet emplacement. Actualiser les trois vues et les compteurs. Proposer **Annuler** après l’opération et répercuter l’annulation dans l’historique et les statistiques.
 
 **Recette** — *Les Terrasses 2022* compte quatre bouteilles sur la clayette 2 et deux sur la 4. Depuis la grille, utiliser **−** puis choisir la 2. Vérifier trois bouteilles sur cette clayette, cinq pour cette référence, 31 dans la cave et une seule sortie. Annuler, puis redémarrer Home Assistant. Vérifier que le vin retrouve ses six bouteilles et la cave son total de 32. Refaire le test avec **Ouvrir ici** sur la 4. Refuser toute sortie supérieure au stock local.
+
+**Recette validée sur Home Assistant Core 2026.12.3** — La cave de test passe de 32 à 31 bouteilles. L’annulation et le redémarrage complet rétablissent 32 bouteilles, dont 4 sur la clayette 2 et 2 sur la 4 pour Les Terrasses. Le plan permet une sortie limitée à la clayette 4. Les tests couvrent aussi les doubles demandes, le refus d’une écriture en lecture seule et les limites de capacité. Les mouvements annulés restent marqués dans le journal. Les écrans d’historique et de statistiques relèvent de J4.
 
 [Filtres](maquettes/mobile-filtres.webp) · [Ajout manuel](maquettes/mobile-ajout.webp) · [Choix de la clayette](maquettes/mobile-clayette.webp) · [Modification de la fiche](maquettes/ordinateur-edition.webp)
 
@@ -109,4 +115,3 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 - **Reprise de Wine Tracker** — examiner un export anonymisé, les champs disponibles et les photos avant de décider du périmètre de l’import.
 - **IA** — vérifier séparément la prise en charge des images et de la conversation par les agents choisis dans Home Assistant.
-- **Accès au foyer** — préciser les droits de modification du stock avant J2.

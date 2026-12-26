@@ -1,0 +1,174 @@
+"""Exercise the stock rules against real HA storage."""
+
+import asyncio
+from unittest.mock import AsyncMock
+
+import probatio as vol
+import pytest
+
+WINE = {
+    "wine": "Les Terrasses",
+    "producer": "Domaine des Mûriers",
+    "vintage": 2022,
+    "format": 75,
+    "color": "Rouge",
+    "area": "Crozes-Hermitage",
+    "grapes": "Syrah",
+    "start": 2025,
+    "end": 2031,
+    "rating": 4.5,
+    "price": 18,
+    "service": "16–18 °C",
+    "decant": "30 min",
+    "pairing": "Agneau rôti",
+    "notes": "Des fruits noirs.",
+}
+
+
+async def change(cellar, action, **kwargs):
+    return await cellar.update(
+        cellar.data["revision"], {"action": action, **kwargs}, "owner"
+    )
+
+
+async def example(cellar):
+    """The eight references and six shelves of the J2 acceptance test."""
+    for i, size in enumerate([8, 10, 6, 4, 6, 6], 1):
+        await change(cellar, "rack", name=f"Clayette {i}", capacity=size)
+    racks = list(cellar.data["racks"])
+    await change(cellar, "create", wine=WINE, rack=racks[1], quantity=4)
+    key = next(iter(cellar.data["wines"]))
+    await change(cellar, "add", id=key, rack=racks[3], quantity=2)
+    for name, color, year, area, score, start, end, rack, count in [
+        ("Sancerre", "Blanc", 2023, "Val de Loire", 4, 2025, 2029, 1, 3),
+        ("L’Estivale", "Rosé", 2025, "Côtes de Provence", 4, 2025, 2026, 1, 4),
+        ("Orion", "Rouge", 2020, "Côte-Rôtie", 5, 2030, 2035, 5, 2),
+        ("Gamay", "Rouge", 2023, "Morgon", 4, 2025, 2029, 3, 5),
+        ("Bellevue", "Bulles", None, "Champagne brut", 4.5, 2024, 2031, 6, 3),
+        ("Chablis", "Blanc", 2024, "Bourgogne", 4, 2028, 2034, 2, 6),
+        ("Ch. de Lorme", "Rouge", 2018, "Saint-Émilion", 4.5, 2022, 2032, 5, 3),
+    ]:
+        wine = {
+            "wine": name,
+            "color": color,
+            "area": area,
+            "format": 75,
+            "rating": score,
+            "start": start,
+            "end": end,
+        }
+        if year:
+            wine["vintage"] = year
+        await change(cellar, "create", wine=wine, rack=racks[rack - 1], quantity=count)
+    return key, racks
+
+
+@pytest.mark.asyncio
+async def test_movements(wine_server):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+
+    def stock():
+        return cellar.data["wines"][key]["stock"]
+
+    assert stock() == {racks[1]: 4, racks[3]: 2}
+    request = {"action": "drink", "id": key, "rack": racks[1], "quantity": 1}
+    revision = cellar.data["revision"]
+    outcomes = await asyncio.gather(
+        *(cellar.update(revision, request, "owner") for _ in range(2)),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(x, ValueError) for x in outcomes) == 1
+    assert stock() == {racks[1]: 3, racks[3]: 2}
+    assert sum(sum(w["stock"].values()) for w in cellar.data["wines"].values()) == 31
+    assert [m["delta"] for m in cellar.data["history"] if m["action"] == "drink"] == [
+        -1
+    ]
+    await change(cellar, "undo")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    assert stock() == {racks[1]: 4, racks[3]: 2}
+    assert sum(sum(w["stock"].values()) for w in cellar.data["wines"].values()) == 32
+    assert cellar.data["history"][-1]["cancelled_at"]
+    with pytest.raises(ValueError):
+        await change(cellar, "undo")
+    await change(cellar, "drink", id=key, rack=racks[3], quantity=1)
+    assert stock() == {racks[1]: 4, racks[3]: 1}
+    before = cellar.data.copy()
+    for action, rack, qty in [
+        ("drink", racks[3], 2),
+        ("gift", racks[0], 1),
+        ("add", racks[1], 1),
+        ("add", "0" * 32, 1),
+    ]:
+        with pytest.raises(ValueError):
+            await change(cellar, action, id=key, rack=rack, quantity=qty)
+    for qty in (0, -1, False, 1.2):
+        with pytest.raises(vol.Invalid):
+            await change(cellar, "add", id=key, rack=racks[3], quantity=qty)
+    assert cellar.data == before == await cellar.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_references_and_capacity(wine_server, monkeypatch):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    rack = next(iter(cellar.data["racks"]))
+    key = next(iter(cellar.data["wines"]))
+    with pytest.raises(ValueError):
+        await change(
+            cellar,
+            "create",
+            wine={**WINE, "wine": " LES  TERRASSES "},
+            rack=rack,
+            quantity=1,
+        )
+    for extra in ({"vintage": 2023}, {"format": 150}):
+        await change(cellar, "create", wine={**WINE, **extra}, rack=rack, quantity=1)
+    assert len(cellar.data["wines"]) == 3
+    with pytest.raises(ValueError):
+        await change(cellar, "rack", id=rack, name="Ma clayette", capacity=2)
+    await change(cellar, "edit", id=key, wine={**WINE, "price": 12, "rating": 3})
+    assert cellar.data["wines"][key]["stock"] == {rack: 1}
+    await change(cellar, "gift", id=key, rack=rack, quantity=1)
+    assert not cellar.data["wines"][key]["stock"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"capacity": 1}
+    )
+    assert result["errors"] == {"capacity": "capacity_below_stock"}
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"capacity": 2})
+    await hass.async_block_till_done()
+    cellar = entry.runtime_data
+    with pytest.raises(ValueError):
+        await change(cellar, "add", id=key, rack=rack, quantity=1)
+    before = cellar.data.copy()
+    monkeypatch.setattr(cellar.store, "async_save", AsyncMock())
+    with pytest.raises(ValueError, match="enregistrer"):
+        await change(
+            cellar, "drink", id=list(cellar.data["wines"])[1], rack=rack, quantity=1
+        )
+    assert cellar.data == before
+
+
+@pytest.mark.asyncio
+async def test_restart_after_undo(tmp_path, monkeypatch, unused_tcp_port):
+    from conftest import run_server
+
+    async with run_server(tmp_path, monkeypatch, unused_tcp_port) as (_, entry, _):
+        cellar = entry.runtime_data
+        key, racks = await example(cellar)
+        await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+        await change(cellar, "undo")
+        expected = cellar.data
+        original = entry.entry_id
+
+    async with run_server(tmp_path, monkeypatch, unused_tcp_port) as (_, entry, _):
+        assert entry.entry_id == original
+        assert entry.runtime_data.data == expected
+        assert entry.runtime_data.data["wines"][key]["stock"] == {
+            racks[1]: 4,
+            racks[3]: 2,
+        }

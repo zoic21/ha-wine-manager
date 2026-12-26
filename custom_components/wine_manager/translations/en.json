@@ -24,7 +24,8 @@
       }
     },
     "error": {
-      "invalid_capacity": "Enter a positive whole number."
+      "invalid_capacity": "Enter a positive whole number.",
+      "capacity_below_stock": "Capacity is lower than the current stock."
     }
   },
   "selector": {

@@ -1,3 +1,21 @@
+import {
+  el,
+  icon,
+  iconButton,
+  button,
+  inventory,
+  results,
+  detail,
+  colors,
+  periods,
+  orders,
+  description,
+  matches,
+  used,
+  bottles,
+  quantity,
+} from "./inventory.js";
+
 // A single Home Assistant toolbar with the tabs just below it on small screens.
 const pages = [
   ["", "Ma cave", "glass-wine"],
@@ -19,91 +37,40 @@ const fields = {
   wine: "Cuvée",
   producer: "Domaine",
   vintage: "Millésime",
+  format: "Format (cl)",
+  area: "Appellation",
+  color: "Type de vin",
+  grapes: "Cépages",
+  start: "Début de garde",
+  end: "Fin de garde",
+  service: "Température de service",
+  decant: "Carafage",
+  pairing: "Accords",
+  notes: "Dégustation",
+  price: "Prix unitaire (€)",
+  rating: "Note sur 5",
+  id: "Vin",
+  rack: "Emplacement",
+  name: "Nom de la clayette",
+  query: "Vin, domaine ou année",
+  period: "Maturité",
+  order: "Trier par",
 };
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function icon(name, slot = "") {
-  return el("ha-icon", { icon: "mdi:" + name, slot });
-}
-
-function iconButton(label, glyph, onclick) {
-  return el("ha-icon-button", { label, title: label, onclick }, icon(glyph));
-}
-
-const styles = `
-  :host{display:block;height:100%;container-type:inline-size;color:var(--primary-text-color);
-    background:var(--primary-background-color);--main-title-margin:6px}
-  .heading,.actions,.views,.toolbar,.measures,nav,.quantity{display:flex;align-items:center}
-  .heading,.toolbar{justify-content:space-between}
-  h1{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600;white-space:nowrap}
-  .actions{gap:4px;padding-right:12px}
-  .actions ha-button{margin-left:6px}
-  .actions ha-icon-button:last-of-type{color:var(--primary-color)}
-  nav{flex:1;justify-content:center;--mdc-icon-size:19px;font-size:15px;font-weight:400;--ha-space-8:20px}
-  nav a{color:var(--secondary-text-color);text-decoration:none}
-  nav a[aria-current]{color:var(--primary-color);box-shadow:inset 0 -3px;font-weight:600}
-  nav a:focus-visible{outline:2px solid var(--primary-color);outline-offset:-3px}
-  nav.compact{background:var(--sidebar-background-color);border-bottom:1px solid var(--divider-color);
-    --header-height:56px;position:sticky;top:0;z-index:1;font-size:12px}
-  nav.compact a{flex:1;text-align:center;min-width:0}
-  main{max-width:1180px;padding:24px 24px calc(24px + var(--safe-area-inset-bottom,0px));margin:auto}
-  .totals{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-  .totals ha-card,.empty{text-align:center;padding:16px 4px;line-height:1.5}
-  .totals strong{font-size:26px;display:block;color:var(--primary-color)}
-  .totals ha-card:first-child,.selected{background:color-mix(in srgb,var(--primary-color) 10%,var(--card-background-color));
-    border-color:var(--primary-color)}
-  .totals ha-card:nth-child(2) strong{color:var(--warning-color)}
-  .totals ha-card:nth-child(3) strong{color:var(--success-color)}
-  .totals ha-card:nth-child(4) strong{color:color-mix(in srgb,var(--indigo-color,#748bce) 70%,var(--primary-text-color))}
-  .toolbar{gap:8px;flex-wrap:wrap;margin:16px 0}
-  .views{padding:2px;margin-left:auto}
-  .views ha-icon-button{border-radius:var(--ha-border-radius-md,10px);color:var(--secondary-text-color)}
-  .views .selected{color:var(--primary-color)}
-  .measures{flex-wrap:wrap;color:var(--secondary-text-color);gap:8px}
-  .measures ha-button{--mdc-icon-size:18px}
-  .empty{padding:clamp(36px,8cqw,90px) 20px}
-  .empty>ha-icon{--mdc-icon-size:38px;display:inline-grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,
-    var(--primary-color) 10%,transparent);color:var(--primary-color)}
-  h2{margin:16px 0 6px;font-size:21px}
-  p{color:var(--secondary-text-color);margin:0 auto 20px;max-width:400px}
-  ha-form,ha-alert:not([hidden]){display:block;margin-bottom:16px}
-  .quantity{gap:12px}
-  .quantity span{margin-right:auto}
-  .quantity ha-icon-button{background:color-mix(in srgb,currentColor 13%,transparent);
-    color:var(--primary-color);border-radius:50%}
-  .quantity ha-icon-button:first-of-type{color:var(--error-color)}
-  @container(max-width:600px){
-    main{padding:12px 12px calc(12px + var(--safe-area-inset-bottom,0px))}
-    h1{font-size:16px}
-    .actions{padding-right:8px;gap:0}
-    .actions ha-button{margin-left:2px}
-    .totals{gap:6px}
-    .totals ha-card{font-size:12px;padding:7px 0}
-    .totals strong{font-size:21px}
-    .toolbar{margin:10px 0}
-    .measures{gap:0;font-size:12px}
-  }
-  @container(max-width:380px){
-    hass-tabs-subpage{--main-title-margin:0}
-    .actions ha-icon-button{--ha-icon-button-size:42px}
-  }
-  @container(max-width:349px){
-    .actions ha-button{--ha-button-padding:0 10px}
-    .actions ha-icon[slot=start]{display:none}
-    .totals ha-card,nav.compact{font-size:11px}
-    h1{font-size:14px}
-  }
-`;
 
 class WineManagerPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    this.views = views;
+    this.search = "";
+    this.filters = {};
+    this.index = 0;
+    this.selection = [];
+    this.busy = false;
+  }
+
+  get admin() {
+    return this._hass.user.is_admin;
   }
 
   set hass(value) {
@@ -111,8 +78,7 @@ class WineManagerPanel extends HTMLElement {
     this._hass = value;
     if (!this.layout) return;
     this.layout.hass = value;
-    const form = this.shadowRoot.querySelector("ha-form");
-    if (form) form.hass = value;
+    for (const form of this.shadowRoot.querySelectorAll("ha-form")) form.hass = value;
     const { temperature, humidity } = this.config.options;
     if ([temperature, humidity].some((id) => id && previous?.states[id] !== value.states[id])) {
       this.updateMeasures();
@@ -134,10 +100,24 @@ class WineManagerPanel extends HTMLElement {
   connectedCallback() {
     if (!this.layout) this.build();
     this.resize.observe(this);
+    this.subscription = this._hass.connection
+      .subscribeMessage(
+        (snapshot) => {
+          this.data = snapshot;
+          this.shadowRoot.querySelector(".drawer")?.close();
+          this.renderPage();
+        },
+        { type: "wine_manager/subscribe" },
+      )
+      .catch(() => {
+        this.main.replaceChildren(el("ha-alert", { alertType: "error" }, "Cave indisponible. Rouvrez le panneau."));
+      });
   }
 
   disconnectedCallback() {
     this.resize.disconnect();
+    this.subscription?.then((unsubscribe) => unsubscribe?.());
+    this.shadowRoot.querySelector(".drawer")?.close();
     this.cancelFlow?.();
     this.shadowRoot.querySelector("ha-dialog")?.remove();
   }
@@ -148,10 +128,11 @@ class WineManagerPanel extends HTMLElement {
     if (this._hass.user.is_admin) {
       actions.append(iconButton("Réglages", "cog-outline", () => this.settings()));
     }
-    actions.append(
-      iconButton("Scanner une étiquette", "camera-outline", () => this.addWine(true)),
-      el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), "Ajouter"),
-    );
+    if (this.admin)
+      actions.append(
+        iconButton("Scanner une étiquette", "camera-outline", () => this.addWine(true)),
+        el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), "Ajouter"),
+      );
     this.nav = el("nav", { ariaLabel: "Wine Manager" });
     for (const [path, name, glyph] of pages) {
       const link = el("a", { href: "/wine-manager" + path }, el("ha-tab", { name }, icon(glyph, "icon")));
@@ -165,10 +146,19 @@ class WineManagerPanel extends HTMLElement {
       this.nav.append(link);
     }
     this.main = el("main");
-    this.layout = el("hass-tabs-subpage", { hass: this._hass, backPath: "/", tabs: [] },
-      this.heading, actions, this.main);
-    this.shadowRoot.append(el("style", {}, styles), this.layout);
+    this.layout = el(
+      "hass-tabs-subpage",
+      { hass: this._hass, backPath: "/", tabs: [] },
+      this.heading,
+      actions,
+      this.main,
+    );
+    this.shadowRoot.append(
+      el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
+      this.layout,
+    );
     this.resize = new ResizeObserver(([entry]) => {
+      if (this.results?.isConnected) results(this);
       const compact = entry.contentRect.width < 1020;
       const parent = compact ? this.layout : this.heading;
       if (this.nav.parentNode === parent) return;
@@ -190,69 +180,88 @@ class WineManagerPanel extends HTMLElement {
     const [path, title, glyph, message] = this.page;
     this.main.replaceChildren();
     if (path) {
-      this.main.append(el("ha-card", { className: "empty" }, icon(glyph), el("h2", {}, title), el("p", {}, message)));
+      this.main.append(
+        el("ha-card", { className: "empty" }, icon(glyph), el("h2", {}, title), el("p", {}, message)),
+      );
       return;
     }
-    const totals = el("div", { className: "totals" });
-    for (const label of ["En cave", "Priorité", "À déguster", "À garder"]) {
-      totals.append(el("ha-card", {}, el("strong", {}, "0"), label));
-    }
-    const picker = el("ha-card", { className: "views", role: "group", ariaLabel: "Affichage" });
-    const empty = el("ha-card", { className: "empty" });
-    const select = (mode) => {
-      this.view = mode;
-      for (const button of picker.children) {
-        const selected = button.label === views[mode][0];
-        button.classList.toggle("selected", selected);
-        button.ariaPressed = String(selected);
-      }
-      const racks = mode === "racks";
-      empty.replaceChildren(
-        icon(racks ? "layers-outline" : "bottle-wine-outline"),
-        el("h2", {}, racks ? "Aucune clayette" : "Votre cave est vide"),
-        el("p", {}, racks ? "Le plan des clayettes arrivera avec la gestion du stock en J2." :
-          "Vous pouvez déjà essayer la saisie manuelle. L’enregistrement des bouteilles arrivera en J2."),
-        el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), "Ajouter un vin"),
-      );
-    };
-    for (const [id, [label, glyph]] of Object.entries(views)) {
-      picker.append(iconButton(label, glyph, () => select(id)));
-    }
-    select(this.view);
-    this.measures = el("div", { className: "measures" });
-    this.main.append(totals, el("div", { className: "toolbar" }, this.measures, picker), empty);
-    this.updateMeasures();
+    if (this.data) inventory(this);
+  }
+
+  reset() {
+    this.search = "";
+    this.filters = {};
+    this.index = 0;
+    this.renderPage();
+  }
+
+  locate(id, rack) {
+    this.view = "racks";
+    this.selection = [id, rack];
+    this.renderPage();
+  }
+
+  details(id) {
+    this.notify("");
+    detail(this, id);
   }
 
   updateMeasures() {
     if (!this.measures?.isConnected) return;
     const options = this.config.options;
     const readings = [];
-    if (options.capacity) readings.push("0 / " + options.capacity + " bouteilles");
+    if (options.capacity) readings.push(used(this.data.wines) + " / " + options.capacity + " bouteilles");
     if (options.show_conditions !== false) {
       for (const key of ["temperature", "humidity"]) {
         const entityId = options[key];
         const state = this._hass.states[entityId];
         if (!state || !state.state.trim() || !Number.isFinite(Number(state.state))) continue;
-        const onclick = () => this.dispatchEvent(new CustomEvent("hass-more-info", {
-          bubbles: true, composed: true, detail: { entityId },
-        }));
-        readings.push(el("ha-button", { appearance: "plain", title: fields[key], onclick },
-          icon(key === "temperature" ? "thermometer" : "water-percent", "start"),
-          this._hass.formatEntityState(state)));
+        const onclick = () =>
+          this.dispatchEvent(
+            new CustomEvent("hass-more-info", {
+              bubbles: true,
+              composed: true,
+              detail: { entityId },
+            }),
+          );
+        readings.push(
+          el(
+            "ha-button",
+            { appearance: "plain", title: fields[key], onclick },
+            icon(key === "temperature" ? "thermometer" : "water-percent", "start"),
+            this._hass.formatEntityState(state),
+          ),
+        );
       }
     }
     this.measures.replaceChildren(...readings);
   }
 
   dialog(headerTitle, closeLabel) {
+    this.notify("");
     const dialog = el("ha-dialog", { headerTitle });
-    const close = el("ha-button", { slot: "secondaryAction", appearance: "plain",
-      onclick: () => { dialog.open = false; } }, closeLabel);
+    const close = el(
+      "ha-button",
+      {
+        slot: "secondaryAction",
+        appearance: "plain",
+        onclick: () => {
+          dialog.open = false;
+        },
+      },
+      closeLabel,
+    );
     const footer = el("ha-dialog-footer", { slot: "footer" }, close);
-    const form = el("ha-form", { schema: [], data: {}, hass: this._hass, narrow: this.narrow,
-      computeLabel: (field) => fields[field.name] });
-    form.addEventListener("value-changed", (event) => { form.data = event.detail.value; });
+    const form = el("ha-form", {
+      schema: [],
+      data: {},
+      hass: this._hass,
+      narrow: this.narrow,
+      computeLabel: (field) => fields[field.name],
+    });
+    form.addEventListener("value-changed", (event) => {
+      form.data = event.detail.value;
+    });
     dialog.append(form, footer);
     dialog.addEventListener("closed", () => dialog.remove());
     this.shadowRoot.append(dialog);
@@ -260,23 +269,360 @@ class WineManagerPanel extends HTMLElement {
     return { dialog, form, footer };
   }
 
-  addWine(camera = false) {
-    const { dialog, form } = this.dialog("Ajouter un vin", "Fermer");
-    dialog.prepend(el("ha-alert", { alertType: "info" },
-      (camera ? "La lecture d’étiquette arrivera en J3. " : "") +
-      "Essai de saisie manuelle. Aucune bouteille ne sera enregistrée."));
-    form.schema = ["wine", "producer", "vintage"].map((name) => ({ name, selector: { text: {} } }));
-    let count = 1;
-    const value = el("strong", { ariaLive: "polite" }, "1");
+  notify(message, undo) {
+    const action = undo ? { text: "Annuler", action: () => this.save({ action: "undo" }, undo) } : undefined;
+    this.dispatchEvent(
+      new CustomEvent("hass-notification", {
+        bubbles: true,
+        composed: true,
+        detail: { id: "wine-manager", message, action, duration: !message ? 0 : undo ? 8500 : 4500 },
+      }),
+    );
+  }
+
+  async save(change, revision, dialog) {
+    if (this.busy || !this.admin) return;
+    this.busy = true;
+    try {
+      const updated = await this._hass.callWS({ type: "wine_manager/write", revision, change });
+      if (dialog) dialog.open = false;
+      const { action, quantity: n, rack } = change;
+      if (action === "undo") this.notify("Mouvement annulé");
+      else if (action === "edit" || action === "rack")
+        this.notify(action === "rack" ? "Clayette enregistrée" : "Fiche enregistrée");
+      else {
+        const verb = action === "gift" ? "offerte" : action === "drink" ? "ouverte" : "ajoutée";
+        this.notify(
+          bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + (this.data.racks[rack]?.name || "Clayette 1"),
+          updated,
+        );
+      }
+    } catch (error) {
+      const text = error.message || "Enregistrement impossible. Vérifiez la connexion.";
+      if (dialog) this.error(dialog, text);
+      else this.notify(text);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  error(dialog, text) {
+    let alert = dialog.querySelector("ha-alert[alert-type=error]");
+    if (!alert) {
+      alert = el("ha-alert", { alertType: "error" });
+      alert.setAttribute("alert-type", "error");
+      dialog.prepend(alert);
+    }
+    alert.textContent = text;
+    alert.scrollIntoView({ block: "nearest" });
+  }
+
+  submit(box, label, callback) {
+    const send = button(
+      label,
+      async () => {
+        if (send.disabled) return;
+        send.disabled = true;
+        try {
+          await callback(box.form.data);
+        } finally {
+          send.disabled = false;
+        }
+      },
+      "accent",
+    );
+    send.slot = "primaryAction";
+    box.footer.append(send);
+    return send;
+  }
+
+  filterDialog() {
+    const box = this.dialog("Filtrer et trier", "Réinitialiser");
+    box.form.schema = [
+      select("color", ["Tous les vins", ...colors]),
+      select("period", ["Toutes les périodes", ...periods.slice(1)]),
+      select("order", orders),
+    ];
+    box.form.data = {
+      color: this.filters.color || "Tous les vins",
+      period: this.filters.period || "Toutes les périodes",
+      order: this.filters.order || orders[0],
+    };
+    box.footer.firstChild.onclick = () => {
+      box.dialog.open = false;
+      this.reset();
+    };
+    this.submit(box, "Appliquer", (data) => {
+      this.filters = {
+        color: colors.includes(data.color) ? data.color : "",
+        period: periods.includes(data.period) ? data.period : "",
+        order: data.order === orders[0] ? "" : data.order,
+      };
+      box.dialog.open = false;
+      this.index = 0;
+      this.renderPage();
+    });
+  }
+
+  rackDialog(id) {
+    const revision = this.data.revision;
+    const r = this.data.racks[id];
+    const box = this.dialog(id ? "Modifier la clayette" : "Ajouter une clayette", "Annuler");
+    box.form.schema = [{ ...text("name"), required: true }, number("capacity", 1, 100000)];
+    box.form.data = r ? clean(r) : { name: "Clayette " + (Object.keys(this.data.racks).length + 1) };
+    this.submit(box, "Enregistrer", (data) =>
+      this.save(clean({ action: "rack", id, ...data }), revision, box.dialog),
+    );
+  }
+
+  wineOptions(query) {
+    return Object.entries(this.data.wines)
+      .filter(([, w]) => query == null || (quantity(w) && matches(w, query)))
+      .map(([value, w]) => ({ value, label: description(w) + " · " + bottles(quantity(w)) }));
+  }
+
+  findWine() {
+    const { dialog, form } = this.dialog("Localiser un vin", "Fermer");
+    form.schema = [text("query")];
+    const list = el("div", { className: "matches" });
+    dialog.append(list);
+    const refresh = () => {
+      const wines = this.wineOptions(form.data.query || "");
+      list.replaceChildren(
+        ...wines.map(({ value, label }) => {
+          const onclick = () => {
+            dialog.open = false;
+            const wine = this.data.wines[value];
+            if (wine && quantity(wine)) this.locate(value, Object.keys(wine.stock)[0]);
+            else this.notify("Ce vin n’est plus en cave.");
+          };
+          return el("button", { onclick }, icon("layers-outline"), label);
+        }),
+      );
+      if (!wines.length) list.textContent = "Aucun résultat";
+    };
+    form.addEventListener("value-changed", refresh);
+    refresh();
+  }
+
+  quick(id, action, here) {
+    if (
+      this.busy ||
+      (this.lastTap?.id === id &&
+        this.lastTap.rack === here &&
+        this.lastTap.action === action &&
+        performance.now() - this.lastTap.time < 450)
+    )
+      return;
+    this.lastTap = { id, rack: here, action, time: performance.now() };
+    const locations = Object.keys(this.data.wines[id].stock);
+    const rack = here || (locations.length === 1 && locations[0]);
+    if (!rack || (action === "add" && this.remaining(rack) < 1)) return this.movement(id, action);
+    this.save({ action, id, rack, quantity: 1 }, this.data.revision);
+  }
+
+  remaining(id) {
+    const max = this.config.options.capacity || Infinity;
+    const capacity = this.data.racks[id]?.capacity || Infinity;
+    return Math.min(max - used(this.data.wines), capacity - used(this.data.wines, id));
+  }
+
+  addWine(camera = false, rack) {
+    if (!this.data || !this.admin) return;
+    if (camera || !Object.keys(this.data.wines).length) this.editor(null, rack, camera);
+    else this.movement(null, "add", rack);
+  }
+
+  movement(id, action, rack) {
+    const adding = action === "add";
+    const heading = adding
+      ? "Ajouter des bouteilles"
+      : action === "gift"
+        ? "Offrir des bouteilles"
+        : "Choisir la clayette";
+    const box = this.dialog(heading, "Annuler");
+    const revision = this.data.revision;
+    if (!id) {
+      box.form.schema = [select("id", this.wineOptions())];
+      box.form.data = { id: Object.keys(this.data.wines)[0] };
+      box.dialog.append(
+        button(
+          "Créer une nouvelle référence",
+          () => {
+            box.dialog.open = false;
+            this.editor(null, rack);
+          },
+          "plain",
+          "plus",
+        ),
+      );
+    } else box.dialog.prepend(el("strong", { className: "choice" }, description(this.data.wines[id])));
+    const position = this.position(
+      box,
+      rack,
+      adding ? null : id,
+      Boolean(id && Object.keys(this.data.wines[id].stock).length > 1),
+    );
+    this.submit(box, adding ? "Ajouter" : action === "gift" ? "Offrir" : "Ouvrir", (data) => {
+      const args = position();
+      if (args) return this.save({ action, id: id || data.id, ...args }, revision, box.dialog);
+    });
+  }
+
+  position(box, initial, removeFrom, choose = false) {
+    const stock = this.data.wines[removeFrom]?.stock;
+    const choices = Object.entries(this.data.racks)
+      .filter(([id]) => !stock || stock[id])
+      .map(([value, r]) => {
+        const n = stock ? stock[value] : this.remaining(value);
+        return {
+          value,
+          label:
+            r.name +
+            (stock ? " · " + bottles(n) : Number.isFinite(n) ? " · " + n + " libre" + (n === 1 ? "" : "s") : ""),
+        };
+      });
+    const first =
+      initial ||
+      (choose ? undefined : choices.find((o) => stock || this.remaining(o.value) > 0)?.value || choices[0]?.value);
+    const place = el("ha-form", {
+      schema: choices.length ? [select("rack", choices)] : [],
+      data: clean({ rack: first }),
+      hass: this._hass,
+      computeLabel: () => fields.rack,
+    });
+    place.addEventListener("value-changed", (e) => {
+      place.data = e.detail.value;
+    });
     const less = iconButton("Retirer une bouteille", "minus", () => change(-1));
     const more = iconButton("Ajouter une bouteille", "plus", () => change(1));
+    let n = 1;
+    const value = el("strong", { ariaLive: "polite" }, "1");
     const change = (delta) => {
-      count = Math.max(1, count + delta);
-      value.textContent = count;
-      less.disabled = count === 1;
+      n = Math.min(100000, Math.max(1, n + delta));
+      value.textContent = n;
+      less.disabled = n === 1;
     };
     change(0);
-    dialog.append(el("div", { className: "quantity" }, el("span", {}, "Quantité"), less, value, more));
+    const note = el("ha-alert", { alertType: "warning", hidden: true });
+    const check = () => {
+      const rack = place.data.rack;
+      if (rack) box.dialog.querySelector("ha-alert[alert-type=error]")?.remove();
+      if (choices.length && !rack) return false;
+      const enough = stock ? n <= stock[rack] : n <= this.remaining(rack);
+      note.hidden = enough;
+      if (!enough) {
+        const alt = choices.find((o) => o.value !== rack && !stock && n <= this.remaining(o.value));
+        note.textContent = stock
+          ? "Stock insuffisant sur cette clayette."
+          : alt
+            ? "Place insuffisante. Essayez " + this.data.racks[alt.value].name + "."
+            : "Place insuffisante. Réduisez la quantité ou vérifiez les capacités.";
+      }
+      return enough;
+    };
+    place.addEventListener("value-changed", check);
+    const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), less, value, more);
+    step.addEventListener("click", check);
+    box.dialog.append(
+      step,
+      choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
+      note,
+    );
+    check();
+    return () => {
+      if (!check()) {
+        if (choices.length && !place.data.rack) this.error(box.dialog, "Choisissez la clayette.");
+        return null;
+      }
+      return clean({ rack: place.data.rack, quantity: n });
+    };
+  }
+
+  editor(id, rack, camera = false) {
+    const revision = this.data.revision;
+    const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", camera ? "Fermer" : "Annuler");
+    const { dialog, form } = box;
+    if (camera)
+      dialog.prepend(
+        el(
+          "ha-alert",
+          { alertType: "info" },
+          "La lecture d’étiquette arrivera en J3. Vous pouvez déjà choisir la photo et saisir le vin.",
+        ),
+      );
+    const data = { ...(this.data.wines[id] || { format: 75, color: "Rouge" }) };
+    delete data.stock;
+    const optional = {};
+    for (const field of ["grapes", "start", "end", "service", "decant", "pairing", "rating", "notes"]) {
+      if (field in data) {
+        optional[field] = data[field];
+        delete data[field];
+      }
+    }
+    form.data = data;
+    form.schema = [
+      { ...text("wine"), required: true },
+      text("producer"),
+      grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
+      grid(select("color", colors), number("price", 0, 1000000, 0.01)),
+      text("area"),
+    ];
+    const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
+    const photo = button(
+      data.image ? "Changer l’étiquette" : "Choisir une étiquette",
+      () => file.click(),
+      "plain",
+      "image-outline",
+    );
+    file.onchange = () => {
+      photo.lastChild.textContent = file.files.length ? "Étiquette sélectionnée" : "Choisir une étiquette";
+    };
+    dialog.append(photo, file);
+    const position = id ? null : this.position(box, rack);
+    const extra = el("ha-form", {
+      hass: this._hass,
+      computeLabel: (s) => fields[s.name],
+      data: optional,
+      schema: [
+        group(
+          "Garde, service et accords",
+          text("grapes"),
+          grid(number("start", 1000, 9999), number("end", 1000, 9999)),
+          text("service"),
+          text("decant"),
+          text("pairing"),
+        ),
+        group("Ma dégustation", number("rating", 0, 5, 0.5), {
+          name: "notes",
+          selector: { text: { multiline: true } },
+        }),
+      ],
+    });
+    extra.addEventListener("value-changed", (e) => {
+      extra.data = e.detail.value;
+    });
+    dialog.append(extra);
+    this.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
+      const args = position?.();
+      if (position && !args) return;
+      const wine = clean({ ...form.data, ...extra.data });
+      if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
+      if (file.files.length) {
+        try {
+          const body = new FormData();
+          body.append("file", file.files[0]);
+          const res = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
+          if (!res.ok) throw Error();
+          wine.image = (await res.json()).id;
+          form.data = { ...form.data, image: wine.image };
+          file.value = "";
+        } catch {
+          return this.error(dialog, "Image refusée. Choisissez un fichier JPEG ou PNG.");
+        }
+      }
+      return this.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args }, revision, dialog);
+    });
   }
 
   async settings() {
@@ -311,7 +657,10 @@ class WineManagerPanel extends HTMLElement {
             dialog.open = false;
             return;
           }
-          error.textContent = "Indiquez un nombre entier positif pour la capacité.";
+          error.textContent =
+            result.errors?.capacity === "capacity_below_stock"
+              ? "La capacité est inférieure au stock actuel."
+              : "Indiquez un nombre entier positif pour la capacité.";
         } catch {
           error.textContent = "Enregistrement impossible. Vérifiez les réglages et la connexion.";
         }
@@ -327,3 +676,22 @@ class WineManagerPanel extends HTMLElement {
 
 const name = new URL(import.meta.url).pathname.split("/").at(-2);
 if (!customElements.get(name)) customElements.define(name, WineManagerPanel);
+
+function clean(data) {
+  return Object.fromEntries(Object.entries(data).filter(([, v]) => v != null && v !== ""));
+}
+function text(name) {
+  return { name, selector: { text: {} } };
+}
+function number(name, min, max, step = 1) {
+  return { name, selector: { number: { mode: "box", min, max, step } } };
+}
+function select(name, options) {
+  return { name, required: true, selector: { select: { mode: "dropdown", options } } };
+}
+function grid(...schema) {
+  return { type: "grid", column_min_width: "116px", schema };
+}
+function group(title, ...schema) {
+  return { type: "expandable", title, schema };
+}

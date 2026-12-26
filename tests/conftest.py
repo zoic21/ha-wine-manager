@@ -1,6 +1,7 @@
 """Start a private HA instance with the Wine Manager panel on loopback."""
 
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import aiohttp
@@ -22,8 +23,14 @@ class LocalResolver(aiohttp.ThreadedResolver):
 
 @pytest_asyncio.fixture
 async def wine_server(tmp_path, monkeypatch, unused_tcp_port):
+    async with run_server(tmp_path, monkeypatch, unused_tcp_port) as instance:
+        yield instance
+
+
+@asynccontextmanager
+async def run_server(tmp_path, monkeypatch, unused_tcp_port):
     storage = tmp_path / ".storage"
-    storage.mkdir()
+    storage.mkdir(exist_ok=True)
     (storage / "onboarding").write_text(
         json.dumps(
             {
@@ -42,9 +49,10 @@ async def wine_server(tmp_path, monkeypatch, unused_tcp_port):
     monkeypatch.setattr(
         aiohttp_client, "_async_make_resolver", lambda _: LocalResolver()
     )
-    (tmp_path / "custom_components").symlink_to(
-        Path(__file__).parents[1] / "custom_components"
-    )
+    if not (tmp_path / "custom_components").exists():
+        (tmp_path / "custom_components").symlink_to(
+            Path(__file__).parents[1] / "custom_components"
+        )
     hass = HomeAssistant(str(tmp_path))
     loader.async_setup(hass)
     hass.config.skip_pip = True
@@ -66,12 +74,15 @@ async def wine_server(tmp_path, monkeypatch, unused_tcp_port):
         http_store = await async_get_and_load_store(hass)
         if http_store.pending is not None:
             await http_store.async_promote_pending()
-        flow = await hass.config_entries.flow.async_init(
-            "wine_manager", context={"source": SOURCE_USER}
-        )
-        entry = (await hass.config_entries.flow.async_configure(flow["flow_id"], {}))[
-            "result"
-        ]
+        if entries := hass.config_entries.async_entries("wine_manager"):
+            entry = entries[0]
+        else:
+            flow = await hass.config_entries.flow.async_init(
+                "wine_manager", context={"source": SOURCE_USER}
+            )
+            entry = (
+                await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+            )["result"]
         await hass.async_block_till_done()
         yield hass, entry, f"http://127.0.0.1:{unused_tcp_port}"
     finally:

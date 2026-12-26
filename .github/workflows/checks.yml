@@ -42,7 +42,7 @@ jobs:
           uv pip install -r requirements-test.txt
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
       - run: ruff check . && ruff format --check .
-      - run: node --input-type=module --check < custom_components/wine_manager/www/panel.js
+      - run: for file in custom_components/wine_manager/www/*.js; do node --input-type=module --check < "$file"; done
       - run: python -m pytest -q
 
   release:

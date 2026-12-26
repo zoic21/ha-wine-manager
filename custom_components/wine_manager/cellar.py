@@ -1,0 +1,228 @@
+"""One local, versioned snapshot for inventory and its movements."""
+
+import asyncio
+from copy import deepcopy
+from uuid import uuid4
+
+import probatio as vol
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+ID = vol.Match(r"^[0-9a-f]{32}\Z")
+NAME = vol.All(str, str.strip, vol.Length(min=1, max=160))
+TEXT = vol.All(str, str.strip, vol.Length(max=500))
+
+
+def whole(value):
+    if type(value) is not int:
+        raise vol.Invalid("Entier attendu")
+    return value
+
+
+COUNT = vol.All(whole, vol.Range(min=1, max=100000))
+YEAR = vol.All(whole, vol.Range(min=1000, max=9999))
+
+
+def positive_number(value):
+    if type(value) not in (int, float) or not 0 <= value <= 1_000_000:
+        raise vol.Invalid("Nombre incorrect")
+    return value
+
+
+WINE = {
+    vol.Required("wine"): NAME,
+    vol.Required("color"): vol.In(
+        ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"]
+    ),
+    vol.Required("format"): vol.All(positive_number, vol.Range(min=1, max=10000)),
+    vol.Optional("vintage"): YEAR,
+    vol.Optional("start"): YEAR,
+    vol.Optional("end"): YEAR,
+    vol.Optional("price"): positive_number,
+    vol.Optional("rating"): vol.All(positive_number, vol.Range(max=5)),
+    vol.Optional("image"): ID,
+    vol.Optional("notes"): vol.All(str, str.strip, vol.Length(max=4000)),
+    **{
+        vol.Optional(key): TEXT
+        for key in ("producer", "area", "grapes", "service", "decant", "pairing")
+    },
+}
+POSITION = {vol.Required("rack"): ID, vol.Required("quantity"): COUNT}
+CHANGE = vol.Schema(
+    vol.Any(
+        {
+            vol.Required("action"): "rack",
+            vol.Optional("id"): ID,
+            vol.Required("name"): NAME,
+            vol.Optional("capacity"): COUNT,
+        },
+        {
+            vol.Required("action"): "create",
+            vol.Required("wine"): WINE,
+            vol.Required("quantity"): COUNT,
+            vol.Optional("rack"): ID,
+        },
+        {
+            vol.Required("action"): "edit",
+            vol.Required("id"): ID,
+            vol.Required("wine"): WINE,
+        },
+        {
+            vol.Required("action"): vol.In(["add", "drink", "gift"]),
+            vol.Required("id"): ID,
+            **POSITION,
+        },
+        {vol.Required("action"): "undo"},
+    )
+)
+
+
+def total(data, rack=None):
+    return sum(
+        sum(wine["stock"].values()) if rack is None else wine["stock"].get(rack, 0)
+        for wine in data["wines"].values()
+    )
+
+
+def identity(wine):
+    return tuple(
+        " ".join(wine.get(key, "").casefold().split()) for key in ("producer", "wine")
+    ) + (wine.get("vintage"), wine["format"])
+
+
+def set_rack(data, change):
+    racks = data["racks"]
+    key = change.get("id")
+    if key and key not in racks:
+        raise ValueError("Clayette introuvable.")
+    name = change["name"]
+    if any(
+        k != key and r["name"].casefold() == name.casefold() for k, r in racks.items()
+    ):
+        raise ValueError("Ce nom de clayette existe déjà.")
+    capacity = change.get("capacity")
+    if key and capacity and total(data, key) > capacity:
+        raise ValueError("Cette clayette contient déjà plus de bouteilles.")
+    racks[key or uuid4().hex] = {"name": name, "capacity": capacity}
+
+
+def move(data, key, rack, delta, capacity):
+    if rack not in data["racks"]:
+        raise ValueError("Choisissez une clayette.")
+    stock = data["wines"][key]["stock"]
+    quantity = stock.get(rack, 0) + delta
+    if quantity < 0:
+        raise ValueError("Stock insuffisant sur cette clayette.")
+    if delta > 0:
+        if capacity and total(data) + delta > capacity:
+            raise ValueError("La capacité totale de la cave serait dépassée.")
+        limit = data["racks"][rack]["capacity"]
+        if limit and total(data, rack) + delta > limit:
+            raise ValueError("Place insuffisante. Choisissez une autre clayette.")
+    if quantity:
+        stock[rack] = quantity
+    else:
+        stock.pop(rack)
+
+
+def apply(data, change, capacity, user_id):
+    """Update a private copy. Publish only after all checks and the write succeed."""
+    action = change["action"]
+    wines = data["wines"]
+    key, rack = change.get("id"), change.get("rack")
+    if action == "rack":
+        set_rack(data, change)
+        return
+    now = dt_util.utcnow().isoformat()
+    if action == "undo":
+        last = data["history"][-1] if data["history"] else None
+        if not last or last["revision"] != data["revision"] or last["user"] != user_id:
+            raise ValueError("Ce mouvement ne peut plus être annulé.")
+        move(data, last["wine"], last["rack"], -last["delta"], capacity)
+        last["cancelled_at"] = now
+        if last["created"]:
+            del wines[last["wine"]]
+        return
+
+    if key and key not in wines:
+        raise ValueError("Référence introuvable.")
+    if action in ("create", "edit"):
+        wine = change["wine"]
+        if wine.get("start", 0) > wine.get("end", 9999):
+            raise ValueError("La fin de garde doit suivre le début de garde.")
+        signature = identity(wine)
+        if any(k != key and identity(w) == signature for k, w in wines.items()):
+            raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
+        if action == "edit":
+            wines[key] = {**wine, "stock": wines[key]["stock"]}
+            return
+        key = uuid4().hex
+        wines[key] = {**wine, "stock": {}}
+        if not data["racks"] and not rack:
+            set_rack(data, {"name": "Clayette 1"})
+            rack = next(iter(data["racks"]))
+
+    delta = change["quantity"] * (-1 if action in ("drink", "gift") else 1)
+    move(data, key, rack, delta, capacity)
+    data["history"].append(
+        {
+            "revision": data["revision"] + 1,
+            "date": now,
+            "user": user_id,
+            "action": "add" if action == "create" else action,
+            "created": action == "create",
+            "wine": key,
+            "rack": rack,
+            "delta": delta,
+        }
+    )
+
+
+class Cellar:
+    def __init__(self, hass, entry):
+        self.hass = hass
+        self.entry = entry
+        self.signal = f"wine_manager.{entry.entry_id}"
+        self.store = Store(
+            hass,
+            1,
+            self.signal,
+            private=True,
+            atomic_writes=True,
+            serialize_in_event_loop=False,
+        )
+        self.lock = asyncio.Lock()
+        self.closed = False
+
+    async def load(self):
+        self.data = await self.store.async_load() or {
+            "revision": 0,
+            "wines": {},
+            "racks": {},
+            "history": [],
+        }
+
+    def snapshot(self):
+        return {key: self.data[key] for key in ("revision", "wines", "racks")}
+
+    async def update(self, revision, change, user_id):
+        change = CHANGE(change)
+        async with self.lock:
+            if self.closed or revision != self.data["revision"]:
+                raise ValueError(
+                    "La cave a changé. Vérifiez le stock avant de réessayer."
+                )
+            candidate = await self.hass.async_add_executor_job(deepcopy, self.data)
+            apply(candidate, change, self.entry.options.get("capacity"), user_id)
+            candidate["revision"] += 1
+            await self.store.async_save(candidate)
+            # Store logs disk errors instead of raising them. Never confirm a lost write.
+            saved = await self.store.async_load()
+            if not saved or saved["revision"] != candidate["revision"]:
+                raise ValueError(
+                    "Impossible d’enregistrer la cave. Vérifiez le stockage."
+                )
+            self.data = candidate
+            async_dispatcher_send(self.hass, self.signal, self.snapshot())
+            return candidate["revision"]

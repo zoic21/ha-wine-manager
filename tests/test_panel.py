@@ -86,7 +86,11 @@ async def test_panel(wine_server, width, theme):
         await expect(
             dialog.get_by_text("La lecture d’étiquette", exact=False)
         ).to_be_visible()
-        await dialog.locator("ha-dialog-footer").get_by_role("button").click()
+        await (
+            dialog.locator("ha-dialog-footer")
+            .get_by_role("button", name="Fermer")
+            .click()
+        )
         await expect(dialog).to_have_count(0)
 
         for name in ("Sommelier", "Historique", "Statistiques"):

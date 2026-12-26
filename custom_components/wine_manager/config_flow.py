@@ -6,6 +6,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import DOMAIN
+from .cellar import total
 
 
 class WineManagerFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -29,11 +30,15 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
         errors = {}
         if user_input is not None:
             capacity = user_input.get("capacity")
-            if capacity is None or float(capacity).is_integer():
+            cellar = getattr(self.config_entry, "runtime_data", None)
+            if capacity is not None and not float(capacity).is_integer():
+                errors["capacity"] = "invalid_capacity"
+            elif capacity and cellar and capacity < total(cellar.data):
+                errors["capacity"] = "capacity_below_stock"
+            else:
                 if capacity is not None:
                     user_input["capacity"] = int(capacity)
                 return self.async_create_entry(title="", data=user_input)
-            errors["capacity"] = "invalid_capacity"
 
         schema = vol.Schema(
             {

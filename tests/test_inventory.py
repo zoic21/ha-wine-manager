@@ -1,0 +1,245 @@
+"""J2 acceptance paths through the real frontend."""
+
+import base64
+import os
+from datetime import UTC, datetime
+
+import pytest
+from playwright.async_api import async_playwright, expect
+from test_cellar import change, example
+from test_panel import check_width, open_panel
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("width,scheme", [(390, "light"), (1440, "dark")])
+async def test_inventory(wine_server, width, scheme):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": width, "height": 920},
+            is_mobile=width < 600,
+            has_touch=width < 600,
+            color_scheme=scheme,
+        )
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+        panel = await open_panel(page, hass, url)
+
+        def button(name):
+            return panel.get_by_role("button", name=name, exact=True)
+
+        await expect(panel.locator(".totals strong")).to_have_text(
+            ["32", "4", "20", "8"]
+        )
+        await check_width(panel)
+        await button("Liste").click()
+        await check_width(panel)
+        await button("Grille").click()
+        await panel.locator(".face").first.click()
+        await button("Retour à la cave").click()
+        await button("Ouvrir une bouteille de Les Terrasses 2022").click()
+
+        await panel.get_by_role("button", name="Emplacement").click()
+        await page.get_by_role("menuitem", name="Clayette 2").click()
+        await button("Ouvrir").click()
+        await expect(panel.locator(".totals strong").first).to_have_text("31")
+        assert cellar.data["wines"][key]["stock"] == {racks[1]: 3, racks[3]: 2}
+        await expect(panel.locator("ha-dialog")).to_have_count(0)
+        await (
+            page.locator("ha-toast")
+            .get_by_role("button", name="Annuler", exact=True)
+            .click()
+        )
+        await expect(panel.locator(".totals strong").first).to_have_text("32")
+        await panel.locator(".position").first.click()
+        await check_width(panel)
+        await panel.locator(".other").first.click()
+        await button("Ouvrir ici").click()
+        await expect(panel.locator(".occupation strong")).to_have_text("31 bouteilles")
+        assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 1}
+        assert not errors
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_create(wine_server):
+    hass, entry, url = wine_server
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 390, "height": 844}, is_mobile=True
+        )
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        panel = await open_panel(page, hass, url)
+        box = panel.locator("ha-dialog")
+        await panel.get_by_role("button", name="Ajouter", exact=True).click()
+
+        await box.get_by_role("textbox", name="Cuvée").fill("Les Terrasses")
+        await box.get_by_role("textbox", name="Domaine").fill("Domaine des Mûriers")
+        await box.get_by_role("spinbutton", name="Millésime").fill("2022")
+        await box.get_by_role("spinbutton", name="Prix unitaire").fill("12.5")
+        await box.get_by_role("button", name="Garde, service et accords").click()
+        await box.get_by_role("spinbutton", name="Début de garde").fill("2028")
+        await box.get_by_role("button", name="Ma dégustation").click()
+        await box.get_by_role("spinbutton", name="Note sur 5").fill("4.5")
+        await box.locator('input[type="file"]').set_input_files(
+            {
+                "name": "test.png",
+                "mimeType": "image/png",
+                "buffer": base64.b64decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                ),
+            }
+        )
+        await box.get_by_role("button", name="Ajouter une bouteille").click()
+        await box.get_by_role("button", name="Ajouter", exact=True).click()
+
+        await expect(panel.locator(".totals strong").first).to_have_text("2")
+        wine = next(iter(entry.runtime_data.data["wines"].values()))
+        assert wine["start"] == 2028 and wine["rating"] == 4.5 and wine["price"] == 12.5
+        await expect(panel.locator(".face img")).to_be_visible()
+        assert "image" in wine
+        await panel.locator(".face").click()
+        await expect(panel.get_by_text("25 €")).to_be_visible()
+        await panel.get_by_role("button", name="Modifier le vin").click()
+        await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
+        await (
+            box.locator("ha-dialog-footer")
+            .get_by_role("button", name="Annuler")
+            .click()
+        )
+        await expect(box).to_have_count(0)
+        assert next(iter(entry.runtime_data.data["wines"].values()))["price"] == 12.5
+        await panel.locator(".face").click()
+        await panel.get_by_role("button", name="Modifier le vin").click()
+        await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
+        await box.get_by_role("button", name="Enregistrer").click()
+        await expect(box).to_have_count(0)
+        wine = next(iter(entry.runtime_data.data["wines"].values()))
+        assert wine["price"] == 15 and wine["rating"] == 4.5
+        await panel.locator(".face").click()
+        await panel.get_by_role("button", name="Offrir").click()
+        await box.get_by_role("button", name="Offrir").click()
+        await expect(panel.locator(".totals strong").first).to_have_text("1")
+        assert entry.runtime_data.data["history"][-1]["action"] == "gift"
+        assert not errors
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_filters_and_read_only(wine_server):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 360, "height": 800}, is_mobile=True, color_scheme="dark"
+        )
+        panel = await open_panel(page, hass, url, group="system-users")
+        await expect(panel.get_by_role("button", name="Ajouter")).to_have_count(0)
+        await expect(panel.locator(".step ha-icon-button")).to_have_count(0)
+        error = await panel.evaluate(
+            """async (p,request)=>{
+          try{await p._hass.callWS(request);return "allowed"}catch(err){return err.code}
+        }""",
+            {
+                "type": "wine_manager/write",
+                "revision": cellar.data["revision"],
+                "change": {
+                    "action": "drink",
+                    "id": key,
+                    "rack": racks[1],
+                    "quantity": 1,
+                },
+            },
+        )
+        assert error == "unauthorized"
+        await panel.get_by_role("button", name="Page suivante").click()
+        await panel.locator(".face").first.click()
+        await panel.get_by_role("button", name="Retour à la cave").click()
+        await expect(panel.locator(".pagination")).to_contain_text("2 / 2")
+        await panel.locator(".totals button").nth(1).click()
+        await expect(panel.locator(".face")).to_have_count(1)
+        await expect(panel.locator(".face")).to_contain_text("Estivale")
+        await panel.locator(".totals button").first.click()
+        search = panel.locator("ha-input input")
+        await search.fill("muriers")
+        await expect(panel.locator(".face")).to_have_count(1)
+        await panel.locator(".face").click()
+        await expect(panel.get_by_role("button", name="Modifier le vin")).to_have_count(
+            0
+        )
+        await page.keyboard.press("Escape")
+        await expect(search).to_have_value("muriers")
+        await search.fill("")
+        await panel.get_by_role("button", name="Filtrer et trier").click()
+        await panel.get_by_role("button", name="Type de vin").click()
+        await page.get_by_role("menuitem", name="Blanc").click()
+        await panel.get_by_role("button", name="Trier par").click()
+        await page.get_by_role("menuitem", name="Quantité").click()
+        await panel.get_by_role("button", name="Appliquer").click()
+        await expect(panel.locator(".face")).to_have_count(2)
+        await expect(panel.locator(".face").first).to_contain_text("Chablis")
+        await panel.get_by_role("button", name="Clayettes", exact=True).click()
+        await panel.get_by_role("button", name="Localiser", exact=True).click()
+        box = panel.locator("ha-dialog")
+        await box.get_by_role("textbox").fill("muriers")
+        await expect(box.locator(".matches button")).to_have_count(1)
+        await box.get_by_role("button", name="Les Terrasses").click()
+        await expect(panel.locator(".current")).to_have_count(4)
+        await expect(panel.locator(".other")).to_have_count(2)
+        await change(cellar, "drink", id=key, rack=racks[3], quantity=1)
+        await expect(panel.locator(".other")).to_have_count(1)
+        await expect(panel.get_by_role("button", name="Ouvrir ici")).to_have_count(0)
+        await check_width(panel)
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_rack_capacity(wine_server):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 320, "height": 700}, is_mobile=True
+        )
+        panel = await open_panel(page, hass, url)
+        box = panel.locator("ha-dialog")
+
+        def button(name):
+            return panel.get_by_role("button", name=name, exact=True)
+
+        await check_width(panel)
+        await panel.locator(".face").first.click()
+        await button("Retour à la cave").click()
+        await button("Clayettes").click()
+        await check_width(panel)
+        await button("Ajouter une clayette").click()
+        await box.get_by_role("spinbutton").fill("3")
+        await box.get_by_role("button", name="Enregistrer").click()
+        await expect(panel.locator(".shelf")).to_have_count(7)
+        await button("Ajouter sur Clayette 3").click()
+        await box.get_by_role("button", name="Ajouter une bouteille").click()
+        await expect(box.get_by_text("Place insuffisante", exact=False)).to_be_visible()
+        await box.get_by_role("button", name="Ajouter", exact=True).click()
+        assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 2}
+        await box.get_by_role("button", name="Emplacement").click()
+        await page.get_by_role("menuitem", name="Clayette 7").click()
+        await box.get_by_role("button", name="Ajouter", exact=True).click()
+        await expect(panel.locator(".occupation strong")).to_have_text("34 bouteilles")
+        new = list(cellar.data["racks"])[-1]
+        assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 2, new: 2}
+        await button("Modifier Clayette 7").click()
+        await box.get_by_role("textbox").fill("Dernière rangée")
+        await box.get_by_role("button", name="Enregistrer").click()
+        await expect(button("Modifier Dernière rangée")).to_be_visible()
+        assert cellar.data["racks"][new]["name"] == "Dernière rangée"
+        await browser.close()

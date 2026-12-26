@@ -1,0 +1,553 @@
+// Inventory views share a single snapshot. Only the integration writes stock.
+export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
+export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
+export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
+const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
+const format = new Intl.NumberFormat("fr-FR");
+const year = () => new Date().getFullYear();
+const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const join = (...parts) => parts.filter(Boolean).join(" · ");
+
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+export function icon(name, slot = "") {
+  return el("ha-icon", { icon: "mdi:" + name, slot });
+}
+
+export function iconButton(label, glyph, onclick) {
+  return el("ha-icon-button", { label, title: label, onclick }, icon(glyph));
+}
+
+export function button(text, onclick, appearance = "plain", glyph) {
+  const btn = el("ha-button", { onclick, appearance, type: "button" }, text);
+  if (glyph) btn.prepend(icon(glyph, "start"));
+  return btn;
+}
+
+export function quantity(w) {
+  return Object.values(w.stock).reduce((a, b) => a + b, 0);
+}
+
+export const bottles = (n) => n + (n === 1 ? " bouteille" : " bouteilles");
+export const title = (w) => w.wine + " " + (w.vintage || "NM");
+export const description = (w) => join(title(w), w.producer, w.format + " cl");
+export const used = (wines, rack) =>
+  Object.values(wines).reduce((n, w) => n + (rack ? w.stock[rack] || 0 : quantity(w)), 0);
+
+function maturity(w) {
+  if (w.end && w.end <= year()) return 1;
+  if (w.start > year()) return 3;
+  return w.start || w.end ? 2 : 4;
+}
+
+function badge(w) {
+  const m = maturity(w);
+  return el("span", { className: "badge stage" + m }, periods[m]);
+}
+
+function rating(w) {
+  return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), format.format(w.rating));
+}
+
+function label(w) {
+  const cover = el("span", { className: "cover" });
+  cover.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
+  cover.append(
+    el(
+      "span",
+      { className: "paper" },
+      el("small", {}, w.producer || w.color),
+      icon("fruit-grapes-outline"),
+      el("b", {}, w.wine),
+      el("small", {}, w.vintage || "NM"),
+    ),
+  );
+  if (w.image) {
+    const img = el("img", { alt: "", loading: "lazy", src: "/api/image/serve/" + w.image + "/512x512-label.jpg" });
+    img.onerror = () => img.remove();
+    cover.append(img);
+  }
+  return cover;
+}
+
+function dot(color) {
+  const d = el("i", { className: "dot", title: color });
+  d.style.background = tint[colors.indexOf(color)];
+  return d;
+}
+
+function card(p, [id, w]) {
+  const locations = Object.keys(w.stock);
+  const position = locations.map((k) => p.data.racks[k].name).join(", ");
+  const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
+  const item = el("ha-card", { className: "wine" });
+  const face = el(
+    "button",
+    { className: "face", ariaLabel: "Fiche de " + description(w), onclick: () => p.details(id) },
+    label(w),
+    el(
+      "span",
+      { className: "summary" },
+      el("span", { className: "line" }, el("strong", {}, w.wine), el("small", {}, w.vintage || "NM")),
+      el("span", { className: "area" }, dot(w.color), w.area || w.producer || w.color),
+      el("span", { className: "mobile-meta" }, join(periods[maturity(w)], condensed)),
+    ),
+  );
+  const jump = el(
+    "button",
+    {
+      className: "position",
+      title: position,
+      ariaLabel: "Localiser " + title(w) + " sur " + position,
+      onclick: () => p.locate(id, locations[0]),
+    },
+    icon("layers-outline"),
+    el("span", {}, locations.map((k) => p.data.racks[k].name.replace(/^Clayette /i, "")).join(" · ")),
+  );
+  const step = el("div", { className: "step" });
+  if (p.admin) step.append(iconButton("Ouvrir une bouteille de " + title(w), "minus", () => p.quick(id, "drink")));
+  step.append(
+    el(
+      "span",
+      {},
+      el("strong", {}, String(quantity(w))),
+      el("small", {}, quantity(w) === 1 ? " bouteille" : " bouteilles"),
+    ),
+  );
+  if (p.admin) step.append(iconButton("Ajouter une bouteille de " + title(w), "plus", () => p.quick(id, "add")));
+  item.append(face, jump, el("div", { className: "meta" }, badge(w), rating(w)), step);
+  return item;
+}
+
+export function matches(w, q) {
+  return norm([title(w), w.producer, w.area, w.color, w.format + " cl"].join(" ")).includes(norm(q));
+}
+
+export function results(p) {
+  const f = p.filters;
+  const items = Object.entries(p.data.wines).filter(
+    ([, w]) =>
+      quantity(w) &&
+      matches(w, p.search) &&
+      (!f.color || f.color === w.color) &&
+      (!f.period || periods[maturity(w)] === f.period),
+  );
+  const order = orders.indexOf(f.order);
+  if (order > 0)
+    items.sort(([, a], [, b]) => {
+      if (order === 1) return title(a).localeCompare(title(b), "fr");
+      if (order === 2) return (b.rating ?? -1) - (a.rating ?? -1);
+      if (order === 3) return (a.end || Infinity) - (b.end || Infinity);
+      return quantity(b) - quantity(a);
+    });
+  const limit =
+    p.view === "list" ? (p.clientWidth < 650 ? 5 : 10) : p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+  const pages = Math.ceil(items.length / limit);
+  p.index = Math.min(p.index, Math.max(0, pages - 1));
+  const box = el("div", { className: p.view });
+  if (p.view === "list" && items.length)
+    box.append(
+      el(
+        "div",
+        { className: "legend" },
+        ...["Vin", "Clayette", "Maturité", "Note", "Stock"].map((t) => el("span", {}, t)),
+      ),
+    );
+  for (const pair of items.slice(limit * p.index, limit * (p.index + 1))) box.append(card(p, pair));
+  const count = items.reduce((n, [, w]) => n + quantity(w), 0);
+  const footer = el(
+    "div",
+    { className: "pagination" },
+    el("span", {}, bottles(count) + " · " + items.length + (items.length === 1 ? " référence" : " références")),
+  );
+  if (pages > 1) {
+    const go = (delta) => {
+      p.index += delta;
+      results(p);
+      p.main.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    const prev = iconButton("Page précédente", "chevron-left", () => go(-1));
+    const next = iconButton("Page suivante", "chevron-right", () => go(1));
+    prev.disabled = p.index === 0;
+    next.disabled = p.index === pages - 1;
+    footer.append(prev, p.index + 1 + " / " + pages, next);
+  }
+  p.results.replaceChildren(box, footer);
+  if (!items.length)
+    p.results.replaceChildren(
+      el(
+        "ha-card",
+        { className: "empty" },
+        icon("magnify"),
+        el("h2", {}, "Aucun résultat"),
+        button("Effacer les filtres", () => p.reset()),
+      ),
+    );
+}
+
+export function inventory(p) {
+  const { wines } = p.data;
+  const count = used(wines);
+  const plan = p.view === "racks";
+  if (!plan) {
+    const totals = el("div", { className: "totals" });
+    for (const [i, text] of periods.slice(0, 4).entries()) {
+      const n = i ? Object.values(wines).reduce((a, w) => a + (maturity(w) === i ? quantity(w) : 0), 0) : count;
+      const active = (p.filters.period || periods[0]) === text;
+      const choose = () => {
+        if (!i) return p.reset();
+        p.filters.period = active ? "" : text;
+        p.index = 0;
+        p.renderPage();
+      };
+      totals.append(
+        el(
+          "ha-card",
+          { className: active ? "selected" : "" },
+          el(
+            "button",
+            { onclick: choose, ariaPressed: String(active) },
+            icon(["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"][i]),
+            el("span", {}, el("strong", {}, String(n)), text),
+          ),
+        ),
+      );
+    }
+    p.main.append(totals);
+  }
+  p.measures = el("div", { className: "measures" });
+  const bar = el("div", { className: "toolbar" });
+  if (plan) {
+    const racks = Object.values(p.data.racks);
+    const capacity =
+      racks.length && racks.every((r) => r.capacity) ? racks.reduce((s, r) => s + r.capacity, 0) : null;
+    const max = Math.min(capacity || Infinity, p.config.options.capacity || Infinity);
+    bar.append(
+      el(
+        "div",
+        { className: "occupation" },
+        el("strong", {}, bottles(count)),
+        Number.isFinite(max) ? el("small", {}, Math.max(0, max - count) + " places libres") : "",
+      ),
+    );
+    if (count) bar.append(iconButton("Localiser", "magnify", () => p.findWine()));
+  } else if (count) {
+    const types = el("div", { className: "types" });
+    for (const type of [
+      "",
+      ...colors.filter((c) => Object.values(wines).some((w) => w.color === c && quantity(w))),
+    ]) {
+      types.append(
+        el(
+          "button",
+          {
+            ariaPressed: String((p.filters.color || "") === type),
+            onclick: () => {
+              p.filters.color = type;
+              p.index = 0;
+              p.renderPage();
+            },
+          },
+          type ? dot(type) : "",
+          type || "Tous",
+        ),
+      );
+    }
+    const input = el("ha-input", {
+      type: "search",
+      placeholder: "Rechercher…",
+      ariaLabel: "Rechercher un vin",
+      value: p.search,
+      clearable: true,
+    });
+    input.append(icon("magnify", "start"));
+    input.oninput = () => {
+      p.search = input.value;
+      p.index = 0;
+      results(p);
+    };
+    input.addEventListener("wa-clear", () => {
+      p.search = "";
+      p.index = 0;
+      results(p);
+    });
+    const filters = iconButton("Filtrer et trier", "tune", () => p.filterDialog());
+    if (Object.values(p.filters).some(Boolean)) filters.className = "selected";
+    bar.append(types, input, filters);
+  }
+  const picker = el("ha-card", { className: "views", role: "group", ariaLabel: "Affichage" });
+  for (const [mode, [text, glyph]] of Object.entries(p.views)) {
+    const b = iconButton(text, glyph, () => {
+      p.view = mode;
+      p.index = 0;
+      p.renderPage();
+    });
+    b.classList.toggle("selected", p.view === mode);
+    b.ariaPressed = String(p.view === mode);
+    picker.append(b);
+  }
+  bar.append(picker);
+  p.main.append(p.measures, bar);
+  p.updateMeasures();
+  if (plan) return rackPlan(p);
+  if (!count) {
+    const empty = el(
+      "ha-card",
+      { className: "empty" },
+      icon("bottle-wine-outline"),
+      el("h2", {}, "Votre cave est vide"),
+    );
+    if (p.admin)
+      empty.append(
+        el("p", {}, "Ajoutez votre première bouteille ou préparez vos clayettes."),
+        button("Ajouter un vin", () => p.addWine(), "accent", "plus"),
+      );
+    p.main.append(empty);
+    return;
+  }
+  const filters = [p.filters.color, p.filters.period, p.filters.order].filter(Boolean).join(" · ");
+  if (filters) p.main.append(button(filters, () => p.reset(), "plain", "close"));
+  p.results = el("section", { ariaLive: "polite" });
+  p.main.append(p.results);
+  results(p);
+}
+
+function rackPlan(p) {
+  const { wines, racks } = p.data;
+  if (!Object.keys(racks).length) {
+    const empty = el("ha-card", { className: "empty" }, icon("layers-outline"), el("h2", {}, "Aucune clayette"));
+    if (p.admin) empty.append(button("Ajouter une clayette", () => p.rackDialog(), "accent", "plus"));
+    p.main.append(empty);
+    return;
+  }
+  const cabinet = el("div", { className: "cabinet" });
+  const [id, here] = p.selection;
+  for (const [rack, r] of Object.entries(racks)) {
+    const n = used(wines, rack);
+    const row = el("div", { className: "shelf" + (here === rack ? " active" : "") });
+    const short = r.name.replace(/^Clayette /i, "");
+    const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: r.name }, short);
+    if (p.admin) {
+      number.ariaLabel = "Modifier " + r.name;
+      number.onclick = () => p.rackDialog(rack);
+    }
+    const cells = el("div", { className: "cells" });
+    const grouped = n > 24;
+    for (const [key, w] of Object.entries(wines)) {
+      const amount = w.stock[rack];
+      if (!amount) continue;
+      for (let i = 0; i < (grouped ? 1 : amount); i++) {
+        const text = title(w) + " · " + r.name;
+        const cork = el(
+          "button",
+          {
+            className: "cork" + (id === key ? (here === rack ? " current" : " other") : ""),
+            title: text,
+            ariaLabel: text,
+            onclick: () => p.locate(key, rack),
+          },
+          grouped ? "×" + amount : String(w.vintage || "NM").slice(-2),
+        );
+        cork.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
+        cells.append(cork);
+      }
+    }
+    const free = r.capacity == null ? 1 : r.capacity - n;
+    const compact = free > 24 || grouped;
+    for (let i = 0; i < (compact ? Math.min(free, 1) : free); i++) {
+      const slot = el(
+        "button",
+        {
+          className: "cork slot",
+          ariaLabel: "Ajouter sur " + r.name,
+          disabled: !p.admin,
+          onclick: () => p.addWine(false, rack),
+        },
+        compact ? "+" + free : p.admin ? "+" : "",
+      );
+      if (p.admin || r.capacity) cells.append(slot);
+    }
+    row.append(number, cells, el("span", {}, r.capacity ? n + "/" + r.capacity : String(n)));
+    cabinet.append(row);
+  }
+  const detail = el("ha-card", { className: "where" });
+  const w = wines[id];
+  if (w?.stock[here]) {
+    detail.append(
+      el("div", { className: "line" }, el("strong", {}, racks[here].name), bottles(w.stock[here])),
+      el("button", { className: "identity", onclick: () => p.details(id) }, label(w), identity(w)),
+      el("div", { className: "line" }, badge(w), rating(w)),
+    );
+    for (const [rack, n] of Object.entries(w.stock)) {
+      if (rack !== here)
+        detail.append(
+          button(bottles(n) + " sur " + racks[rack].name, () => p.locate(id, rack), "plain", "layers-outline"),
+        );
+    }
+    const actions = el(
+      "div",
+      { className: "line" },
+      button("Voir la fiche", () => p.details(id), "outlined"),
+    );
+    if (p.admin) actions.append(button("Ouvrir ici", () => p.quick(id, "drink", here), "accent"));
+    detail.append(actions);
+  } else {
+    detail.append(
+      icon("layers-outline"),
+      el("strong", {}, "Plan de la cave"),
+      el(
+        "span",
+        {},
+        p.admin
+          ? "Sélectionnez une bouteille, une place libre ou le nom d’une clayette."
+          : "Sélectionnez une bouteille pour retrouver sa fiche.",
+      ),
+    );
+  }
+  p.main.append(el("div", { className: "plan" }, cabinet, detail));
+  if (p.admin) p.main.append(button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus"));
+}
+
+function identity(w) {
+  return el(
+    "span",
+    { className: "details" },
+    el("small", {}, dot(w.color), join(w.color, w.format + " cl")),
+    el("b", {}, title(w)),
+    el("span", {}, w.area || ""),
+    el("small", {}, w.producer || ""),
+    el("small", {}, w.grapes || ""),
+  );
+}
+
+export function detail(p, id) {
+  const w = p.data.wines[id];
+  const drawer = el("dialog", { className: "drawer", ariaLabel: "Fiche du vin" });
+  const close = () => drawer.close();
+  drawer.onclose = () => drawer.remove();
+  drawer.onclick = (e) => {
+    if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) close();
+  };
+  const header = el(
+    "header",
+    {},
+    iconButton("Retour à la cave", "arrow-left", close),
+    el("strong", {}, "Fiche du vin"),
+  );
+  if (p.admin)
+    header.append(
+      iconButton("Modifier le vin", "pencil-outline", () => {
+        close();
+        p.editor(id);
+      }),
+    );
+  const content = el("section", {}, el("div", { className: "identity" }, label(w), identity(w)));
+  const stock = el("div", { className: "line" }, el("strong", {}, bottles(quantity(w)) + " en cave"));
+  if (p.admin)
+    stock.append(
+      button(
+        "Ajouter",
+        () => {
+          close();
+          p.movement(id, "add");
+        },
+        "plain",
+        "plus",
+      ),
+    );
+  const places = el("div", { className: "places" });
+  for (const [rack, n] of Object.entries(w.stock)) {
+    places.append(
+      button(
+        p.data.racks[rack].name + " × " + n,
+        () => {
+          close();
+          p.locate(id, rack);
+        },
+        "filled",
+        "layers-outline",
+      ),
+    );
+  }
+  content.append(stock, places);
+  if (w.price != null)
+    content.append(
+      el(
+        "div",
+        { className: "line" },
+        "Valeur en cave",
+        el("strong", {}, format.format(Math.round(w.price * quantity(w) * 100) / 100) + " €"),
+      ),
+    );
+  const range = el("section", {}, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w)));
+  if (w.start && w.end) {
+    const first = Math.min(w.vintage || w.start - 1, w.start - 1, year());
+    const last = Math.max(w.end + 1, year());
+    const pct = (y) => (100 * (y - first)) / (last - first) + "%";
+    const scale = el("div", { className: "scale" }, el("span"), el("i"));
+    scale.firstChild.style.left = pct(w.start);
+    scale.firstChild.style.width = (100 * (w.end - w.start)) / (last - first) + "%";
+    scale.lastChild.dataset.year = year();
+    scale.lastChild.style.left = pct(year());
+    range.append(scale);
+  }
+  range.append(
+    el(
+      "span",
+      {},
+      w.start && w.end
+        ? w.start + " – " + w.end
+        : w.start
+          ? "À partir de " + w.start
+          : w.end
+            ? "Jusqu’en " + w.end
+            : "",
+    ),
+  );
+  const serving = el(
+    "section",
+    {},
+    el("strong", {}, "Service et accords"),
+    el("span", {}, join(w.service, w.decant) || "Service non renseigné"),
+    el("span", {}, w.pairing || ""),
+  );
+  const note = el(
+    "section",
+    {},
+    el("div", { className: "line" }, el("strong", {}, "Ma dégustation"), rating(w)),
+    el("span", {}, w.notes || "Aucune note de dégustation"),
+  );
+  drawer.append(header, el("div", { className: "scroll" }, content, range, serving, note));
+  if (p.admin && quantity(w)) {
+    drawer.append(
+      el(
+        "footer",
+        {},
+        button(
+          "Ouvrir une bouteille",
+          () => {
+            close();
+            p.quick(id, "drink");
+          },
+          "accent",
+          "glass-wine",
+        ),
+        button(
+          "Offrir",
+          () => {
+            close();
+            p.movement(id, "gift");
+          },
+          "plain",
+          "gift-outline",
+        ),
+      ),
+    );
+  }
+  p.shadowRoot.append(drawer);
+  drawer.showModal();
+}

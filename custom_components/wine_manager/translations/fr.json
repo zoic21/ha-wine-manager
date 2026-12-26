@@ -24,7 +24,8 @@
       }
     },
     "error": {
-      "invalid_capacity": "Indiquez un nombre entier positif."
+      "invalid_capacity": "Indiquez un nombre entier positif.",
+      "capacity_below_stock": "La capacité est inférieure au stock actuel."
     }
   },
   "selector": {
