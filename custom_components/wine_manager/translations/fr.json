@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wine Manager",
+        "description": "Créer la cave locale et ajouter Wine Manager à la barre latérale."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Wine Manager est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages de la cave",
+        "data": {
+          "view": "Affichage par défaut",
+          "show_conditions": "Afficher les mesures disponibles",
+          "capacity": "Capacité en bouteilles",
+          "temperature": "Température",
+          "humidity": "Humidité"
+        }
+      }
+    },
+    "error": {
+      "invalid_capacity": "Indiquez un nombre entier positif."
+    }
+  },
+  "selector": {
+    "view": {
+      "options": {
+        "grid": "Grille",
+        "list": "Liste",
+        "racks": "Clayettes"
+      }
+    }
+  }
+}

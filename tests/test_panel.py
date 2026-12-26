@@ -1,0 +1,174 @@
+"""Check the panel inside the Home Assistant frontend."""
+
+import json
+import os
+
+import pytest
+from homeassistant.components import frontend
+from playwright.async_api import async_playwright, expect
+
+
+async def open_panel(page, hass, url, *, group="system-admin"):
+    # Home Assistant automatically makes the first user the owner.
+    if group != "system-admin":
+        await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
+    user = await hass.auth.async_create_user("Test", group_ids=[group])
+    assert user.is_admin == (group == "system-admin")
+    refresh = await hass.auth.async_create_refresh_token(user, client_id=url + "/")
+    tokens = {
+        "hassUrl": url,
+        "clientId": url + "/",
+        "access_token": hass.auth.async_create_access_token(refresh),
+        "expires": 4102444800000,
+        "expires_in": 1800,
+        "refresh_token": refresh.token,
+        "token_type": "Bearer",
+    }
+    await page.add_init_script(
+        f"if (location.origin === {json.dumps(url)}) {{"
+        f"localStorage.setItem('hassTokens', JSON.stringify({json.dumps(tokens)}));"
+        "localStorage.setItem('selectedLanguage', JSON.stringify('fr'));}"
+    )
+    page.set_default_timeout(10000)
+    await page.goto(url + "/wine-manager", wait_until="domcontentloaded")
+    config = hass.data[frontend.DATA_PANELS]["wine-manager"].config["_panel_custom"]
+    panel = page.locator(config["name"])
+    await panel.locator("ha-card").first.wait_for()
+    return panel
+
+
+async def check_width(panel):
+    assert await panel.evaluate("""panel =>
+        [panel, ...panel.shadowRoot.querySelectorAll('main, .heading, nav, ha-card, ha-form')]
+          .every(el => el.scrollWidth <= el.clientWidth + 1)""")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "width,theme", [(360, "dark"), (390, "light"), (1280, "dark"), (1440, "light")]
+)
+async def test_panel(wine_server, width, theme):
+    hass, entry, url = wine_server
+    errors = []
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": width, "height": 844},
+            is_mobile=width < 600,
+            has_touch=width < 600,
+            color_scheme=theme,
+        )
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        panel = await open_panel(page, hass, url)
+        dialog = panel.locator("ha-dialog")
+
+        def button(label):
+            return panel.get_by_role("button", name=label, exact=True)
+
+        await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
+        await expect(panel.locator(".measures")).to_be_empty()
+        await expect(panel.locator("ha-icon-button.selected")).to_have_attribute(
+            "title", "Grille"
+        )
+        await check_width(panel)
+        await button("Clayettes").click()
+        await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
+        await button("Grille").click()
+
+        await button("Ajouter").press("Enter")
+        await dialog.get_by_role("textbox", name="Cuvée").fill("Les Terrasses " * 12)
+        await button("Ajouter une bouteille").click()
+        await expect(dialog.locator("strong")).to_have_text("2")
+        await check_width(panel)
+        await page.keyboard.press("Escape")
+        await expect(dialog).to_have_count(0)
+        await button("Scanner une étiquette").click()
+        await expect(
+            dialog.get_by_text("La lecture d’étiquette", exact=False)
+        ).to_be_visible()
+        await dialog.locator("ha-dialog-footer").get_by_role("button").click()
+        await expect(dialog).to_have_count(0)
+
+        for name in ("Sommelier", "Historique", "Statistiques"):
+            await panel.get_by_role("link", name=name).click()
+            await expect(panel.get_by_role("heading", name=name)).to_be_visible()
+            await page.go_back()
+            await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
+
+        await button("Réglages").click()
+        capacity = dialog.get_by_role("spinbutton")
+        await capacity.fill("4.5")
+        await button("Enregistrer").click()
+        await expect(
+            dialog.get_by_text("Indiquez un nombre entier", exact=False)
+        ).to_be_visible()
+        assert not entry.options
+        await capacity.fill("48")
+        await check_width(panel)
+        await dialog.get_by_role("button", name="Affichage par défaut").click()
+        await page.get_by_role("menuitem", name="Liste").click()
+        await button("Enregistrer").click()
+        await expect(panel.get_by_text("0 / 48 bouteilles")).to_be_visible()
+        await page.reload(wait_until="domcontentloaded")
+        await expect(panel.locator("ha-icon-button.selected")).to_have_attribute(
+            "title", "Liste"
+        )
+        await button("Réglages").click()
+        await dialog.get_by_role("spinbutton").fill("24")
+        async with page.expect_response(
+            lambda response: (
+                response.request.method == "DELETE"
+                and "/config/config_entries/options/flow/" in response.url
+            )
+        ) as cancelled:
+            await button("Annuler").click()
+        assert (await cancelled.value).ok
+        await expect(dialog).to_have_count(0)
+        assert entry.options["capacity"] == 48
+        assert not hass.config_entries.options.async_progress()
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await expect(panel).to_have_count(1)
+        await expect(panel.get_by_text("0 / 48 bouteilles")).to_be_visible()
+        assert not errors
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_readings_and_access(wine_server):
+    hass, entry, url = wine_server
+    opts = {
+        "view": "racks",
+        "temperature": "sensor.cave",
+        "humidity": "sensor.humidity",
+    }
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(flow["flow_id"], opts)
+    await hass.async_block_till_done()
+    hass.states.async_set(
+        "sensor.cave",
+        "13",
+        {"device_class": "temperature", "unit_of_measurement": "°C"},
+    )
+    hass.states.async_set("sensor.humidity", "unavailable")
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 320, "height": 640}, is_mobile=True
+        )
+        panel = await open_panel(page, hass, url, group="system-users")
+        await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
+        await expect(panel.get_by_role("button", name="Réglages")).to_have_count(0)
+        measures = panel.locator(".measures")
+        await expect(measures).to_contain_text("13")
+        await expect(measures.locator("ha-button")).to_have_count(1)
+        hass.states.async_set(
+            "sensor.humidity",
+            "62",
+            {"device_class": "humidity", "unit_of_measurement": "%"},
+        )
+        await expect(measures).to_contain_text("62")
+        await check_width(panel)
+        hass.states.async_set("sensor.cave", "unknown")
+        hass.states.async_remove("sensor.humidity")
+        await expect(measures).to_be_empty()
+        await browser.close()

@@ -1,0 +1,67 @@
+"""Create a single local cellar and configure its panel."""
+
+import probatio as vol
+from homeassistant import config_entries
+from homeassistant.core import callback
+from homeassistant.helpers import selector
+
+from . import DOMAIN
+
+
+class WineManagerFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    async def async_step_user(self, user_input=None):
+        if self._async_current_entries():
+            return self.async_abort(reason="single_instance_allowed")
+        if user_input is None:
+            return self.async_show_form(step_id="user", data_schema=vol.Schema({}))
+        return self.async_create_entry(title="Wine Manager", data={})
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return WineManagerOptions()
+
+
+class WineManagerOptions(config_entries.OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            capacity = user_input.get("capacity")
+            if capacity is None or float(capacity).is_integer():
+                if capacity is not None:
+                    user_input["capacity"] = int(capacity)
+                return self.async_create_entry(title="", data=user_input)
+            errors["capacity"] = "invalid_capacity"
+
+        schema = vol.Schema(
+            {
+                vol.Required("view", default="grid"): selector.SelectSelector(
+                    {
+                        "options": ["grid", "list", "racks"],
+                        "translation_key": "view",
+                        "mode": "dropdown",
+                    }
+                ),
+                vol.Required(
+                    "show_conditions", default=True
+                ): selector.BooleanSelector(),
+                vol.Optional("capacity"): selector.NumberSelector(
+                    {"min": 1, "step": 1, "mode": "box"}
+                ),
+                vol.Optional("temperature"): selector.EntitySelector(
+                    {"domain": "sensor", "device_class": "temperature"}
+                ),
+                vol.Optional("humidity"): selector.EntitySelector(
+                    {"domain": "sensor", "device_class": "humidity"}
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or self.config_entry.options
+            ),
+            errors=errors,
+        )

@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wine Manager",
+        "description": "Create your local cellar and add Wine Manager to the sidebar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Wine Manager is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cellar settings",
+        "data": {
+          "view": "Default view",
+          "show_conditions": "Show available readings",
+          "capacity": "Bottle capacity",
+          "temperature": "Temperature",
+          "humidity": "Humidity"
+        }
+      }
+    },
+    "error": {
+      "invalid_capacity": "Enter a positive whole number."
+    }
+  },
+  "selector": {
+    "view": {
+      "options": {
+        "grid": "Grid",
+        "list": "List",
+        "racks": "Racks"
+      }
+    }
+  }
+}
