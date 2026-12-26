@@ -47,7 +47,16 @@ async def test_long_labels_and_large_stock(wine_server):
         assert await panel.locator(".scroll").evaluate(
             "el => el.scrollWidth <= el.clientWidth"
         )
-        await panel.locator(".places ha-button").click()
+        place = panel.locator(".places ha-button")
+        await place.scroll_into_view_if_needed()
+        assert await place.evaluate("""button => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const text = range.getBoundingClientRect();
+            const frame = button.getBoundingClientRect();
+            return text.top >= frame.top - 1 && text.bottom <= frame.bottom + 1;
+        }""")
+        await place.click()
         await expect(panel.locator(".cork")).to_have_text("×100000")
         assert await panel.locator(".cork").evaluate(
             "el => el.scrollWidth <= el.clientWidth"

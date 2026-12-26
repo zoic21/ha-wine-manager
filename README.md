@@ -37,7 +37,7 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
-3. Vérifiez les champs préremplis. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Si vous souhaitez conserver les conseils de garde, de service ou d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
+3. Vérifiez les champs préremplis. La tâche IA ne doit relever la région que si elle figure sur l’étiquette. Vous pouvez aussi la renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Si vous souhaitez conserver les conseils de garde, de service ou d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
 4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
 5. Choisissez la quantité et la clayette. Le prix est facultatif. Pour un réassort, il est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 
@@ -49,7 +49,7 @@ Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la
 
 - La valeur d’achat utilise le prix unitaire actuel de chaque fiche multiplié par le nombre de bouteilles en cave. Le prix moyen porte uniquement sur les bouteilles dont le prix est renseigné. Un prix de 0 € est pris en compte. Le compteur **Prix connus** indique combien de bouteilles entrent dans le calcul.
 - Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
-- La répartition se consulte par type, région ou millésime. Le champ facultatif **Région** se renseigne sur la fiche. Une appellation seule laisse la région **À préciser**.
+- La répartition se consulte par type, région ou millésime. Le champ facultatif **Région** se renseigne sur la fiche ou lors du scan. Une appellation seule laisse la région **À préciser**. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches.
 - Touchez une catégorie de **Maturité** pour retrouver les bouteilles concernées dans **Ma cave**. Sous **Fin de garde estimée**, **Tout voir** classe les vins par échéance, avec les dates inconnues en dernier.
 
 ## Données

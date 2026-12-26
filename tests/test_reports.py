@@ -20,7 +20,7 @@ async def sample(cellar):
             "Rhône",
             "Loire",
             "Provence",
-            "Rhône",
+            " RHONE ",
             "Beaujolais",
             "Champagne",
             "Bourgogne",
@@ -43,6 +43,30 @@ async def sample(cellar):
     for i, move in enumerate(cellar.data["history"]):
         month = months[0 if i < 3 else 1 + (i - 3) * 12 // 23]
         move["date"] = month.isoformat() + "T11:00:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_history_pages_after_undo(wine_server):
+    from custom_components.wine_manager.reports import report
+
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    key = next(iter(cellar.data["wines"]))
+    rack = next(iter(cellar.data["racks"]))
+    for n in range(2, 14):
+        await change(cellar, "add", id=key, rack=rack, quantity=n)
+
+    def history(page):
+        return report(cellar.data, dt_util.now(), "all", page=page, size=6)
+
+    assert [m["delta"] for m in history(0)["items"]] == list(range(13, 7, -1))
+    assert [m["delta"] for m in history(1)["items"]] == list(range(7, 1, -1))
+    assert [m["delta"] for m in history(2)["items"]] == [1]
+    await change(cellar, "undo")
+    last = history(2)
+    assert last["page"] == 1 and last["total"] == 12
+    assert [m["delta"] for m in last["items"]] == list(range(6, 0, -1))
 
 
 @pytest.mark.asyncio
@@ -105,6 +129,10 @@ async def test_reports(wine_server, page):
         await panel.locator(".groups").get_by_role("button").click()
         await page.get_by_role("menuitem", name=name).click()
         await expect(panel.locator(".breakdown")).to_contain_text(category)
+        if name == "Par région":
+            await expect(panel.locator(".breakdown strong")).to_have_text(
+                ["8", "6", "5", "4", "3", "3", "3"]
+            )
 
     await panel.locator(".trend-footer").get_by_role("button").click()
     await page.get_by_role("menuitem").last.click()

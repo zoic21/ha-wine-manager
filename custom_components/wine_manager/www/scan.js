@@ -396,10 +396,11 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   editor.append(field(text("wine")), field(text("producer")));
   attributes.append(
     field(text("area")),
+    field(text("region")),
     field(number("vintage", 1000, 9999)),
     field(select("color", colors)),
-    field(text("grapes")),
     field(number("format", 1, 10000, 0.5)),
+    field(text("grapes")),
   );
 
   const position = p.position(placement, {

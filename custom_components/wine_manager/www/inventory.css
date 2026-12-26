@@ -207,6 +207,8 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .serving strong,.serving span:last-child{flex-basis:100%}
 .drawer section+section{border-top:1px solid var(--divider-color)}
 .places{flex-wrap:wrap}
+.places ha-button,.where>ha-button{--ha-button-height:auto;max-width:100%}
+.places ha-button span,.where>ha-button span{display:block;line-height:20px;padding:5px 0;overflow-wrap:anywhere}
 .scale{height:7px;border-radius:6px;background:var(--divider-color);position:relative;margin:24px 12px 0}
 .scale span,.scale i{position:absolute;height:100%;background:var(--success-color);border-radius:10px}
 .scale i{font-style:normal;color:var(--primary-color);font-size:12px;background:var(--primary-color);width:12px;height:12px;top:-3px;transform:translateX(-50%);border:2px solid var(--card-background-color)}

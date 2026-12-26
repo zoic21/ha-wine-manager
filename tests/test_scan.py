@@ -187,6 +187,9 @@ async def test_scan_new_reference(wine_server, reader, page):
     await expect(dialog.get_by_role("textbox", name="Cuvée")).to_have_value(
         "Les Roches"
     )
+    region = dialog.get_by_role("textbox", name="Région")
+    await expect(region).to_have_value("")
+    await region.fill("Vallée du Rhône")
     await dialog.get_by_role("button", name="Agrandir l’étiquette").click()
     await dialog.get_by_role("button", name="Réduire l’étiquette").click()
     await dialog.locator("summary").click()
@@ -208,6 +211,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     wine = list(cellar.data["wines"].values())[-1]
     assert wine["stock"] == {racks[3]: 2}
     assert wine["price"] == 19.5 and wine["vintage"] == 2021 and wine["start"] == 2025
+    assert wine["region"] == "Vallée du Rhône"
     assert wine["pairing"] == "Gigot d’agneau" and "rating" not in wine
     assert "image" in wine
     assert len(reader.calls) == 1
@@ -272,6 +276,7 @@ async def test_scan_uncertain_vintage(wine_server, reader, page):
         "wine": "Sancerre",
         "producer": "",
         "area": "Val de Loire",
+        "region": "Loire",
         "color": "Blanc",
         "vintage": "2023",
         "uncertain": ["vintage"],
@@ -281,6 +286,7 @@ async def test_scan_uncertain_vintage(wine_server, reader, page):
     await read_photo(panel)
     box = panel.locator(".wine-dialog")
     await expect(box.get_by_text("Millésime à vérifier")).to_be_visible()
+    await expect(box.get_by_role("textbox", name="Région")).to_have_value("Loire")
     save = box.locator('ha-button[slot="primaryAction"]')
     await expect(box).to_have_count(1)
     assert await save.evaluate("el=>el.disabled")

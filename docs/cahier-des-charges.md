@@ -66,7 +66,7 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 ## J3 · Ajout par photo et reconnaissance de l’étiquette
 
 1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
-2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
+2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Reprendre la région viticole si elle est inscrite sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
 3. Comparer la fiche aux références existantes. Pour une correspondance fiable, proposer de compléter le stock et afficher le total avant et après ajout. En cas de doute, laisser l’utilisateur choisir ou corriger la fiche avant tout rapprochement.
 4. Regrouper à part les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix d’achat ni les appréciations personnelles.
 5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer d’annuler ou de scanner le vin suivant.
@@ -96,7 +96,7 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 [Historique mobile](maquettes/mobile-historique.webp) · [Historique sur ordinateur](maquettes/ordinateur-historique.webp) · [Statistiques mobiles](maquettes/mobile-statistiques.webp) · [Statistiques sur ordinateur](maquettes/ordinateur-statistiques.webp)
 
-**Implémentation J4** — Le panneau demande à Home Assistant une page de mouvements ou les douze bilans mensuels. Le calcul utilise le fuseau de Home Assistant et exclut les annulations. La valeur et le prix moyen pondéré utilisent le prix actuel des fiches, même après un réassort à un prix différent. La région est facultative et distincte de l’appellation. Les comptes non administrateurs conservent un accès en lecture seule.
+**Implémentation J4** — Le panneau demande à Home Assistant une page de mouvements ou les douze bilans mensuels. Le calcul utilise le fuseau de Home Assistant et exclut les annulations. La valeur et le prix moyen pondéré utilisent le prix actuel des fiches, même après un réassort à un prix différent. La région est facultative et distincte de l’appellation. Les écarts de casse, d’accents ou d’espacement ne séparent pas une même région dans le graphique. Les comptes non administrateurs conservent un accès en lecture seule.
 
 **Recette sur Home Assistant Core 2026.12.3** — Les totaux, les deux périodes, les filtres et les quatre bouteilles prioritaires ont été vérifiés avec la cave de référence. Les tests couvrent aussi la cave vide, les données manquantes, les références épuisées, les annulations, le changement de mois en heure locale et la reprise de la cave J3 après redémarrage. Le rendu a été contrôlé dans Chromium de 320 à 1 440 px en clair et sombre. L’application mobile sur téléphone physique reste à essayer.
 

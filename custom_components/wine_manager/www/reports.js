@@ -11,11 +11,12 @@ import {
   label,
   maturity,
   maturityIcons,
+  norm,
   orders,
   periods,
   quantity,
   tint,
-  title,
+  shortTitle,
 } from "./inventory.js";
 
 const euro = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
@@ -83,12 +84,11 @@ async function load(p, host, query, draw) {
 
 function wineRow(p, id, caption, badge) {
   const w = p.data.wines[id];
-  const name = w.format === 75 ? title(w) : description(w);
   return el(
     "button",
     { className: "wine-row", title: description(w), onclick: () => p.details(id) },
     label(w),
-    el("span", { className: "row-name" }, el("strong", {}, name), el("small", {}, caption)),
+    el("span", { className: "row-name" }, el("strong", {}, shortTitle(w)), el("small", {}, caption)),
     badge,
     icon("chevron-right"),
   );
@@ -353,14 +353,17 @@ function distribution(p, card, wines) {
   const groups = new Map();
   for (const [, wine] of wines) {
     const name = String(wine[p.groupBy] || (p.groupBy === "vintage" ? "Non millésimé" : "À préciser"));
-    groups.set(name, (groups.get(name) || 0) + quantity(wine));
+    const key = norm(name);
+    const group = groups.get(key) || { name, value: 0 };
+    group.value += quantity(wine);
+    groups.set(key, group);
   }
   const palette = ["#427cb4", "#54a592", "#dda83a", "#a96087", "#9f8bc1", "#d6855a", "#627890", "#82a553"];
   const legend = el("div", { className: "breakdown" });
   let offset = 0;
-  const stops = [...groups]
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, value], i) => {
+  const stops = [...groups.values()]
+    .sort((a, b) => b.value - a.value)
+    .map(({ name, value }, i) => {
       const color = p.groupBy === "color" ? tint[colors.indexOf(name)] : palette[i % palette.length];
       const spot = el("i", { className: "dot" });
       spot.style.backgroundColor = color;
@@ -432,7 +435,7 @@ function deadlines(p, wines) {
       button("Tout voir", () => openCave(p, { order: orders[3] })),
     ),
   );
-  const soon = wines.sort(([, a], [, b]) => (a.end || Infinity) - (b.end || Infinity)).slice(0, 3);
+  const soon = wines.toSorted(([, a], [, b]) => (a.end || Infinity) - (b.end || Infinity)).slice(0, 3);
   if (!soon.length) card.append(el("p", { className: "no-report" }, "Aucune bouteille en cave."));
   for (const [id, w] of soon)
     card.append(

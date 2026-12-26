@@ -19,6 +19,7 @@ def report(data, now, period=None, direction="all", page=0, size=8):
 
     available = set()
     rows = []
+    count = 0
     for move in reversed(data["history"]):
         if "cancelled_at" in move:
             continue
@@ -29,13 +30,19 @@ def report(data, now, period=None, direction="all", page=0, size=8):
         if period is None:
             if month in months:
                 months[month][sense] += abs(move["delta"])
-        else:
-            available.add(month)
-            if (period == "all" or day.startswith(period)) and direction in (
-                "all",
-                sense,
-            ):
-                rows.append((day, move))
+            continue
+
+        available.add(month)
+        if period != "all" and not month.startswith(period):
+            continue
+        if direction not in ("all", sense):
+            continue
+        # Keep only the requested page, or the last one if an undo removed it.
+        if count // size <= page:
+            if len(rows) == size:
+                rows.clear()
+            rows.append((day, move))
+        count += 1
 
     if period is None:
         # Work back from the live stock, including stock that predates the chart.
@@ -45,13 +52,13 @@ def report(data, now, period=None, direction="all", page=0, size=8):
             stock += balance["out"] - balance["in"]
         return {"months": list(reversed(months.values()))}
 
-    page = min(page, max(0, (len(rows) - 1) // size))
+    page = min(page, max(0, (count - 1) // size))
     return {
         "period": period,
         "year": str(now.year),
         "available": sorted(available, reverse=True),
         "page": page,
-        "total": len(rows),
+        "total": count,
         "items": [
             {
                 "date": day,
@@ -61,6 +68,6 @@ def report(data, now, period=None, direction="all", page=0, size=8):
                 "delta": move["delta"],
                 **({"price": move["price"]} if "price" in move else {}),
             }
-            for day, move in rows[page * size : (page + 1) * size]
+            for day, move in rows
         ],
     }

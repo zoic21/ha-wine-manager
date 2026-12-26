@@ -57,13 +57,7 @@
 .scan-thumb.large img { height: auto; max-height: 64dvh; }
 .scan-known, .scan-fields { display: grid; gap: 8px; min-width: 0; }
 .scan-fields.attributes { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 8px; }
-.scan-fields.attributes > div:first-child { grid-column: 1 / -1; }
 .scan-fields > div { min-width: 0; }
-@container (min-width: 540px) {
-  .scan-fields.attributes { grid-template-columns: repeat(6,minmax(0,1fr)); }
-  .scan-fields.attributes > div:nth-child(-n+2) { grid-column: span 3; }
-  .scan-fields.attributes > div:nth-child(n+3) { grid-column: span 2; }
-}
 .scan-fields ha-form, .scan-suggestions ha-form { margin: 0; --ha-input-padding-bottom: 0; }
 .scan-identity .scan-fields { gap: 12px; }
 .scan-known span:empty { display: none; }

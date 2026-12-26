@@ -7,7 +7,8 @@ const format = new Intl.NumberFormat("fr-FR");
 const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1 });
 export const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
 const year = () => new Date().getFullYear();
-const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").trim();
+export const norm = (s) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").replace(/\s+/g, " ").trim();
 const join = (...parts) => parts.filter(Boolean).join(" · ");
 
 export function el(tag, props = {}, ...children) {
@@ -37,6 +38,7 @@ export function quantity(w) {
 export const bottles = (n) => n + (n === 1 ? " bouteille" : " bouteilles");
 export const title = (w) => w.wine + " " + (w.vintage || "NM");
 const volume = (w) => format.format(w.format) + " cl";
+export const shortTitle = (w) => join(title(w), w.format === 75 ? "" : volume(w));
 export const description = (w) => join(title(w), volume(w), w.producer);
 
 // Group once per snapshot for the plan, capacity checks and the stock counter.
@@ -112,7 +114,7 @@ function dot(color) {
 function card(p, [id, w]) {
   const count = quantity(w);
   const size = w.format === 75 ? "" : volume(w);
-  const name = join(title(w), size);
+  const name = shortTitle(w);
   const locations = Object.keys(w.stock);
   const position = locations.map((k) => p.data.racks[k].name).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
@@ -438,7 +440,12 @@ function rackPlan(p) {
     for (const [rack, n] of Object.entries(w.stock)) {
       if (rack !== here)
         detail.append(
-          button(bottles(n) + " sur " + racks[rack].name, () => p.locate(id, rack), "filled", "layers-outline"),
+          button(
+            el("span", {}, bottles(n) + " sur " + racks[rack].name),
+            () => p.locate(id, rack),
+            "filled",
+            "layers-outline",
+          ),
         );
     }
     const actions = el(
@@ -518,7 +525,7 @@ export function detail(p, id, receipt) {
   for (const [rack, n] of Object.entries(w.stock)) {
     places.append(
       button(
-        p.data.racks[rack].name + " × " + n,
+        el("span", {}, p.data.racks[rack].name + " × " + n),
         () => {
           close();
           p.locate(id, rack);

@@ -13,6 +13,7 @@
 .row-name{flex:1;min-width:0}
 .row-name small,.row-name strong{display:block;font-size:14px;overflow-wrap:anywhere}
 .row-name small{font-size:13px;margin-top:3px}
+.row-name strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wine-row .cover{flex:none;width:48px;aspect-ratio:.96;border-radius:10px}
 .wine-row .paper{inset:0 6%;padding:0 3px}
 .wine-row .paper b{font-size:9px}
