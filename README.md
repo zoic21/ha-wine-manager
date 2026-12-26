@@ -4,7 +4,7 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
-La préversion `0.3.0-dev.1` correspond au J3. La branche `main` ajoute l’historique et les statistiques du J4.
+**Préversion J4** — consultez l’[historique et les statistiques](#historique-et-statistiques), explorez les mouvements d’un mois et retrouvez les bouteilles à ouvrir en priorité.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -12,8 +12,8 @@ La préversion `0.3.0-dev.1` correspond au J3. La branche `main` ajoute l’hist
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.3.0-dev.1`.
-- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.3.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.4.0-dev.1`.
+- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.4.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 

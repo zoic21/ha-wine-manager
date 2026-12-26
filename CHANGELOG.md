@@ -1,5 +1,20 @@
 # Versions de Wine Manager
 
+## 0.4.0-dev.1
+
+**J4 · Historique et statistiques**
+
+- Retrouvez les entrées, dégustations et cadeaux par mois ou par année. Chaque mouvement ouvre la fiche du vin, même épuisé. Les mouvements annulés sont exclus.
+- Suivez le stock sur six mois ou un an. Sélectionnez un mois sur la courbe puis ouvrez son historique.
+- Consultez le remplissage, la valeur d’achat et le prix moyen des bouteilles dont le prix est connu. Les calculs utilisent le prix actuel des fiches. Le prix d’un réassort reste associé au mouvement.
+- Explorez la répartition par type, région ou millésime. Touchez une catégorie de maturité pour retrouver les bouteilles concernées.
+- Renseignez la région sur la fiche ou lors du scan. Les variantes d’accents, de casse et d’espacement sont regroupées dans les statistiques.
+- Les longs noms de clayettes restent lisibles sur la fiche et le plan. L’historique se charge par page pour limiter la mémoire utilisée.
+
+**Mise à jour** — sélectionnez `0.4.0-dev.1` dans les préversions HACS, puis redémarrez Home Assistant en conservant l’intégration existante. Les fiches, les mouvements et les réglages sont conservés. Le sommelier est prévu au J5.
+
+[Guide de l’historique et des statistiques](https://github.com/zoic21/ha-wine-manager/blob/0.4.0-dev.1/README.md#historique-et-statistiques)
+
 ## 0.3.0-dev.1
 
 **J3 · Ajouter un vin par photo**
