@@ -1,86 +1,105 @@
 # Wine Manager · Cahier des charges et jalons
 
-Wine Manager doit permettre de retrouver une bouteille, de savoir sur quelle clayette elle se trouve et de mettre le stock à jour en quelques gestes depuis Home Assistant. La gestion de la cave reste utilisable sans appareil photo et sans IA.
+Wine Manager doit permettre de choisir un vin, de retrouver la bouteille et de mettre le stock à jour en quelques gestes depuis Home Assistant. La gestion manuelle reste utilisable sans appareil photo et sans IA.
 
-**État initial** — Les [maquettes de référence](../README.md#maquettes) sont validées pour démarrer. Les données, la reconnaissance d’étiquettes et les réponses du sommelier y sont simulées. L’intégration reste à développer.
+**Référence validée le 26 décembre 2026** — Les [maquettes Signature sur mobile et ordinateur](../README.md#maquettes) définissent les parcours à développer. Elles conservent la grille d’étiquettes et la fiche initiales, reprennent les commandes d’Inventaire, intègrent le plan dans **Ma cave** et les accords dans **Sommelier**. Les données, la lecture des étiquettes et les réponses du sommelier sont simulées.
 
 ## Suivi
 
-L’ordre ci-dessous est proposé pour construire d’abord une cave utilisable à la main. Le scanner réutilisera ensuite le même formulaire et les mêmes règles de stock. Cocher un jalon après avoir vérifié son scénario de recette.
+Cocher chaque jalon après validation de ses critères dans Home Assistant. J0 porte uniquement sur la conception.
 
-- [x] J0 · Maquettes mobile et ordinateur, parcours d’ajout par photo
-- [ ] J1 · Installation et panneau Home Assistant
-- [ ] J2 · Cave, fiche du vin et mouvements de stock
-- [ ] J3 · Ajout par photo et reconnaissance de l’étiquette
-- [ ] J4 · Historique et statistiques
-- [ ] J5 · Sommelier
-- [ ] J6 · Validation avant diffusion
+- [x] J0 · Maquettes Signature validées sur mobile et ordinateur
+- [ ] J1 · Installation, navigation et réglages du panneau
+- [ ] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
+- [ ] J3 · Ajout par photo, vérification de la fiche et détection des doublons
+- [ ] J4 · Historique et statistiques reliés aux filtres de la cave
+- [ ] J5 · Accords illustrés et discussion libre avec le sommelier
+- [ ] J6 · Validation des parcours dans Home Assistant avant diffusion
 
-## J1 · Installation et panneau Home Assistant
+Les scénarios de recette repartent chacun de la même cave fictive. Elle contient **32 bouteilles de 8 références**, réparties sur six clayettes de 8, 10, 6, 4, 6 et 6 places. Ces nombres servent uniquement aux tests.
 
-- Installer l’intégration personnalisée `wine_manager` et la configurer depuis Home Assistant. Prévoir une installation manuelle et via un dépôt personnalisé HACS.
-- Ouvrir le panneau depuis la barre latérale. Conserver un seul en-tête, une flèche de retour et les onglets **Ma cave**, **Sommelier**, **Historique** et **Statistiques**.
-- Conserver les données de la cave localement. Prévoir des identifiants stables pour les références et les emplacements. Rendre facultatifs la capacité de la cave et les capteurs de température et d’humidité.
+## J1 · Installation, navigation et réglages
 
-**Recette** — Partir d’une installation vierge sans IA ni capteur. Ouvrir la cave vide, accéder à l’ajout manuel puis revenir au panneau. Recharger l’intégration sans dupliquer le panneau ni ses écoutes.
+- Installer l’intégration personnalisée `wine_manager` manuellement ou via un dépôt personnalisé HACS. La configurer dans Home Assistant et conserver les données localement. Utiliser des identifiants stables pour les références et les emplacements.
+- Ouvrir le panneau depuis la barre latérale. Garder un seul en-tête avec retour, réglages, appareil photo et **Ajouter**. Placer les onglets **Ma cave**, **Sommelier**, **Historique** et **Statistiques** sous le titre sur mobile et sur la même ligne si la largeur le permet.
+- Reprendre le bleu du thème Home Assistant pour les actions principales et la sélection. Utiliser des boutons ronds pastel pour le stock et associer un libellé aux couleurs de maturité. Suivre le thème clair ou sombre et privilégier les [composants natifs](../AGENTS.md).
+- Ouvrir **Ma cave** en grille par défaut. Les réglages permettent de choisir **Grille**, **Liste** ou **Clayettes** au démarrage et d’afficher les mesures disponibles. La capacité et les capteurs de température et d’humidité sont facultatifs. Ne jamais afficher de valeur fictive si une mesure manque.
 
-## J2 · Cave, fiche du vin et mouvements de stock
+**Recette** — Partir d’une installation vierge sans IA ni capteur. Ouvrir la cave vide, accéder à l’ajout manuel puis revenir au panneau. Choisir la liste dans les réglages, enregistrer et rouvrir le panneau. Le choix doit être conservé. Recharger l’intégration sans dupliquer le panneau ni ses écoutes.
 
-- Afficher la cave en grille ou en liste, avec photo, cuvée, millésime, appellation, quantité, maturité et note lorsqu’elles sont connues. Rechercher, filtrer et trier. Retrouver les filtres au retour d’une fiche.
-- Ouvrir la fiche en pleine page sur mobile et dans un volet à droite sur ordinateur. Afficher la répartition sur les clayettes, la garde estimée, le service, les accords et la dégustation personnelle.
-- Ajouter manuellement une référence ou compléter le stock d’un vin existant. Distinguer une référence de ses emplacements. Un millésime ou un format différent constitue une référence distincte.
-- Enregistrer les entrées, dégustations et cadeaux avec date, référence, quantité et emplacement. Si plusieurs clayettes contiennent ce vin, demander où retirer la bouteille. Permettre d’annuler le dernier mouvement proposé à l’écran.
+[Réglages mobiles](maquettes/mobile-reglages.webp) · [Réglages sur ordinateur](maquettes/ordinateur-reglages.webp) · [Thème sombre sur mobile](maquettes/mobile-cave-sombre.webp) · [Thème sombre sur ordinateur](maquettes/ordinateur-cave-sombre.webp)
 
-**Recette** — Répartir six bouteilles de *Les Terrasses 2022* entre les clayettes 2 et 4, à raison de quatre et deux. En ouvrir une sur la clayette 2. Vérifier les trois restantes sur cette clayette, les cinq en cave et la sortie dans l’historique. Annuler puis redémarrer Home Assistant. Le total doit revenir à six et les statistiques doivent en tenir compte. Refuser toute sortie supérieure au stock de la clayette.
+## J2 · Ma cave, fiche et stock
 
-[Ma cave](maquettes/mobile-cave.webp) · [Fiche mobile](maquettes/mobile-fiche.webp) · [Volet sur ordinateur](maquettes/ordinateur-fiche.webp) · [Choix de la clayette](maquettes/mobile-clayette.webp)
+### Trois vues du même stock
+
+| Vue | Comportement attendu | Maquettes |
+| --- | --- | --- |
+| Grille | Deux tuiles par ligne sur téléphone et jusqu’à quatre sur grand écran. Afficher l’étiquette, la cuvée, le millésime, l’appellation, la couleur, la maturité, la note connue et la quantité. La pastille sur l’image ouvre le plan à l’emplacement du vin. | [Mobile](maquettes/mobile-cave.webp) · [Ordinateur](maquettes/ordinateur-cave.webp) |
+| Liste | Une ligne par référence. Garder les quantités et les boutons de stock accessibles sur téléphone. Afficher les colonnes de clayette, maturité et note quand la largeur le permet. | [Mobile](maquettes/mobile-liste.webp) · [Ordinateur](maquettes/ordinateur-liste.webp) |
+| Clayettes | Afficher les rangées, leur occupation et les places libres si la capacité est connue. **Localiser** recherche un vin. La sélection distingue la clayette active et les autres emplacements de la même référence. Un appui sur une place libre prépare l’ajout sur cette clayette. | [Mobile](maquettes/mobile-plan.webp) · [Ordinateur](maquettes/ordinateur-plan.webp) |
+
+En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster** et **À garder** indiquent des nombres de bouteilles. Un appui filtre les résultats. Ajouter la recherche par vin, domaine ou année, les filtres par type et maturité et le tri par nom, note, fin de garde ou quantité. Conserver la recherche, les filtres et la page au retour d’une fiche.
+
+### Fiche et mouvements
+
+- Ouvrir la fiche en [pleine page sur mobile](maquettes/mobile-fiche.webp) ou dans un [volet à droite sur ordinateur](maquettes/ordinateur-fiche.webp). Afficher le stock par clayette, la valeur d’achat connue, la garde estimée, le service, les accords et la dégustation personnelle. Chaque clayette ouvre le plan sur le vin sélectionné.
+- **Ajouter** crée une référence ou complète un stock existant. Une référence peut occuper plusieurs clayettes. Un millésime ou un format différent constitue une référence distincte. Permettre de corriger les informations, le prix et la note. Annuler une modification laisse la fiche intacte.
+- En grille et en liste, **−** enregistre une dégustation et **+** ajoute une bouteille. Si l’emplacement est ambigu, demander la clayette. Sur le plan, **Ouvrir ici** ne retire une bouteille que de la clayette sélectionnée. La fiche permet aussi d’offrir une bouteille.
+- Vérifier le stock et, si elle est renseignée, la capacité de la clayette avant chaque écriture. Si la place manque, proposer un autre emplacement disponible sans déplacer de bouteille automatiquement.
+- Enregistrer ensemble le mouvement daté et le stock de la référence à cet emplacement. Actualiser les trois vues et les compteurs. Proposer **Annuler** après l’opération et répercuter l’annulation dans l’historique et les statistiques.
+
+**Recette** — *Les Terrasses 2022* compte quatre bouteilles sur la clayette 2 et deux sur la 4. Depuis la grille, utiliser **−** puis choisir la 2. Vérifier trois bouteilles sur cette clayette, cinq pour cette référence, 31 dans la cave et une seule sortie. Annuler, puis redémarrer Home Assistant. Vérifier que le vin retrouve ses six bouteilles et la cave son total de 32. Refaire le test avec **Ouvrir ici** sur la 4. Refuser toute sortie supérieure au stock local.
+
+[Filtres](maquettes/mobile-filtres.webp) · [Ajout manuel](maquettes/mobile-ajout.webp) · [Choix de la clayette](maquettes/mobile-clayette.webp) · [Modification de la fiche](maquettes/ordinateur-edition.webp)
 
 ## J3 · Ajout par photo et reconnaissance de l’étiquette
 
-1. Depuis **Ma cave → Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
+1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
 2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
 3. Comparer la fiche aux références existantes. Pour une correspondance fiable, proposer de compléter le stock et afficher le total avant et après ajout. En cas de doute, laisser l’utilisateur choisir ou corriger la fiche avant tout rapprochement.
 4. Regrouper à part les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix d’achat ni les appréciations personnelles.
-5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer de scanner le vin suivant.
+5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer d’annuler ou de scanner le vin suivant.
 
 | Cas de recette | Résultat attendu |
 | --- | --- |
-| [Les Roches 2021](maquettes/scan-fiche.webp) | Sept champs sont préremplis. Ajouter deux bouteilles sur la clayette 3 crée une fiche et une entrée de deux bouteilles. |
-| [Les Terrasses 2022](maquettes/scan-doublon.webp) | Le stock passe de six à sept après validation. La note et la fiche existantes sont conservées. |
+| [Les Roches 2021](maquettes/scan-fiche.webp) | Sept champs sont préremplis. Deux bouteilles ne tiennent pas sur la clayette 3, qui n’a qu’une place libre. Vérifier le refus sans écriture. Choisir la 4 et valider. Une fiche et une entrée de deux bouteilles portent le total à 34. |
+| [Les Terrasses 2022](maquettes/scan-doublon.webp) | Ajouter une bouteille sur la clayette 4 fait passer le stock du vin de six à sept. La note et la fiche existantes sont conservées. |
 | [Sancerre 2023](maquettes/scan-millesime.webp) | L’année incertaine doit être confirmée ou corrigée. La correction vers 2024 crée une autre référence et préserve le stock de 2023. |
 | Photo refusée, IA indisponible ou réponse incomplète | La saisie manuelle reste accessible. Aucun mouvement n’est créé sans validation. |
 | Abandon, double appui ou nouvelle tentative après coupure | L’abandon laisse la cave intacte. Une seule entrée est comptée pour un ajout validé. |
 
-[Prise de vue](maquettes/scan-photo.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp) · [Fiche après ajout](maquettes/scan-resultat.webp)
+[Prise de vue](maquettes/scan-photo.webp) · [Galerie](maquettes/scan-galerie.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp) · [Fiche après ajout](maquettes/scan-resultat.webp)
 
 ## J4 · Historique et statistiques
 
 - Filtrer les mouvements par période et par sens. Ouvrir la fiche du vin depuis un mouvement. Conserver l’historique d’une référence épuisée.
 - Afficher le nombre de bouteilles et de références, la valeur d’achat connue, le prix moyen et le remplissage si la capacité est renseignée. Exclure les prix inconnus du calcul du prix moyen et indiquer la couverture.
-- Suivre le stock sur six ou douze mois. Sélectionner un mois pour voir ses entrées et sorties. Répartir les bouteilles par couleur ou type, région et millésime.
-- Regrouper les vins par maturité et afficher les fins de garde estimées. Un appui sur une catégorie ouvre la cave filtrée. Laisser les dates inconnues à préciser.
+- Suivre le stock sur six ou douze mois. Sélectionner un mois pour voir ses entrées et sorties puis ouvrir l’historique correspondant. Répartir les bouteilles par couleur ou type, région et millésime.
+- Réutiliser les catégories de maturité de **Ma cave** et afficher les fins de garde estimées. Un appui sur une catégorie ouvre la cave filtrée. Laisser les dates inconnues à préciser.
 
-**Recette** — Avec le jeu d’exemple, retrouver 32 bouteilles pour 8 références et 80 % de remplissage sur 40 places. Vérifier que les 40 entrées et 17 sorties expliquent le passage de 9 à 32 bouteilles. Le filtre **À ouvrir en priorité** doit retrouver les quatre bouteilles de *L’Estivale 2025*.
+**Recette** — Retrouver 32 bouteilles pour 8 références, 687 € de valeur d’achat et 80 % de remplissage sur 40 places. Vérifier que les 40 entrées et 17 sorties expliquent le passage de 9 à 32 bouteilles. Les compteurs de maturité indiquent 4 bouteilles prioritaires, 20 à déguster et 8 à garder. **Priorité** et **À ouvrir en priorité** doivent tous deux retrouver les quatre bouteilles de *L’Estivale 2025*.
 
-[Historique](maquettes/mobile-historique.webp) · [Statistiques mobiles](maquettes/mobile-statistiques.webp) · [Statistiques sur ordinateur](maquettes/ordinateur-statistiques.webp)
+[Historique mobile](maquettes/mobile-historique.webp) · [Historique sur ordinateur](maquettes/ordinateur-historique.webp) · [Statistiques mobiles](maquettes/mobile-statistiques.webp) · [Statistiques sur ordinateur](maquettes/ordinateur-statistiques.webp)
 
 ## J5 · Sommelier
 
-- Poser une question libre à l’agent configuré dans Home Assistant, préciser la demande et reprendre une discussion récente. Les raccourcis complètent le champ de texte.
-- Proposer des références réellement disponibles en tenant compte du plat, du budget, des préférences et de la maturité connue. Expliquer chaque accord, indiquer le stock et ouvrir directement la fiche.
-- Si aucun vin ne convient, le dire clairement. Recontrôler le stock avant toute sortie. La conversation seule ne modifie jamais la cave.
+- Ouvrir l’onglet sur **Que boire ce soir ?**. Les choix **Viande**, **Poisson**, **Apéro** et **Fromage** actualisent l’accord illustré. Garder le champ de question libre visible sans obliger à choisir une catégorie.
+- Expliquer l’accord et afficher le vin, son millésime, sa note si disponible, la température de service, les quantités et les emplacements. Permettre d’ouvrir la fiche, de localiser le vin ou d’ouvrir une bouteille selon les règles de J2.
+- Envoyer la question à l’agent configuré dans Home Assistant. Proposer des références disponibles en tenant compte du plat, du budget, des préférences et de la maturité connue. Permettre de préciser la demande, de reprendre une discussion récente et de revenir aux accords.
+- Si aucun vin ne convient, le dire clairement. Recontrôler le stock avant toute sortie. La conversation seule ne modifie jamais la cave. Une indisponibilité de l’agent ne bloque pas la gestion manuelle.
 
-**Recette** — Demander « Un rouge à moins de 20 € pour un gigot ? ». Vérifier le prix, la couleur et la disponibilité de chaque résultat. Épuiser une référence, répéter la demande et vérifier qu’elle n’est plus proposée.
+**Recette** — Passer de **Viande** à **Poisson** et vérifier le changement de proposition. Demander « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Vérifier le prix, la couleur et la disponibilité de chaque résultat. Épuiser une référence, répéter la demande et vérifier qu’elle n’est plus proposée.
 
-[Sommelier mobile](maquettes/mobile-sommelier.webp) · [Discussions sur ordinateur](maquettes/ordinateur-sommelier.webp)
+[Accords sur mobile](maquettes/mobile-sommelier.webp) · [Accords sur ordinateur](maquettes/ordinateur-sommelier.webp) · [Discussion mobile](maquettes/mobile-discussion.webp) · [Discussion sur ordinateur](maquettes/ordinateur-discussion.webp)
 
 ## J6 · Validation avant diffusion
 
-- Rejouer les parcours précédents dans Home Assistant sur téléphone et ordinateur, en clair et en sombre. Vérifier le retour, le clavier, les marges, les champs longs et les fenêtres de dialogue.
+- Rejouer les parcours précédents dans Home Assistant sur téléphone et ordinateur, en clair et en sombre. Vérifier le retour, le clavier, les marges, les champs longs et les fenêtres de dialogue. Contrôler qu’aucune commande de stock ni aucun champ du sommelier ne demande un défilement horizontal.
 - Tester la persistance, la restauration, les écritures concurrentes depuis deux appareils et les erreurs réseau. Vérifier les droits côté intégration et l’absence de données personnelles dans les journaux.
 - Documenter l’installation, les fonctions facultatives, les données transmises aux agents IA et les limites constatées. Remplacer progressivement les maquettes par des captures de la version testée, en indiquant leur origine.
 
-**Recette** — Sur une installation propre, ajouter une référence manuellement, la retrouver par photo, ouvrir une bouteille puis vérifier le stock et l’historique après redémarrage. Répéter la gestion manuelle avec les fonctions IA désactivées.
+**Recette** — Sur une installation propre, ajouter une référence manuellement, la retrouver par photo, ouvrir une bouteille depuis le plan puis vérifier la grille, la liste, l’historique et les statistiques après redémarrage. Répéter la gestion manuelle avec les fonctions IA désactivées.
 
 ## Points à préciser avant leur mise en œuvre
 
