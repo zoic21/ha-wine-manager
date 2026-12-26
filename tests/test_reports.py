@@ -180,7 +180,7 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     await change(cellar, "create", wine=WINE, quantity=2)
     rack = next(iter(cellar.data["racks"]))
     key = next(iter(cellar.data["wines"]))
-    unknown = {"wine": "Sans prix", "format": 75, "color": "Rouge"}
+    unknown = {"producer": "Sans prix", "format": 75, "color": "Rouge"}
     await change(cellar, "create", rack=rack, wine=unknown, quantity=3)
     await change(
         cellar,

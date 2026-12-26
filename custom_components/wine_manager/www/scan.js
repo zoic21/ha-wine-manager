@@ -7,11 +7,12 @@ import {
   bottles,
   colors,
   description,
+  title,
   quantity,
   detail,
   tasteProfile,
 } from "./inventory.js";
-import { wineFields } from "./catalog.js";
+import { wineFields, formValue, wineValue } from "./catalog.js";
 import { fields, scores, taste, clean, number, select, grid, purchaseDate } from "./forms.js";
 
 function crop(source) {
@@ -276,8 +277,9 @@ export function scan(p, rack) {
 const normal = (value) => (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 function same(a, b) {
   return (
-    normal(a.wine) === normal(b.wine) &&
     normal(a.producer) === normal(b.producer) &&
+    normal(a.wine) === normal(b.wine) &&
+    (Boolean(normal(a.wine)) || (normal(a.area) === normal(b.area) && a.color === b.color)) &&
     a.vintage === b.vintage &&
     a.format === b.format
   );
@@ -289,9 +291,13 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   form.remove();
   const { revision, wines, racks } = p.data;
   const entries = Object.entries(wines);
+  const count = Object.keys(values).length;
+  // A default bottle size is not evidence that the label matches an existing wine.
+  const identified = Boolean(values.producer && values.wine && values.vintage && values.format);
+  values.format ??= 75;
   let existing;
   const pending = new Set(uncertain);
-  const title = el("strong");
+  const heading = el("strong");
   const again = button(
     "Reprendre",
     () => {
@@ -301,7 +307,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     "plain",
     "camera-outline",
   );
-  const header = el("div", { className: "line scan-header" }, title, again);
+  const header = el("div", { className: "line scan-header" }, heading, again);
   const image = el("img", { src: URL.createObjectURL(file), alt: "Étiquette recadrée" });
   image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
   const zoom = el(
@@ -365,8 +371,9 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
       ...cost,
     });
     if (!existing) {
-      if (!wine.wine?.trim() || !wine.color || !wine.format)
-        return p.error(dialog, "Indiquez la cuvée, le type et le format.");
+      if (!wine.producer?.trim()) return p.error(dialog, "Indiquez le domaine.");
+      if (!wine.color) return p.error(dialog, "Choisissez le type de vin.");
+      if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
       if (entries.some(([, w]) => same(wine, w)))
         return p.error(dialog, "Ce vin existe déjà. Sélectionnez sa fiche pour compléter le stock.");
     }
@@ -385,13 +392,17 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   function candidates() {
     submit.disabled = pending.size > 0;
     matches.replaceChildren();
-    if (existing || !values.wine?.trim()) return;
-    const likely = entries.filter(
-      ([, wine]) =>
-        normal(wine.wine) === normal(values.wine) &&
-        (!values.vintage || pending.has("vintage") || values.vintage === wine.vintage) &&
-        (!values.format || pending.has("format") || values.format === wine.format),
-    );
+    const producer = normal(values.producer);
+    const cuvee = normal(values.wine);
+    if (existing || (!producer && !cuvee)) return;
+    const likely = entries.filter(([, wine]) => {
+      if (values.vintage && !pending.has("vintage") && values.vintage !== wine.vintage) return false;
+      if (values.format && !pending.has("format") && values.format !== wine.format) return false;
+      if (producer && wine.producer) {
+        return producer === normal(wine.producer) && (!cuvee || !wine.wine || cuvee === normal(wine.wine));
+      }
+      return cuvee && cuvee === normal(wine.wine);
+    });
     if (!likely.length) return;
     matches.append(el("strong", {}, "Référence possible en cave"));
     for (const [id, w] of likely) {
@@ -405,10 +416,13 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const inputs = {};
   function field(schema) {
     const key = schema.name;
-    const input = p.form([schema], clean({ [key]: values[key] }));
-    if (key === "wine" || key === "format") input.computeLabel = () => fields[key] + " *";
+    const input = p.form([schema], clean({ [key]: formValue(key, values[key]) }));
     inputs[key] = input;
-    const wrap = el("div", { className: schema.selector.number ? "" : "wide" }, input);
+    const wrap = el(
+      "div",
+      { className: key === "grapes" ? "blend" : key === "format" || key === "vintage" ? "" : "wide" },
+      input,
+    );
     const check = () => {
       pending.delete(key);
       warn.remove();
@@ -417,7 +431,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const warn = el("div", { className: "scan-warning" }, fields[key] + " à vérifier", button("Confirmer", check));
     if (pending.has(key)) wrap.append(warn);
     input.addEventListener("value-changed", () => {
-      values[key] = input.data[key];
+      values[key] = wineValue(key, input.data[key]);
       if (key === "country") {
         for (const name of ["region", "area"]) inputs[name].schema = [suggest(name, values.country)];
       }
@@ -425,16 +439,16 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     });
     return wrap;
   }
-  editor.append(field(suggest("wine")), field(suggest("producer")));
+  editor.append(field({ ...suggest("producer"), required: true }), field(suggest("wine")));
   attributes.append(
+    field(number("vintage", 1000, 9999)),
+    field(suggest("format")),
+    field(suggest("grapes")),
+    field(select("color", colors)),
+    field(suggest("classification")),
     field(suggest("country")),
     field(suggest("region", values.country)),
     field(suggest("area", values.country)),
-    field(suggest("classification")),
-    field(number("vintage", 1000, 9999)),
-    field(number("format", 1, 10000, 0.5)),
-    field(select("color", colors)),
-    field(suggest("grapes")),
   );
 
   const position = p.position(placement, {
@@ -449,17 +463,15 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   function show(id) {
     existing = id;
     const w = wines[id];
-    const count = Object.keys(clean(values)).length;
-    title.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
+    heading.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
     purchased.hidden = editor.hidden = attributes.hidden = Boolean(w);
     suggestionBox.hidden = Boolean(w) || !Object.keys(suggestions).length;
     known.hidden = summary.hidden = !w;
     if (w) {
       known.replaceChildren(
         el("small", {}, w.color + " · " + w.format + " cl"),
-        el("b", {}, w.wine + " " + (w.vintage || "NM")),
+        el("b", {}, title(w)),
         el("span", {}, w.area || ""),
-        el("span", {}, w.producer || ""),
         button("Corriger la lecture", () => show(), "plain", "pencil-outline"),
       );
       summary.replaceChildren(
@@ -479,19 +491,17 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   }
   const exact =
     !pending.size &&
-    values.producer &&
-    values.vintage &&
-    values.format &&
+    identified &&
     entries.find(([, w]) => same(values, w) && (!values.color || values.color === w.color));
   show(exact?.[0]);
 }
 
-const extraKeys = ["grapes", "start", "end", "service", "decant", "pairing", "rating", "notes"];
+const extraKeys = ["start", "end", "service", "decant", "pairing", "rating", "notes"];
 const scoreKeys = Object.keys(scores);
 const profileKeys = [...Object.keys(taste), "aromas"];
 const descriptors = [
-  "wine",
   "producer",
+  "wine",
   "vintage",
   "color",
   "country",
@@ -513,7 +523,15 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
   const preview = el("div");
   let profile = {};
-  const read = () => clean({ ...form.data, ...extra.data, ...scoreForm.data, ...profile });
+  const read = () =>
+    clean({
+      ...form.data,
+      ...extra.data,
+      ...scoreForm.data,
+      ...profile,
+      format: wineValue("format", form.data.format),
+      grapes: wineValue("grapes", form.data.grapes),
+    });
   function fill(values) {
     const rest = { ...values };
     const take = (keys) => {
@@ -528,7 +546,7 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
     scoreForm.data = take(scoreKeys);
     profile = take(profileKeys);
     preview.replaceChildren(tasteProfile(profile));
-    form.data = rest;
+    form.data = { ...rest, format: formValue("format", rest.format), grapes: formValue("grapes", rest.grapes) };
     origin();
   }
   fill(data);
@@ -578,8 +596,8 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   };
   async function request(missing, message) {
     const wine = description();
-    if (!wine.wine?.trim() && !(missing && wine.producer?.trim() && wine.area?.trim())) {
-      message.textContent = "Indiquez la cuvée.";
+    if (!wine.producer?.trim() && !(missing && wine.wine?.trim())) {
+      message.textContent = "Indiquez le domaine.";
       return;
     }
     complete.disabled = estimate.disabled = true;
@@ -606,8 +624,9 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
         return;
       }
       const values = Object.fromEntries(additions);
-      Object.assign(proposed, values);
       fill({ ...read(), ...values });
+      const applied = read();
+      for (const [key] of additions) proposed[key] = applied[key];
       undo.hidden = false;
       const groups = new Set(
         additions.map(([k]) =>

@@ -220,11 +220,10 @@ async def estimate_scores(hass, connection, msg):
     profile = msg["profile"]
     complete = msg["complete"]
     if not entity or not (
-        profile.get("wine")
-        or (complete and profile.get("producer") and profile.get("area"))
+        profile.get("producer") or (complete and profile.get("wine"))
     ):
         connection.send_error(
-            msg["id"], "invalid", "Indiquez la cuvée et configurez la tâche IA."
+            msg["id"], "invalid", "Indiquez le domaine et configurez la tâche IA."
         )
         return
     try:

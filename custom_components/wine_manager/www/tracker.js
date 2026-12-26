@@ -11,6 +11,7 @@ function preview(result) {
   ])
     stats.append(el("div", {}, label, el("strong", {}, String(value))));
   const notes = [];
+  if (result.name_only) notes.push("Nom repris comme domaine · " + result.name_only);
   if (duplicates) notes.push("Déjà en cave · " + duplicates);
   if (empty) notes.push("Sans stock · " + empty);
   if (missing) notes.push("Photos indisponibles · " + missing);
@@ -28,7 +29,7 @@ function preview(result) {
       el(
         "div",
         { className: "line" },
-        el("span", {}, shortTitle(wine), el("small", {}, [wine.producer, rack].filter(Boolean).join(" · "))),
+        el("span", {}, shortTitle(wine), el("small", {}, rack)),
         el("b", {}, "× " + quantity),
       ),
     ),

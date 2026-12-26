@@ -607,8 +607,9 @@ class WineManagerPanel extends HTMLElement {
     const origin = () => {
       country = form.data.country;
       form.schema = [
-        wide({ ...field("wine"), required: true }, field("producer")),
-        grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
+        wide({ ...field("producer"), required: true }, field("wine")),
+        grid(number("vintage", 1000, 9999), field("format")),
+        field("grapes"),
         wide(select("color", colors), field("classification")),
         wide(field("country"), field("region", country)),
         field("area", country),
@@ -633,7 +634,6 @@ class WineManagerPanel extends HTMLElement {
     const extra = this.form([
       group(
         "Garde, service et accords",
-        field("grapes"),
         grid(number("start", 1000, 9999), number("end", 1000, 9999)),
         wide(field("service"), field("decant")),
         field("pairing"),
@@ -649,7 +649,8 @@ class WineManagerPanel extends HTMLElement {
       const args = position?.read();
       if (position && !args) return;
       const wine = readWine();
-      if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
+      if (!wine.producer?.trim()) return this.error(dialog, "Indiquez le domaine.");
+      if (!wine.format) return this.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
       return this.save(
         id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
         revision,

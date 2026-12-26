@@ -109,7 +109,7 @@
 .complete-wine { display: grid; gap: 8px; margin: 8px 0 16px; }
 .complete-wine small { line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; }
 .complete-wine small:empty, .scan-placement ha-form[hidden] { display: none; }
-.scan-placement ha-form:last-child { grid-column: 1 / -1; }
+.scan-placement ha-form:last-child, .attributes .blend, .attributes > div:last-child { grid-column: 1 / -1; }
 @container (max-width: 500px) {
   .attributes .wide { grid-column: 1 / -1; }
 }

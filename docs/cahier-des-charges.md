@@ -37,7 +37,9 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 **Accès validé** — Toute modification est réservée aux administrateurs et contrôlée par l’intégration. Les autres comptes consultent la cave, recherchent, filtrent et localisent les bouteilles.
 
-**Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. La cuvée, le domaine, le millésime et le format distinguent les références. Une référence épuisée reste disponible pour un réassort. Une photo facultative peut illustrer la fiche dès J2.
+**Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. Le domaine est obligatoire à la création et à la modification. Il précède la cuvée, facultative. Distinguer les références par domaine, cuvée, millésime et format. Sans cuvée, tenir également compte du type et de l’appellation. Une référence épuisée reste disponible pour un réassort. Une photo facultative peut illustrer la fiche dès J2.
+
+Afficher directement les **cépages** sous le millésime et le format. Permettre de rechercher, ajouter et retirer chaque cépage d’un assemblage indépendamment. Les valeurs personnalisées complètent les suggestions de la cave. Présélectionner **75 cl** et accepter un autre format de la liste ou une contenance libre entre 1 et 10 000 cl.
 
 Le pays, la région, l’appellation, le classement et la date d’achat sont facultatifs. La date d’achat s’applique à la référence et reste inchangée lors d’un réassort. Le pays utilise la liste native Home Assistant. Les régions et appellations proposées dépendent du pays choisi. Accepter une valeur libre et la proposer aux prochaines saisies. Réutiliser les données de la cave pour les cuvées, domaines, classements, cépages, températures, durées de carafage et accords. Le calendrier, les listes et la saisie manuelle fonctionnent sans IA.
 
@@ -45,7 +47,7 @@ Le pays, la région, l’appellation, le classement et la date d’achat sont fa
 
 | Vue | Comportement attendu | Maquettes |
 | --- | --- | --- |
-| Grille | Deux tuiles par ligne sur téléphone et jusqu’à quatre sur grand écran. Afficher l’étiquette, la cuvée, le millésime, l’appellation, la couleur, la maturité, la note connue et la quantité. La pastille sur l’image ouvre le plan à l’emplacement du vin. | [Mobile](maquettes/mobile-cave.webp) · [Ordinateur](maquettes/ordinateur-cave.webp) |
+| Grille | Deux tuiles par ligne sur téléphone et jusqu’à quatre sur grand écran. Afficher l’étiquette, le domaine, la cuvée éventuelle, le millésime, l’appellation, la couleur, la maturité, la note connue et la quantité. La pastille sur l’image ouvre le plan à l’emplacement du vin. | [Mobile](maquettes/mobile-cave.webp) · [Ordinateur](maquettes/ordinateur-cave.webp) |
 | Liste | Une ligne par référence. Garder les quantités et les boutons de stock accessibles sur téléphone. Afficher les colonnes de clayette, maturité et note quand la largeur le permet. | [Mobile](maquettes/mobile-liste.webp) · [Ordinateur](maquettes/ordinateur-liste.webp) |
 | Clayettes | Afficher les rangées, leur occupation et les places libres si la capacité est connue. **Localiser** recherche un vin. La sélection distingue la clayette active et les autres emplacements de la même référence. Un appui sur une place libre prépare l’ajout sur cette clayette. | [Mobile](maquettes/mobile-plan.webp) · [Ordinateur](maquettes/ordinateur-plan.webp) |
 
@@ -68,7 +70,7 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 ## J3 · Ajout par photo et reconnaissance de l’étiquette
 
 1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
-2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Reprendre le pays, la région viticole et le classement uniquement s’ils sont inscrits sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
+2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher le domaine, la cuvée éventuelle, l’appellation, le millésime, la couleur, tous les cépages et le format. Si le format manque, proposer 75 cl sans le compter comme une mention lue. Un format par défaut ou une cuvée absente nécessite une confirmation avant de compléter un stock. Reprendre le pays, la région viticole et le classement uniquement s’ils sont inscrits sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
 3. Comparer la fiche aux références existantes. Pour une correspondance fiable, proposer de compléter le stock et afficher le total avant et après ajout. En cas de doute, laisser l’utilisateur choisir ou corriger la fiche avant tout rapprochement.
 4. Regrouper à part le profil gustatif et les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix, ni la date d’achat, ni les appréciations personnelles.
 5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer d’annuler ou de scanner le vin suivant.
@@ -85,11 +87,11 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 ### Compléter une fiche à la demande
 
-- **Compléter avec l’IA** est réservé aux administrateurs et utilise la tâche IA du scan, sans photo. Une cuvée ou le couple domaine et appellation permet de lancer la demande. Elle ne contient aucune donnée d’achat, de dégustation personnelle ou de stock. Une référence importée suit le même parcours.
+- **Compléter avec l’IA** est réservé aux administrateurs et utilise la tâche IA du scan, sans photo. Le domaine suffit pour lancer la demande. Une cuvée connue peut aussi servir à retrouver un domaine manquant. Seul un domaine renseigné permet de valider la fiche. Elle ne contient aucune donnée d’achat, de dégustation personnelle ou de stock. Une référence importée suit le même parcours.
 - Proposer uniquement les champs manquants de description, garde, service, accords et profil. Conserver toute valeur déjà saisie, y compris un accord à 0 %. Ne pas deviner le millésime ni le format. Ignorer une réponse devenue obsolète ou une garde incohérente. **Retirer les suggestions** préserve les corrections manuelles. Seule la validation de la fiche enregistre les données.
 - Le profil gustatif présente les arômes et quatre estimations de 0 à 100 en lecture seule (puissance, tanins, acidité, sucrosité). Les champs absents restent vides. Les scores par plat restent modifiables.
 
-**Captures réelles avec données fictives** · [Édition sur ordinateur](captures/edition-ia-ordinateur.png) · [Fiche mobile](captures/fiche-profil-mobile.png)
+**Captures réelles avec données fictives** · [Édition mobile](captures/edition-cepages-mobile.png) · [Édition sur ordinateur](captures/edition-ia-ordinateur.png) · [Fiche mobile](captures/fiche-profil-mobile.png)
 
 **Implémentation J3** — Le choix d’une entité AI Task acceptant les pièces jointes est facultatif. Seuls les administrateurs peuvent lancer la lecture. Le navigateur prépare le cadrage et le serveur retire les métadonnées avant transmission. La comparaison avec les références est locale. La validation réutilise les règles de stock et le journal de J2. Le prix d’un réassort reste associé au mouvement. Les conseils sont facultatifs et désactivés par défaut.
 
@@ -135,6 +137,6 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 ## Reprise de Wine Tracker
 
-Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine et l’emplacement, ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les étiquettes et les accords textuels. Le stock actuel est ventilé par emplacement. Les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
+Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine et l’emplacement, ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les étiquettes et les accords textuels. Le stock actuel est ventilé par emplacement. Quand le producteur est absent, reprendre le nom du vin comme domaine, laisser la cuvée vide et signaler le nombre de cas dans l’aperçu. Vérifier également les anciennes fiches dont le nom seul était stocké comme cuvée avant d’importer. Les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
 
 **Recette** — Vérifier l’aperçu sans écriture, l’annulation avant confirmation, le refus aux comptes non administrateurs, les limites des clayettes et l’absence de doublons après un second import. Contrôler le stock et les images après rechargement. L’import, l’estimation des scores puis une question avec contrainte de prix ont été testés dans Home Assistant de 320 à 1 440 px en clair et sombre. Les tests utilisent un export fictif au format Wine Tracker 1.11.0 et des réponses IA simulées. La vérification sur un export utilisateur avec son fournisseur IA reste à faire.

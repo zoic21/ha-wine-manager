@@ -44,11 +44,14 @@ WINE = {
     vol.Optional("purchase_date"): vol.All(
         str, vol.Match(r"^\d{4}-\d{2}-\d{2}\Z"), cv.date, date.isoformat
     ),
-    vol.Required("wine"): NAME,
+    vol.Required("producer"): vol.All(str, str.strip, vol.Length(min=1, max=500)),
+    vol.Optional("wine"): vol.All(str, str.strip, vol.Length(max=160)),
     vol.Required("color"): vol.In(
         ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"]
     ),
-    vol.Required("format"): vol.All(positive_number, vol.Range(min=1, max=10000)),
+    vol.Required("format", default=75): vol.All(
+        positive_number, vol.Range(min=1, max=10000)
+    ),
     vol.Optional("vintage"): YEAR,
     vol.Optional("start"): YEAR,
     vol.Optional("end"): YEAR,
@@ -59,7 +62,6 @@ WINE = {
     **{
         vol.Optional(key): TEXT
         for key in (
-            "producer",
             "area",
             "region",
             "classification",
@@ -119,11 +121,14 @@ def normalized(value):
 
 
 def identity(wine):
+    cuvee = normalized(wine.get("wine", ""))
+    # Without a named cuvée, distinguish a producer's appellations and colours.
     return (
         normalized(wine.get("producer", "")),
-        normalized(wine["wine"]),
+        cuvee,
         wine.get("vintage"),
         wine["format"],
+        None if cuvee else (normalized(wine.get("area", "")), wine["color"]),
     )
 
 

@@ -50,7 +50,9 @@ async def test_inventory(wine_server, width, scheme):
         await button("Grille").click()
         await panel.locator(".face").first.click()
         await button("Retour à la cave").click()
-        await button("Ouvrir une bouteille de Les Terrasses 2022").click()
+        await button(
+            "Ouvrir une bouteille de Domaine des Mûriers · Les Terrasses 2022"
+        ).click()
 
         await panel.get_by_role("button", name="Emplacement").click()
         await page.get_by_role("menuitem", name="Clayette 2").click()
@@ -98,7 +100,11 @@ async def test_create(wine_server):
         await box.get_by_role("spinbutton", name="Note sur 5").fill("4.5")
         await box.locator('input[type="file"]').set_input_files(PHOTO)
         await box.get_by_role("button", name="Ajouter une bouteille").click()
-        await box.get_by_role("button", name="Ajouter", exact=True).click()
+        await (
+            box.locator("ha-dialog-footer")
+            .get_by_role("button", name="Ajouter", exact=True)
+            .click()
+        )
 
         await expect(panel.locator(".totals strong").first).to_have_text("2")
         wine = next(iter(entry.runtime_data.data["wines"].values()))
@@ -303,7 +309,9 @@ async def test_restock_location(wine_server, mobile_page):
     revision = cellar.data["revision"]
     await panel.get_by_role("searchbox", name="Rechercher un vin").fill("Gamay")
     await expect(panel.locator(".face")).to_contain_text("Gamay")
-    await panel.get_by_role("button", name="Ajouter une bouteille de Gamay").click()
+    await panel.get_by_role(
+        "button", name="Ajouter une bouteille de Domaine des Pins · Gamay"
+    ).click()
     await expect(
         box.get_by_text("Place insuffisante. Essayez Clayette 1.")
     ).to_be_visible()
@@ -319,7 +327,8 @@ async def test_cancel_photo_upload(wine_server, mobile_page):
     panel = await open_panel(page, hass, url)
     box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
-    await box.get_by_role("textbox", name="Cuvée").fill("Gamay")
+    await box.get_by_role("textbox", name="Domaine").fill("Domaine des Pins")
+    await box.get_by_role("textbox", name="Cuvée", exact=True).fill("Gamay")
     await box.locator('input[type="file"]').set_input_files(PHOTO)
 
     async def cancel_before_response(route):
@@ -371,9 +380,14 @@ async def test_undo_manual_photo(wine_server, mobile_page):
     panel = await open_panel(mobile_page, hass, url)
     box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
-    await box.get_by_role("textbox", name="Cuvée").fill("Gamay")
+    await box.get_by_role("textbox", name="Domaine").fill("Domaine des Pins")
+    await box.get_by_role("textbox", name="Cuvée", exact=True).fill("Gamay")
     await box.locator('input[type="file"]').set_input_files(PHOTO)
-    await box.get_by_role("button", name="Ajouter", exact=True).click()
+    await (
+        box.locator("ha-dialog-footer")
+        .get_by_role("button", name="Ajouter", exact=True)
+        .click()
+    )
     await expect(panel.locator(".face img")).to_be_visible()
     assert await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
     await mobile_page.locator("ha-toast").get_by_role("button", name="Annuler").click()
@@ -381,3 +395,61 @@ async def test_undo_manual_photo(wine_server, mobile_page):
     assert not entry.runtime_data.data["wines"]
     assert entry.runtime_data.data["history"][-1]["cancelled_at"]
     assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_blend(wine_server, page):
+    hass, entry, url = wine_server
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    box = panel.locator(".wine-dialog")
+
+    save = box.locator("ha-dialog-footer").get_by_role(
+        "button", name="Ajouter", exact=True
+    )
+    await box.get_by_role("textbox", name="Cuvée").fill("Les Pierres")
+    await save.click()
+    await expect(box.get_by_text("Indiquez le domaine.")).to_be_visible()
+    assert not entry.runtime_data.data["wines"]
+    await box.get_by_role("textbox", name="Cuvée").fill("")
+    await box.get_by_role("textbox", name="Domaine").fill("Domaine des Mûriers")
+    await box.get_by_role("spinbutton", name="Millésime").fill("2022")
+    await box.get_by_role("button", name="Format * 75 cl").click()
+    await page.get_by_role("option", name="37,5 cl", exact=True).click()
+    toolbar = box.get_by_role("toolbar", name="Cépages")
+
+    async def add(query, option):
+        await toolbar.get_by_role("button", name="Ajouter", exact=True).click()
+        await (
+            page.get_by_role("dialog", name="Cépages")
+            .get_by_role("textbox")
+            .fill(query)
+        )
+        await page.get_by_role("option", name=option, exact=True).click()
+
+    await add("Syr", "Syrah")
+    await add("Gren", "Grenache")
+    await add("Test rare", 'Ajouter un élément personnalisé "Test rare"')
+    await check_width(panel)
+    await toolbar.get_by_role("button", name="Remove Test rare").click()
+    await save.click()
+    await expect(box).to_have_count(0)
+    wine = next(iter(entry.runtime_data.data["wines"].values()))
+    assert wine["producer"] == "Domaine des Mûriers" and "wine" not in wine
+    assert wine["format"] == 37.5 and wine["grapes"] == "Syrah, Grenache"
+    await panel.locator(".face").click()
+    await expect(panel.locator(".drawer .grapes")).to_contain_text("Syrah, Grenache")
+    await panel.get_by_role("button", name="Modifier le vin").click()
+    await expect(
+        toolbar.get_by_role("button", name="Syrah", exact=True)
+    ).to_be_visible()
+    await expect(box.get_by_role("button", name="Format * 37,5 cl")).to_be_visible()
+    await box.get_by_role("button", name="Format * 37,5 cl").click()
+    await page.get_by_role("dialog", name="Format").get_by_role("textbox").fill("72,5")
+    await page.get_by_role("option", name="Ajouter un élément personnalisé").click()
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    wine = next(iter(entry.runtime_data.data["wines"].values()))
+    assert wine["format"] == 72.5 and wine["grapes"] == "Syrah, Grenache"
+    await check_width(panel)

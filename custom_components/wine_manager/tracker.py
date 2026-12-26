@@ -67,8 +67,10 @@ def decimal(value):
 
 def profile(row, prices):
     volume = row.get("bottle_format")
+    name = (row.get("name") or "").strip()
+    producer = (row.get("producer") or "").strip()
     wine = {
-        "wine": row["name"],
+        "producer": producer or name,
         "color": COLORS.get(normalized(row.get("type") or ""), "Autre"),
         "format": round(decimal(volume if volume not in (None, "") else 0.75) * 100, 2),
     }
@@ -79,7 +81,9 @@ def profile(row, prices):
     ):
         if row.get(source) not in (0, "0", "", None):
             wine[field] = int(str(row[source]))
-    for field in ("producer", "region", "notes"):
+    if producer and name:
+        wine["wine"] = name
+    for field in ("region", "notes"):
         if row.get(field):
             wine[field] = row[field]
     if row.get("grape"):
@@ -140,7 +144,7 @@ def preview_item(data, key):
     wine = data["wines"][key]
     stock = wine["stock"]
     return {
-        "wine": wine["wine"],
+        "wine": wine.get("wine"),
         "vintage": wine.get("vintage"),
         "producer": wine.get("producer"),
         "format": wine["format"],
@@ -154,9 +158,13 @@ def preview_item(data, key):
 def build_plan(data, stream, prices, capacity, user_id):
     """Run parsing, label conversion and validation off the event loop."""
     existing = {identity(w) for w in data["wines"].values()}
+    # Older imports with a single name stored it in the cuvée field.
+    for wine in data["wines"].values():
+        if not wine.get("producer") and wine.get("wine"):
+            existing.add(identity({**wine, "producer": wine["wine"], "wine": ""}))
     racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
     created, photos, filenames = {}, {}, {}
-    summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0}
+    summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "name_only": 0}
     zipped = stream.read(2) == b"PK"
     stream.seek(0)
     with ZipFile(stream) if zipped else nullcontext() as archive:
@@ -202,6 +210,8 @@ def build_plan(data, stream, prices, capacity, user_id):
             if signature in created:
                 change = {"action": "add", "id": created[signature]}
             else:
+                if not (row.get("producer") or "").strip():
+                    summary["name_only"] += 1
                 change = {"action": "create", "wine": wine}
             change.update(rack=racks[place], quantity=qty)
             try:

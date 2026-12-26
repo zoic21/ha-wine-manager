@@ -150,9 +150,9 @@ async def test_import_panel(wine_server, page):
     send = dialog.get_by_role("button", name="Importer", exact=True)
     await expect(send).to_be_enabled()
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("5")
-    await expect(dialog.locator(".tracker-sample .line").first).to_contain_text(
-        "Les Vignes · Étage 1"
-    )
+    first = dialog.locator(".tracker-sample .line").first
+    await expect(first).to_contain_text("Les Vignes · La Côte 2021")
+    await expect(first.locator("small")).to_have_text("Étage 1")
     assert not entry.runtime_data.data["wines"]
     await check_width(panel)
     await page.keyboard.press("Escape")
@@ -196,7 +196,39 @@ async def test_csv_stream(wine_server):
             },
         )
         assert response.status == 200, await response.text()
-        assert (await response.json())["missing"] == 0
+        result = await response.json()
+        assert result["missing"] == 0 and result["name_only"] == 1
     (wine,) = entry.runtime_data.data["wines"].values()
+    assert wine["producer"] == "Clos" and "wine" not in wine
     assert wine["price"] == 12.5 and wine["format"] == 150
     assert wine["color"] == "Rouge" and sum(wine["stock"].values()) == 3
+
+
+def test_import_without_cuvee_and_previously_imported_name():
+    from custom_components.wine_manager.tracker import build_plan
+
+    data = {
+        "racks": {},
+        "wines": {"old": {"wine": "Clos", "format": 75, "color": "Rouge", "stock": {}}},
+        "history": [],
+        "revision": 1,
+    }
+    rows = [
+        {"name": "Clos", "type": "Rouge", "quantity": 2},
+        {
+            "name": "",
+            "producer": "Domaine du Val",
+            "type": "Blanc",
+            "quantity": 3,
+            "grape": "Marsanne / Roussanne",
+        },
+    ]
+    summary, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "admin")
+    assert summary["duplicates"] == 1 and summary["bottles"] == 3
+    assert (
+        summary["count"] == 1 and summary["sample"][0]["producer"] == "Domaine du Val"
+    )
+    assert not data["wines"]["old"]["stock"]
+    added = data["wines"][data["history"][0]["wine"]]
+    assert "wine" not in added and added["grapes"] == "Marsanne / Roussanne"
+    assert added["format"] == 75

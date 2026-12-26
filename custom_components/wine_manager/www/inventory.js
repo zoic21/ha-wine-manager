@@ -38,10 +38,11 @@ export function quantity(w) {
 }
 
 export const bottles = (n) => n + (n === 1 ? " bouteille" : " bouteilles");
-export const title = (w) => w.wine + " " + (w.vintage || "NM");
+export const wineName = (w) => join(w.producer, w.wine);
+export const title = (w) => wineName(w) + " " + (w.vintage || "NM");
 const volume = (w) => format.format(w.format) + " cl";
 export const shortTitle = (w) => join(title(w), w.format === 75 ? "" : volume(w));
-export const description = (w) => join(title(w), volume(w), w.producer);
+export const description = (w) => join(title(w), volume(w), !w.wine && w.area, !w.wine && w.color);
 
 // Group once per snapshot for the plan, capacity checks and the stock counter.
 export function countStock(wines) {
@@ -81,7 +82,7 @@ export function label(w) {
       "span",
       { className: "paper", ariaHidden: "true" },
       icon("fruit-grapes-outline"),
-      el("b", {}, w.wine),
+      el("b", {}, w.producer || w.wine),
       el("small", {}, w.vintage || "NM"),
     ),
   );
@@ -102,7 +103,7 @@ export function winePreview(w) {
       "div",
       {},
       el("strong", {}, join(title(w), volume(w))),
-      el("small", {}, join(w.producer || w.area || w.color, bottles(quantity(w)) + " en cave")),
+      el("small", {}, join(w.area || w.color, bottles(quantity(w)) + " en cave")),
     ),
   );
 }
@@ -128,8 +129,8 @@ function card(p, [id, w]) {
     el(
       "span",
       { className: "summary" },
-      el("span", { className: "line" }, el("strong", {}, w.wine), el("small", {}, w.vintage || "NM")),
-      el("span", { className: "area" }, dot(w.color), join(size, w.area || w.producer || w.color)),
+      el("span", { className: "line" }, el("strong", {}, w.producer || w.wine), el("small", {}, w.vintage || "NM")),
+      el("span", { className: "area" }, dot(w.color), join(size, w.producer && w.wine, w.area || w.color)),
       el(
         "span",
         { className: "mobile-meta" },
@@ -170,7 +171,6 @@ export function matches(w, q) {
     norm(
       [
         title(w),
-        w.producer,
         w.area,
         w.region,
         countryName(w.country),
@@ -501,10 +501,10 @@ function identity(w) {
     "span",
     { className: "details" },
     el("small", {}, dot(w.color), join(w.color, w.vintage || "NM", volume(w))),
-    el("b", {}, w.wine),
+    el("b", {}, w.producer || w.wine),
+    w.producer && w.wine ? el("span", {}, w.wine) : "",
     w.area || w.classification ? el("span", {}, join(w.area, w.classification)) : "",
     w.region || w.country ? el("small", {}, join(w.region, countryName(w.country))) : "",
-    w.producer ? el("small", {}, w.producer) : "",
     w.grapes ? el("small", { className: "grapes" }, icon("fruit-grapes-outline"), w.grapes) : "",
   );
 }

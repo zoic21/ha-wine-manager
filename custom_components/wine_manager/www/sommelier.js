@@ -8,6 +8,7 @@ import {
   maturity,
   norm,
   shortTitle,
+  wineName,
   label,
   description,
   openCave,
@@ -93,7 +94,7 @@ function subtitle(w) {
     "span",
     { className: "wine-sub" },
     dot(w.color),
-    [w.color, w.area || w.producer, w.price != null && euros.format(w.price)].filter(Boolean).join(" · "),
+    [w.color, w.area, w.price != null && euros.format(w.price)].filter(Boolean).join(" · "),
   );
 }
 
@@ -158,13 +159,11 @@ function hero(p, meal, choice) {
         el(
           "strong",
           {},
-          [w.area || w.producer || w.color, w.vintage || "NM", w.format !== 75 && w.format + " cl"]
-            .filter(Boolean)
-            .join(" · "),
+          [w.area || w.color, w.vintage || "NM", w.format !== 75 && w.format + " cl"].filter(Boolean).join(" · "),
         ),
         rating(w),
       ),
-      el("h3", {}, w.wine),
+      el("h3", {}, wineName(w)),
       el("p", {}, score != null ? el("b", { className: "affinity" }, "Accord " + score + " %") : "", reason),
       serving,
       actions,

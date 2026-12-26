@@ -201,9 +201,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     await expect(dialog.get_by_text("7 champs lus")).to_be_visible()
     await expect(dialog).to_have_count(1)
     await check_width(panel)
-    await expect(
-        dialog.get_by_role("button", name="Cuvée * Les Roches")
-    ).to_be_visible()
+    await expect(dialog.get_by_role("button", name="Cuvée Les Roches")).to_be_visible()
     region = dialog.get_by_role("button", name="Région", exact=True)
     await expect(region).to_be_visible()
     await region.click()
@@ -324,6 +322,11 @@ async def test_scan_uncertain_vintage(wine_server, reader, page):
     await box.get_by_role("button", name="Corriger la lecture").click()
     await box.get_by_role("spinbutton", name="Millésime").fill("2024")
     await expect(box.locator(".scan-matches")).to_be_empty()
+    await box.get_by_role("button", name="Domaine *", exact=True).click()
+    await page.get_by_role("option", name="Domaine des Pins").click()
+    await expect(
+        box.get_by_role("button", name="Domaine * Domaine des Pins")
+    ).to_be_visible()
     await choose_rack(panel, page, 4)
     await save.evaluate("b=>{b.click(); b.click()}")
     await expect(panel.locator(".scan-receipt")).to_be_visible()
@@ -398,10 +401,10 @@ async def test_scan_partial_and_cancel(wine_server, reader, page):
     await read_photo(panel)
     await expect(box.get_by_text("1 champ lu")).to_be_visible()
     await expect(box.get_by_role("spinbutton", name="Millésime")).to_have_value("")
-    await expect(box.get_by_role("spinbutton", name="Format")).to_have_value("")
+    await expect(box.get_by_role("button", name="Format * 75 cl")).to_be_visible()
     await expect(box.get_by_role("spinbutton", name="Prix unitaire")).to_have_value("")
     await box.get_by_role("button", name="Ajouter 1 bouteille").click()
-    await expect(box.get_by_text("Indiquez la cuvée", exact=False)).to_be_visible()
+    await expect(box.get_by_text("Indiquez le domaine", exact=False)).to_be_visible()
     await box.get_by_role("button", name="Reprendre").click()
     await expect(box.locator(".scan-stage")).to_be_visible()
     await box.get_by_role("button", name="Fermer", exact=True).last.click()
@@ -508,7 +511,7 @@ async def test_meal_scores(wine_server, reader, page):
     wine = next(w for w in cellar.data["wines"].values() if w["wine"] == "Gamay")
     assert wine["score_meat"] == 99 and wine["score_fish"] == 0 and "notes" not in wine
     await panel.get_by_role("link", name="Sommelier").click()
-    await expect(panel.locator(".pairing h3")).to_have_text("Gamay")
+    await expect(panel.locator(".pairing h3")).to_have_text("Domaine des Pins · Gamay")
     await expect(panel.locator(".pairing")).to_contain_text("Accord 99 %")
     await panel.get_by_role("button", name="Poisson").click()
     await expect(panel.locator(".sommelier")).not_to_contain_text("Gamay")
@@ -526,6 +529,7 @@ async def test_complete_reference(wine_server, reader, page):
         "create",
         quantity=2,
         wine={
+            "producer": "Domaine des Rives",
             "wine": "Les Roches",
             "color": "Rouge",
             "format": 75,
@@ -553,6 +557,7 @@ async def test_complete_reference(wine_server, reader, page):
         "country": "fr",
         "region": "Vallée du Rhône",
         "classification": "Cru",
+        "grapes": ["Syrah", "Marsanne"],
         "vintage": "1996",
         "wine": "Erreur",
         "format": "50",
@@ -600,6 +605,7 @@ async def test_complete_reference(wine_server, reader, page):
     wine = cellar.data["wines"][key]
     assert original.items() <= wine.items()
     assert wine["country"] == "FR" and wine["region"] == "Vallée du Rhône"
+    assert wine["grapes"] == "Syrah, Marsanne"
     assert wine["classification"] == "Cru" and wine["score_meat"] == 89
     assert wine["power"] == 81 and wine["sweetness"] == 0 and wine["tannins"] == 65
     assert wine["service"] == "16–18 °C" and "start" not in wine
@@ -665,7 +671,11 @@ async def test_country_and_region(wine_server, page):
     await dialog.get_by_role("textbox", name="Date d’achat").click()
     await page.get_by_role("button", name=re.compile("^12 ")).click()
     await page.get_by_role("button", name="OK", exact=True).click()
-    await dialog.get_by_role("button", name="Ajouter", exact=True).click()
+    await (
+        dialog.locator("ha-dialog-footer")
+        .get_by_role("button", name="Ajouter", exact=True)
+        .click()
+    )
     await expect(dialog).to_have_count(0)
     wine = next(iter(entry.runtime_data.data["wines"].values()))
     assert wine["country"] == "FR" and wine["region"] == "Vallée des Pins"
@@ -689,7 +699,9 @@ async def test_completion_while_editing(wine_server, reader, page):
     dialog = panel.locator(".wine-dialog")
     complete = dialog.get_by_role("button", name="Compléter avec l’IA")
     await complete.click()
-    await expect(dialog.locator(".complete-wine")).to_contain_text("Indiquez la cuvée")
+    await expect(dialog.locator(".complete-wine")).to_contain_text(
+        "Indiquez le domaine"
+    )
     assert not reader.calls
     name = dialog.get_by_role("textbox", name="Cuvée")
     await name.fill("Premier vin")
@@ -704,13 +716,20 @@ async def test_completion_while_editing(wine_server, reader, page):
     await expect(dialog.locator(".complete-wine")).to_contain_text("Fiche modifiée")
     await expect(dialog.get_by_role("textbox", name="Domaine")).to_have_value("")
     await expect(dialog.locator(".taste")).to_have_count(0)
-    reader.result = {"producer": "Autre domaine", "power": 50, "country": "XX"}
+    reader.result = {
+        "producer": "Autre domaine",
+        "power": 50,
+        "country": "XX",
+        "grapes": "Grenache / Syrah",
+    }
     await complete.click()
     await expect(dialog.get_by_role("textbox", name="Domaine")).to_have_value(
         "Autre domaine"
     )
     await expect(dialog.get_by_role("button", name="Pays", exact=True)).to_be_visible()
     await expect(dialog.locator(".taste")).to_contain_text("50/100")
+    grapes = dialog.get_by_role("toolbar", name="Cépages")
+    await expect(grapes.get_by_role("button", name="Syrah", exact=True)).to_be_visible()
     await dialog.get_by_role("textbox", name="Domaine").fill("Correction")
     await dialog.get_by_role("button", name="Retirer les suggestions").click()
     await expect(dialog.locator(".taste")).to_have_count(0)
@@ -718,8 +737,46 @@ async def test_completion_while_editing(wine_server, reader, page):
         "Correction"
     )
     await expect(name).to_have_value("Second vin")
+    await expect(grapes.get_by_role("button", name="Syrah", exact=True)).to_have_count(
+        0
+    )
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)
     assert (
         not entry.runtime_data.data["wines"] and not entry.runtime_data.data["history"]
     )
+
+
+@pytest.mark.asyncio
+async def test_scan_blend_without_cuvee(wine_server, reader, page):
+    hass, entry, url = wine_server
+    reader.result = {
+        "producer": "Domaine du Val",
+        "color": "Rouge",
+        "vintage": "2022",
+        "grapes": "Grenache, Syrah",
+    }
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    await expect(dialog.get_by_text("4 champs lus")).to_be_visible()
+    await expect(dialog.get_by_role("button", name="Format * 75 cl")).to_be_visible()
+    chips = dialog.get_by_role("toolbar", name="Cépages")
+    await expect(
+        chips.get_by_role("button", name="Grenache", exact=True)
+    ).to_be_visible()
+    await expect(chips.get_by_role("button", name="Syrah", exact=True)).to_be_visible()
+    await dialog.get_by_role("button", name="Ajouter 1 bouteille").click()
+    await expect(panel.locator(".scan-receipt")).to_be_visible()
+    (wine,) = entry.runtime_data.data["wines"].values()
+    assert wine["producer"] == "Domaine du Val" and "wine" not in wine
+    assert wine["format"] == 75 and wine["grapes"] == "Grenache, Syrah"
+    await panel.get_by_role("button", name="Scanner un autre vin").click()
+    await read_photo(panel)
+    await expect(
+        dialog.get_by_role("button", name="Compléter ce stock")
+    ).to_be_visible()
+    await expect(dialog.get_by_text("Déjà dans votre cave")).to_have_count(0)
+    await page.keyboard.press("Escape")
+    assert len(entry.runtime_data.data["history"]) == 1

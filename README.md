@@ -22,7 +22,7 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 ## Ma première bouteille
 
 1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par **Ajouter**, la première saisie crée la clayette 1.
-2. Saisissez la cuvée, le millésime et le format. Laissez le millésime vide pour un vin non millésimé. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
+2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
 4. Appuyez sur la pastille de la tuile pour localiser le vin. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
 5. Le bouton **−** enregistre une dégustation. **Offrir** est disponible depuis la fiche. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
@@ -35,14 +35,16 @@ Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capaci
 
 Ces nouveautés sont disponibles sur `main` après la préversion `0.5.0-dev.2`.
 
-- Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les cuvées, domaines, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
+- Vérifiez le **format**. Vous pouvez choisir une contenance dans la liste ou saisir une autre valeur en centilitres, par exemple `72,5`. Les formats enregistrés sont proposés lors des prochains ajouts.
+- Dans **Cépages**, touchez **Ajouter** pour chercher un cépage puis recommencez pour chaque variété de l’assemblage. La croix retire uniquement le cépage choisi. Vous pouvez ajouter une variété absente de la liste.
+- Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les domaines, cuvées, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
 - La **date d’achat** est facultative et commune aux bouteilles de la référence. Un réassort ne la remplace pas. L’import ne suppose pas qu’une date d’entrée en cave est une date d’achat.
-- Dans **Ajouter un vin** ou **Modifier le vin**, indiquez la cuvée ou le domaine et l’appellation. **Compléter avec l’IA** utilise la tâche IA configurée pour les étiquettes. La commande fonctionne aussi sur une fiche importée. Elle propose les informations manquantes sans toucher aux valeurs déjà renseignées. Vous pouvez corriger les champs, **Retirer les suggestions** ou valider la fiche. Les corrections manuelles sont conservées si vous retirez les suggestions.
+- Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** utilise la tâche IA configurée pour les étiquettes. La commande fonctionne aussi sur une fiche importée. Elle propose les informations manquantes sans toucher aux valeurs déjà renseignées. Vous pouvez corriger les champs, **Retirer les suggestions** ou valider la fiche. Les corrections manuelles sont conservées si vous retirez les suggestions.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Il est en lecture seule. La rubrique **Ma dégustation** reste personnelle.
 
 La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut la photo, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
 
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Édition mobile](docs/captures/edition-cepages-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
 
 ## Importer Wine Tracker
 
@@ -50,7 +52,9 @@ Captures de Home Assistant avec une fiche fictive et des réponses IA simulées 
 2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.
 3. Validez avec **Importer**. Le stock, les fiches et les mouvements **Import** sont enregistrés ensemble. Les anciennes dégustations et discussions ne sont pas rejouées. Aucun appel à l’IA n’est effectué.
 
-Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, le millésime et le format. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
+Quand l’export contient un nom sans producteur, Wine Manager reprend le nom dans **Domaine** et laisse la cuvée vide. L’aperçu indique combien de références sont concernées. Les anciennes fiches sans domaine restent consultables. Renseignez le domaine lors de leur prochaine modification.
+
+Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, le millésime et le format. Sans cuvée, le type et l’appellation distinguent également les références. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
 
 L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
 
@@ -60,7 +64,7 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
-3. Vérifiez les champs préremplis. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
+3. Vérifiez le domaine, les cépages et le format. Quand la contenance est illisible, la fiche propose **75 cl**. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
 4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
 5. Choisissez la quantité et la clayette. Pour une nouvelle référence, vous pouvez indiquer le prix et la date d’achat. Pour un réassort, le prix est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 

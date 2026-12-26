@@ -50,6 +50,7 @@ async def example(cellar):
         ("Ch. de Lorme", "Rouge", 2018, "Saint-Émilion", 4.5, 2022, 2032, 5, 3),
     ]:
         wine = {
+            "producer": "Domaine des Pins",
             "wine": name,
             "color": color,
             "area": area,
@@ -275,3 +276,46 @@ async def test_optional_details_and_ai_only_profile(wine_server):
     assert estimate.items() <= saved.items()
     assert saved["purchase_date"] == "2024-02-29" and saved["country"] == "FR"
     assert saved["classification"] == "Cru" and saved["rating"] == 3.5
+
+
+@pytest.mark.asyncio
+async def test_producer_without_cuvee(wine_server):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    for wine in ({"wine": "Seule"}, {"producer": "  ", "wine": "Seule"}):
+        with pytest.raises(vol.Invalid):
+            await change(cellar, "create", wine={**wine, "color": "Rouge"}, quantity=1)
+    base = {
+        "producer": "Domaine du Val",
+        "color": "Rouge",
+        "area": "Saint-Joseph",
+        "vintage": 2021,
+    }
+    await change(cellar, "create", wine=base, quantity=1)
+    key = next(iter(cellar.data["wines"]))
+    assert cellar.data["wines"][key]["format"] == 75
+    assert "wine" not in cellar.data["wines"][key]
+    rack = next(iter(cellar.data["racks"]))
+    with pytest.raises(vol.Invalid):
+        await change(
+            cellar,
+            "edit",
+            id=key,
+            wine={"wine": "Seule", "color": "Blanc", "format": 75},
+        )
+    with pytest.raises(ValueError, match="existe déjà"):
+        await change(
+            cellar,
+            "create",
+            wine={**base, "wine": "  ", "producer": " domaine du Val  ", "format": 75},
+            quantity=1,
+            rack=rack,
+        )
+    for variant in (
+        {"area": "Condrieu"},
+        {"color": "Blanc"},
+        {"wine": "Les Roches"},
+        {"format": 150},
+    ):
+        await change(cellar, "create", wine={**base, **variant}, quantity=1, rack=rack)
+    assert len(cellar.data["wines"]) == 5

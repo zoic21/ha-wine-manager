@@ -188,22 +188,63 @@ const presets = {
   ],
 };
 
+const formats = [18.75, 20, 25, 37.5, 50, 62, 75, 100, 150, 300, 450, 600, 900, 1200, 1500];
 const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+
+// HA's selector uses strings and arrays. Keep numeric cl and the existing
+// comma-separated grape field in the cellar, including for older references.
+const formatLabel = (volume) => String(volume).replace(".", ",") + " cl";
+function volume(value) {
+  const match = String(value)
+    .trim()
+    .match(/^(\d+(?:[.,]\d+)?)\s*(?:cl)?$/i);
+  const cl = match && Number(match[1].replace(",", "."));
+  return cl >= 1 && cl <= 10000 ? cl : null;
+}
+
+function grapeList(value) {
+  const names = (value || "").split(/[,;\/+&\n]|\s+et\s+/i);
+  const grapes = [];
+  for (const name of names.map((s) => s.trim())) {
+    if (name && !grapes.some((g) => collator.compare(g, name) === 0)) grapes.push(name);
+  }
+  return grapes;
+}
+
+export function formValue(name, value) {
+  if (name === "grapes") return grapeList(value);
+  if (name === "format" && value != null) return formatLabel(value);
+  return value;
+}
+
+export function wineValue(name, value) {
+  if (name === "grapes") return grapeList((value || []).join(", ")).join(", ");
+  if (name === "format") return volume(value);
+  return value;
+}
 
 // Reuse the cellar's spelling, including free values from previous vintages.
 export function wineFields(wines) {
   const references = Object.values(wines);
+  const sizes = new Set([...formats, ...references.map((w) => w.format)]);
   return (name, country) => {
+    if (name === "format") {
+      const options = [...sizes].sort((a, b) => a - b).map(formatLabel);
+      return { name, required: true, selector: { select: { mode: "dropdown", options, custom_value: true } } };
+    }
     if (name === "country") return { name, selector: { country: {} } };
     const byCountry = name === "region" ? regions : name === "area" ? appellations : null;
     const choices = references
       .filter((w) => w[name] && (!byCountry || !country || w.country === country))
-      .map((w) => w[name]);
+      .flatMap((w) => (name === "grapes" ? grapeList(w.grapes) : w[name]));
     if (byCountry) choices.push(...(country ? byCountry[country] || [] : Object.values(byCountry).flat()));
     else if (presets[name]) choices.push(...presets[name]);
     if (!choices.length) return text(name);
     choices.sort(collator.compare);
     const options = choices.filter((v, i) => !i || collator.compare(v, choices[i - 1]));
-    return { name, selector: { select: { mode: "dropdown", options, custom_value: true } } };
+    return {
+      name,
+      selector: { select: { mode: "dropdown", options, custom_value: true, multiple: name === "grapes" } },
+    };
   };
 }
