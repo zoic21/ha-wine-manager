@@ -30,6 +30,10 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: requirements-test.txt
+      - name: Préparer les composants audio et caméra de Home Assistant
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends g++ libturbojpeg0
       - name: Installer Python 3.14 et les dépendances
         run: |
           # Keep the virtual environment on the same Docker mount as uv's cache for hard links.
