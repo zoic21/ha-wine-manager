@@ -56,11 +56,11 @@ Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la
 
 Ouvrez **Sommelier** et choisissez **Viande**, **Poisson**, **Apéro** ou **Fromage**. Ces accords fonctionnent localement, même sans IA. Ils privilégient les accords renseignés sur vos fiches, puis le type de vin, la maturité et la note. Les références épuisées ou encore à garder sont écartées. Touchez une clayette pour localiser la bouteille. Seul un administrateur peut enregistrer une sortie avec **Ouvrir**.
 
-Pour poser une question libre, choisissez dans **Réglages → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger.
+Pour poser une question libre, choisissez dans **Réglages → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger. Si votre assistant habituel pilote la maison, configurez un second agent chez le même fournisseur, avec le contrôle désactivé. Vous pourrez conserver votre assistant habituel pour la domotique.
 
 1. Demandez par exemple « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Aucune catégorie n’est obligatoire. Le sommelier propose jusqu’à trois références. Touchez une réponse pour ouvrir la fiche.
-2. Précisez le plat ou le budget. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient aux quatre choix.
-3. Si la cave change pendant la réponse, relancez votre demande. Une discussion ne modifie jamais le stock.
+2. Précisez le plat ou le budget. **Une autre idée** écarte les vins de la dernière réponse. Si la sélection est vide, élargissez le budget ou le choix de couleurs. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient aux quatre choix.
+3. Si l’agent ne répond pas ou si la cave change pendant la demande, touchez **Réessayer**. Si les réponses restent illisibles, vérifiez que les consignes de votre agent autorisent les réponses JSON. Une discussion ne modifie jamais le stock.
 
 Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
 

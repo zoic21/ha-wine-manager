@@ -52,6 +52,7 @@ class SommelierError(Exception):
 
 def shortlist(wines, questions, previous, year):
     """Apply explicit French constraints before sharing a small selection."""
+    alternative = questions[-1].casefold().rstrip(" ?!.") == "une autre idée"
     colors = set()
     excluded = set()
     budget = None
@@ -61,12 +62,16 @@ def shortlist(wines, questions, previous, year):
         # A dish such as "viande rouge" is not a wine preference.
         types = COLOR.findall(
             re.sub(
-                r"\b(?:viande|poisson|chocolat|sauce|fruit)s? (?:rouge|blanc)s?\b",
+                r"\b(?:viande|poisson|thon|chocolat|sauce|fruit)s? (?:rouge|blanc)s?\b"
+                r"|\b(?:à|de) l[’']orange\b",
                 "",
                 text,
             )
         )
-        if types:
+        if "toutes les couleurs" in text:
+            colors.clear()
+            excluded.clear()
+        elif types:
             colors = {color for negative, color in types if not negative}
             excluded = {color for negative, color in types if negative}
         if "sans limite" in text or "peu importe le prix" in text:
@@ -89,6 +94,8 @@ def shortlist(wines, questions, previous, year):
 
     eligible = []
     for key, wine in wines.items():
+        if alternative and key in previous:
+            continue
         color = wine["color"].lower()
         if not wine["stock"] or color in excluded or (colors and color not in colors):
             continue
@@ -126,12 +133,14 @@ def parse_reply(text, keys):
     )
     if not isinstance(text, str) or len(text) > 8192:
         raise invalid
+    # Accept a Markdown code block or a single recommendation from the agent.
+    text = re.sub(r"^```(?:json)?\s*", "", text.strip(), flags=re.IGNORECASE)
     try:
-        items = json.loads(
-            text.strip().removeprefix("```json").removeprefix("```").removesuffix("```")
-        )
+        items = json.loads(text.removesuffix("```"))
     except (ValueError, RecursionError):
         raise invalid from None
+    if isinstance(items, dict):
+        items = items.get("vins", [items])
     if not isinstance(items, list):
         raise invalid
     choices = {}
@@ -139,6 +148,8 @@ def parse_reply(text, keys):
         if not isinstance(item, dict):
             continue
         index = item.get("id")
+        if isinstance(index, str) and re.fullmatch(r"[1-9][0-9]?", index):
+            index = int(index)
         reason = item.get("accord")
         if type(index) is not int or not 1 <= index <= len(keys):
             continue
@@ -190,4 +201,5 @@ async def ask(cellar, user, context, questions, previous):
         raise SommelierError("La cave a changé. Relancez la question.")
     if result.response.response_type == IntentResponseType.ERROR:
         raise unavailable
-    return parse_reply(result.response.speech.get("plain", {}).get("speech"), keys)
+    speech = result.response.speech.get("plain") or {}
+    return parse_reply(speech.get("speech"), keys)

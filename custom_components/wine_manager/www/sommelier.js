@@ -8,6 +8,7 @@ import {
   norm,
   shortTitle,
   label,
+  description,
   openCave,
   rating,
   dot,
@@ -54,7 +55,8 @@ function pairings(p, meal) {
   const { match, types, fallback } = meal;
   const options = [];
   for (const [id, w] of Object.entries(p.data.wines)) {
-    if (!quantity(w) || maturity(w) === 3) continue;
+    const stage = maturity(w);
+    if (!quantity(w) || stage === 3) continue;
     const explicit = match.test(norm(w.pairing || ""));
     if (!explicit && !types.includes(w.color)) continue;
     const priority = explicit ? -1 : types.indexOf(w.color);
@@ -63,7 +65,7 @@ function pairings(p, meal) {
       reason = "Les notes poivrées de la syrah soulignent les saveurs de la viande rôtie.";
     else if (explicit)
       reason = types.includes(w.color) ? w.pairing + " · " + fallback : "Accord de la fiche · " + w.pairing;
-    options.push({ id, reason, priority, stage: maturity(w), rating: w.rating || 0 });
+    options.push({ id, reason, priority, stage, rating: w.rating || 0 });
   }
   return options.sort((a, b) => a.priority - b.priority || a.stage - b.stage || b.rating - a.rating);
 }
@@ -72,7 +74,7 @@ function facts(w) {
   return el(
     "span",
     { className: "wine-facts" },
-    w.service ? el("span", {}, icon("thermometer"), w.service) : "",
+    w.service ? el("span", {}, icon("thermometer"), el("span", {}, w.service)) : "",
     el("span", {}, icon("bottle-wine-outline"), quantity(w) + " en cave"),
   );
 }
@@ -123,7 +125,7 @@ function hero(p, meal, choice) {
     "button",
     { onclick: () => p.locate(id, places[0]), ariaLabel: "Localiser sur " + position },
     icon("layers-outline"),
-    position.replace(/^Clayette (\d+), Clayette (\d+)$/, "Clayettes $1 et $2"),
+    el("span", {}, position.replace(/^Clayette (\d+), Clayette (\d+)$/, "Clayettes $1 et $2")),
   );
   const serving = facts(w);
   serving.append(where);
@@ -230,23 +232,38 @@ function recentDialog(p, state) {
   form.replaceWith(recent(p, state, dialog));
 }
 
-async function ask(p, state, thread, question) {
+// A restock can update quantities, but a different wine or price invalidates the advice.
+function wineKey(w) {
+  return (
+    w && JSON.stringify([description(w), w.color, w.price, w.area, w.region, w.grapes, w.start, w.end, w.pairing])
+  );
+}
+
+function currentChoices(p, turn) {
+  return (turn?.choices || []).filter(({ id, key }) => {
+    const w = p.data.wines[id];
+    return w && quantity(w) && key === wineKey(w);
+  });
+}
+
+async function ask(p, state, thread, question, retry = false) {
   if (state.pending || !question || !p.config.options.sommelier_agent) return;
-  const previous = thread.turns.at(-1)?.choices?.map((choice) => choice.id) || [];
+  if (retry) thread.turns.pop();
+  const previous = currentChoices(p, thread.turns.at(-1)).map((choice) => choice.id);
   const turn = { question };
   thread.turns.push(turn);
   if (thread.turns.length > 8) thread.turns.splice(1, 1); // Keep the original request and the latest refinements.
-  thread.draft = "";
   state.pending = true;
   state.thread = thread;
   state.recent = [thread, ...state.recent.filter((t) => t !== thread)].slice(0, 5);
   p.navigate(threadPath);
   try {
-    turn.choices = await p._hass.callWS({
+    const choices = await p._hass.callWS({
       type: "wine_manager/sommelier",
       questions: thread.turns.map((t) => t.question),
       previous,
     });
+    turn.choices = choices.map((choice) => ({ ...choice, key: wineKey(p.data.wines[choice.id]) }));
   } catch (error) {
     turn.error = error.code === "sommelier" ? error.message : "Connexion interrompue. Réessayez.";
   } finally {
@@ -286,13 +303,21 @@ function composer(p, state, thread) {
   send.disabled = !enabled || state.pending || !input.value.trim();
   const box = el("div", { className: "composer" });
   if (thread && enabled && !state.pending) {
-    const prompts = el("div", { className: "types prompts" });
-    for (const text of thread.turns.length
-      ? ["Plutôt un rouge", "Moins de 20 €", "Une autre idée"]
-      : ["Que servir avec une raclette ?", "Quel vin ouvrir en priorité ?"]) {
-      prompts.append(el("button", { onclick: () => ask(p, state, thread, text) }, text));
+    const last = thread.turns.at(-1);
+    if (last?.error || (last?.choices?.length && !currentChoices(p, last).length)) {
+      box.append(button("Réessayer", () => ask(p, state, thread, last.question, true), "outlined", "refresh"));
+    } else {
+      const prompts = el("div", { className: "types prompts" });
+      let suggestions = ["Que servir avec une raclette ?", "Quel vin ouvrir en priorité ?"];
+      if (last)
+        suggestions = last.choices?.length
+          ? ["Plutôt un rouge", "Moins de 20 €", "Une autre idée"]
+          : ["Sans limite de prix", "Toutes les couleurs"];
+      for (const text of suggestions) {
+        prompts.append(el("button", { onclick: () => ask(p, state, thread, text) }, text));
+      }
+      box.append(prompts);
     }
-    box.append(prompts);
   }
   box.append(el("div", { className: "ask" }, icon("creation"), input, send));
   if (!enabled)
@@ -304,7 +329,7 @@ function composer(p, state, thread) {
   return box;
 }
 
-function discussion(p, state) {
+function discussion(p, state, stockUpdate) {
   const thread = state.thread;
   const header = el(
     "div",
@@ -318,7 +343,8 @@ function discussion(p, state) {
   );
   const content = el("div", { className: "conversation", ariaLive: "polite" });
   if (!thread.turns.length) content.append(el("h2", {}, "Que boire ce soir ?"));
-  for (const { question, choices, error } of thread.turns) {
+  for (const turn of thread.turns) {
+    const { question, choices, error } = turn;
     const row = el(
       "div",
       { className: "turn" },
@@ -328,15 +354,13 @@ function discussion(p, state) {
     if (error) row.append(el("ha-alert", { alertType: "warning" }, error));
     else if (!choices) row.append(el("span", {}, "Je regarde les vins en cave…"));
     else {
-      const current = choices.filter(({ id }) => p.data.wines[id] && quantity(p.data.wines[id]));
-      if (!current.length)
-        row.append(
-          el(
-            "span",
-            {},
-            choices.length ? "Ces vins ne sont plus en cave." : "Aucun vin en cave ne correspond à cette demande.",
-          ),
-        );
+      const current = currentChoices(p, turn);
+      if (!current.length) {
+        let message = "Aucun vin en cave ne correspond à cette demande.";
+        if (choices.length) message = "Ces vins ont changé ou sont épuisés.";
+        else if (question === "Une autre idée") message = "Aucun autre vin ne correspond à cette demande.";
+        row.append(el("span", {}, message));
+      }
       for (const choice of current) row.append(suggestion(p, choice));
     }
     content.append(row);
@@ -350,11 +374,13 @@ function discussion(p, state) {
       el("ha-card", { className: "chat-body" }, header, content, input),
     ),
   );
-  if (thread.turns.length) requestAnimationFrame(() => content.parentElement?.scrollIntoView({ block: "end" }));
+  const showLatest = () => content.parentElement?.scrollIntoView({ block: "end" });
+  if (!stockUpdate && thread.turns.length) requestAnimationFrame(showLatest);
+  input.querySelector("ha-input").addEventListener("focusin", showLatest);
 }
 
-export function sommelier(p) {
+export function sommelier(p, { stockUpdate } = {}) {
   const state = (p.sommelier ??= { meal: 0, pending: false, recent: [], thread: { turns: [] } });
-  if (p.discussing) discussion(p, state);
+  if (p.discussing) discussion(p, state, stockUpdate);
   else accords(p, state);
 }

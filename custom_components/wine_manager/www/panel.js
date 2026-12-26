@@ -115,7 +115,7 @@ class WineManagerPanel extends HTMLElement {
     const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
     this.data = snapshot;
     this.stock = countStock(snapshot.wines);
-    this.renderPage();
+    this.renderPage({ stockUpdate: true });
     const input = searching && this.main.querySelector(searching.localName);
     if (input) input.updateComplete.then(() => input.focus());
   }
@@ -183,7 +183,7 @@ class WineManagerPanel extends HTMLElement {
     window.dispatchEvent(new CustomEvent("location-changed"));
   }
 
-  renderPage() {
+  renderPage(options) {
     for (const [i, link] of Array.from(this.nav.children).entries()) {
       const active = pages[i] === this.page;
       link.firstChild.active = active;
@@ -191,7 +191,7 @@ class WineManagerPanel extends HTMLElement {
       else link.removeAttribute("aria-current");
     }
     this.main.replaceChildren();
-    if (this.data) (this.page[3] || inventory)(this);
+    if (this.data) (this.page[3] || inventory)(this, options);
   }
 
   reset() {

@@ -9,7 +9,6 @@ import pytest_asyncio
 from homeassistant.components import conversation
 from homeassistant.components.conversation.const import DATA_COMPONENT
 from homeassistant.core import Context
-from homeassistant.helpers.intent import IntentResponse
 from homeassistant.setup import async_setup_component
 from playwright.async_api import expect
 from test_cellar import WINE, change
@@ -34,9 +33,17 @@ class WineAgent(conversation.ConversationEntity):
         await self.ready.wait()
         if isinstance(self.reply, Exception):
             raise self.reply
-        response = IntentResponse(language=user_input.language)
-        response.async_set_speech(self.reply)
-        return conversation.ConversationResult(response, user_input.conversation_id)
+        await chat_log.async_provide_llm_data(
+            user_input.as_llm_context("wine_manager"),
+            user_extra_system_prompt=user_input.extra_system_prompt,
+        )
+        assert user_input.extra_system_prompt in chat_log.content[0].content
+        assert chat_log.content[-1].content == user_input.text
+        assert not chat_log.llm_api
+        chat_log.async_add_assistant_content_without_tools(
+            conversation.AssistantContent(agent_id=self.entity_id, content=self.reply)
+        )
+        return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
 
 @pytest_asyncio.fixture
@@ -279,3 +286,60 @@ def test_shortlist():
     assert keys == ["0", "1", "2", "3", "4", "5"]
     keys, _ = shortlist(wines, ["Tout budget"], [], 2026)
     assert len(keys) == 24
+    keys, _ = shortlist(wines, ["Canard à l’orange", "Une autre idée ?"], keys, 2026)
+    assert len(keys) == 24 and "0" not in keys
+    keys, _ = shortlist(wines, ["Un blanc", "Toutes les couleurs"], [], 2026)
+    assert len(keys) == 24
+
+
+def test_agent_formats():
+    from custom_components.wine_manager.sommelier import SommelierError, parse_reply
+
+    for reply in (
+        '```JSON\n[{"id":"1","accord":"Frais."}]\n```',
+        '{"vins":[{"id":1,"accord":"Frais."}]}',
+        '{"id":1,"accord":"Frais."}',
+    ):
+        assert parse_reply(reply, ["a"]) == [{"id": "a", "reason": "Frais."}]
+    for reply in (
+        "{}",
+        "null",
+        '{"id":true,"accord":"Invalide"}',
+        '{"vins":[{"id":"2","accord":"Inconnu."}]}',
+    ):
+        with pytest.raises(SommelierError, match="illisible"):
+            parse_reply(reply, ["a"])
+
+
+@pytest.mark.asyncio
+async def test_retry_and_alternatives(wine_server, agent, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await sample(cellar)
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("link", name="Sommelier").click()
+    question = panel.get_by_role("textbox", name="Question au sommelier")
+    agent.reply = "Désolé, réponse en texte libre."
+    await question.fill(QUESTION)
+    await question.press("Enter")
+    await expect(panel.locator(".turn")).to_contain_text("Réponse illisible")
+    agent.reply = '{"id":"1","accord":"La syrah accompagne le rôti."}'
+    await panel.get_by_role("button", name="Réessayer").click()
+    await expect(panel.locator(".turn")).to_have_count(1)
+    await expect(panel.locator(".pick")).to_contain_text("Les Terrasses")
+    assert json.loads(agent.calls[-1].text)["questions"] == [QUESTION]
+
+    await question.fill("Pour une côte de bœuf")
+    agent.reply = '[{"id":1,"accord":"Un rouge léger."}]'
+    await panel.get_by_role("button", name="Une autre idée").click()
+    await expect(panel.locator(".turn").last).to_contain_text("Gamay 2023")
+    assert "Les Terrasses" not in agent.calls[-1].text
+    await expect(question).to_have_value("Pour une côte de bœuf")
+    await change(
+        cellar, "edit", id=next(iter(cellar.data["wines"])), wine=dict(WINE, price=53)
+    )
+    await expect(panel.locator(".turn").first).to_contain_text("ont changé")
+    await expect(panel.locator(".pick")).to_have_count(1)
+    await expect(question).to_have_value("Pour une côte de bœuf")
+    assert len(agent.calls) == 3
+    await check_width(panel)
