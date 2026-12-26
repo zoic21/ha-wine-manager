@@ -93,9 +93,22 @@ async def test_panel(wine_server, width, theme):
         )
         await expect(dialog).to_have_count(0)
 
-        for name in ("Sommelier", "Historique", "Statistiques"):
+        for name, heading in [
+            ("Sommelier", "Sommelier"),
+            ("Historique", "Mouvements"),
+            ("Statistiques", "Évolution du stock"),
+        ]:
             await panel.get_by_role("link", name=name).click()
-            await expect(panel.get_by_role("heading", name=name)).to_be_visible()
+            await expect(panel.get_by_role("heading", name=heading)).to_be_visible()
+            if name == "Historique":
+                await expect(panel.locator(".no-report")).to_have_text(
+                    "Aucun mouvement sur cette période."
+                )
+            if name == "Statistiques":
+                await expect(panel.locator(".overview strong")).to_have_text(
+                    ["0 bouteilles", "—", "—"]
+                )
+            await check_width(panel)
             await page.go_back()
             await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
 

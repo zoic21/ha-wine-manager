@@ -1,6 +1,7 @@
 """Start a private HA instance with the Wine Manager panel on loopback."""
 
 import json
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from homeassistant.components.onboarding import STEPS, STORAGE_VERSION
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import aiohttp_client
+from playwright.async_api import async_playwright
 
 
 class LocalResolver(aiohttp.ThreadedResolver):
@@ -89,3 +91,27 @@ async def run_server(tmp_path, monkeypatch, unused_tcp_port):
         yield hass, entry, f"http://127.0.0.1:{unused_tcp_port}"
     finally:
         await hass.async_stop()
+
+
+@pytest_asyncio.fixture
+async def page(request):
+    width, scheme = getattr(request, "param", (390, "light"))
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(
+            executable_path=os.getenv("CHROMIUM_PATH"),
+            args=[
+                "--use-fake-device-for-media-stream",
+                "--use-fake-ui-for-media-stream",
+            ],
+        )
+        tab = await browser.new_page(
+            viewport={"width": width, "height": 850},
+            color_scheme=scheme,
+            has_touch=width < 600,
+            is_mobile=width < 600,
+        )
+        errors = []
+        tab.on("pageerror", lambda e: errors.append(str(e)))
+        yield tab
+        await browser.close()
+        assert not errors

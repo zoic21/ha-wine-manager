@@ -1,6 +1,5 @@
 """J3 in Home Assistant. Only the provider's recognition response is simulated."""
 
-import os
 from io import BytesIO
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from homeassistant.components import ai_task
 from homeassistant.components.ai_task.const import DATA_COMPONENT
 from homeassistant.setup import async_setup_component
 from PIL import Image
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import expect
 from test_cellar import change, example
 from test_panel import check_width, open_panel
 
@@ -152,30 +151,6 @@ async def test_read_label(wine_server, reader, caplog):
         media.touch()
         assert (await session.post(endpoint, headers=admin, data=image)).status == 400
     assert not entry.runtime_data.data["history"]
-
-
-@pytest_asyncio.fixture
-async def page(request):
-    width, scheme = getattr(request, "param", (390, "light"))
-    async with async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            executable_path=os.getenv("CHROMIUM_PATH"),
-            args=[
-                "--use-fake-device-for-media-stream",
-                "--use-fake-ui-for-media-stream",
-            ],
-        )
-        tab = await browser.new_page(
-            viewport={"width": width, "height": 850},
-            color_scheme=scheme,
-            has_touch=width < 600,
-            is_mobile=width < 600,
-        )
-        errors = []
-        tab.on("pageerror", lambda e: errors.append(str(e)))
-        yield tab
-        await browser.close()
-        assert not errors
 
 
 async def read_photo(panel):

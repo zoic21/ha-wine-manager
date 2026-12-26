@@ -1,0 +1,461 @@
+// The journal stays in Home Assistant. Only fetch the active page or twelve monthly totals.
+import {
+  bottles,
+  button,
+  capacity,
+  colors,
+  description,
+  el,
+  icon,
+  iconButton,
+  label,
+  maturity,
+  maturityIcons,
+  orders,
+  periods,
+  quantity,
+  tint,
+  title,
+} from "./inventory.js";
+
+const euro = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const shortMonth = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+const dayName = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const signed = (n) => (n > 0 ? "+" : "") + String(n).replace("-", "−");
+const date = (key) => new Date(key + "T12:00:00");
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+function periodName(key) {
+  if (key === "all") return "Toutes les dates";
+  if (key.length === 4) return "Année " + key;
+  const text = monthName.format(date(key + "-01"));
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+function heading(text, control) {
+  return el("div", { className: "line report-title" }, el("h2", {}, text), control);
+}
+
+function choices(name, options, value, select) {
+  const control = el("ha-control-select", {
+    label: name,
+    value,
+    options: options.map(([value, label]) => ({ value, label })),
+  });
+  control.addEventListener("value-changed", (e) => {
+    control.value = e.detail.value;
+    select(control.value);
+  });
+  return control;
+}
+
+function menu(options, value, select) {
+  const trigger = button(options.find(([key]) => key === value)[1], null, "outlined");
+  trigger.slot = "trigger";
+  trigger.append(icon("chevron-down", "end"));
+  const dropdown = el(
+    "ha-dropdown",
+    { placement: "bottom-end" },
+    trigger,
+    ...options.map(([key, text]) => el("ha-dropdown-item", { value: key }, text)),
+  );
+  dropdown.addEventListener("wa-select", (e) => select(e.detail.item.value));
+  return dropdown;
+}
+
+async function load(p, host, query, draw) {
+  try {
+    const data = await p._hass.callWS({ type: "wine_manager/report", ...query });
+    // A stock update or a tab change replaces the host while the request is in flight.
+    if (host.isConnected && data.revision === p.data.revision) draw(data);
+  } catch {
+    host.replaceChildren(
+      el(
+        "ha-alert",
+        { alertType: "error" },
+        "Chargement impossible. ",
+        button("Réessayer", () => p.renderPage()),
+      ),
+    );
+  }
+}
+
+function wineRow(p, id, caption, badge) {
+  const w = p.data.wines[id];
+  const name = w.format === 75 ? title(w) : description(w);
+  return el(
+    "button",
+    { className: "wine-row", title: description(w), onclick: () => p.details(id) },
+    label(w),
+    el("span", { className: "row-name" }, el("strong", {}, name), el("small", {}, caption)),
+    badge,
+    icon("chevron-right"),
+  );
+}
+
+export function historyPage(p) {
+  const query = p.journal;
+  const compact = p.clientWidth < 650;
+  const size = compact ? 6 : 8;
+  const dates = el("div");
+  const count = el("span", { ariaLive: "polite" });
+  const results = el("div");
+  const direction = choices(
+    "Sens du mouvement",
+    [
+      ["all", "Tous"],
+      ["in", "Entrées"],
+      ["out", "Sorties"],
+    ],
+    query.direction,
+    (direction) => filter({ direction }),
+  );
+  p.main.append(
+    el(
+      "ha-card",
+      { className: "report journal" },
+      heading("Mouvements", dates),
+      el("div", { className: "line report-filter" }, direction, count),
+      results,
+    ),
+  );
+
+  // Keep the focused control in place and discard any superseded response.
+  function filter(changes) {
+    Object.assign(query, { page: 0 }, changes);
+    const list = el("div");
+    results.replaceChildren(list);
+    count.textContent = "";
+    load(p, list, { ...query, size }, (data) => draw(list, data));
+  }
+
+  function draw(list, { period, available, year, total, page, items }) {
+    query.page = page;
+    const years = [...new Set([year, ...available.map((m) => m.slice(0, 4)), period.slice(0, 4)])]
+      .filter((y) => y !== "all")
+      .sort()
+      .reverse();
+    const options = ["all", ...years];
+    if (period.length === 7 && !available.includes(period)) options.push(period);
+    options.push(...available);
+    dates.replaceChildren(
+      menu(
+        options.map((k) => [k, periodName(k)]),
+        period,
+        (period) => filter({ period }),
+      ),
+    );
+    count.textContent = total + " au total";
+    const actions = { add: "Entrée", drink: "Dégustation", gift: "Cadeau" };
+    for (const item of items) {
+      const caption = [
+        actions[item.action],
+        dayName.format(date(item.date)).replace(" " + period.slice(0, 4), ""),
+        compact ? "" : p.data.racks[item.rack]?.name,
+        item.price == null ? "" : euro.format(item.price) + " € l’unité",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const row = wineRow(
+        p,
+        item.wine,
+        caption,
+        el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
+      );
+      row.classList.add("movement");
+      list.append(row);
+    }
+    if (!total) list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));
+    const pages = Math.ceil(total / size);
+    if (pages > 1) {
+      const prev = iconButton("Page précédente", "chevron-left", () => filter({ page: page - 1 }));
+      const next = iconButton("Page suivante", "chevron-right", () => filter({ page: page + 1 }));
+      prev.disabled = page === 0;
+      next.disabled = page === pages - 1;
+      list.append(el("div", { className: "report-pages" }, prev, page + 1 + " / " + pages, next));
+    }
+  }
+  filter({ page: query.page });
+}
+
+function overview(p, wines) {
+  const total = p.stock.total;
+  const max = capacity(p);
+  let priced = 0,
+    cents = 0;
+  for (const [, wine] of wines) {
+    if (wine.price == null) continue;
+    const n = quantity(wine);
+    priced += n;
+    cents += n * Math.round(wine.price * 100);
+  }
+  const metric = (glyph, name, value, note) =>
+    el(
+      "div",
+      { className: "metric" },
+      icon(glyph),
+      el("div", {}, el("span", {}, name), el("strong", {}, value), el("small", {}, note)),
+    );
+  const value = metric(
+    "wallet-outline",
+    "Valeur d’achat",
+    priced ? euro.format(cents / 100) + " €" : "—",
+    priced ? euro.format(cents / 100 / priced) + " € par bouteille" : "Prix à préciser",
+  );
+  if (total) value.lastChild.append(el("small", {}, "Prix connus · " + priced + " / " + total));
+  return el(
+    "ha-card",
+    { className: "report overview" },
+    metric("bottle-wine-outline", "En cave", bottles(total), plural(wines.length, "référence")),
+    value,
+    metric(
+      "layers-outline",
+      "Remplissage",
+      Number.isFinite(max) ? Math.round((100 * total) / max) + " %" : "—",
+      Number.isFinite(max)
+        ? max - total + (max - total === 1 ? " place libre sur " : " places libres sur ") + max
+        : "Capacité à préciser",
+    ),
+  );
+}
+
+function trend(p, card, { months }) {
+  const plot = el("div");
+  const range = choices(
+    "Période",
+    [
+      ["6", "6 mois"],
+      ["12", "1 an"],
+    ],
+    String(p.months),
+    (n) => {
+      p.months = Number(n);
+      p.selectedMonth = null;
+      drawTrend(p, plot, months);
+    },
+  );
+  card.replaceChildren(heading("Évolution du stock", range), plot);
+  drawTrend(p, plot, months);
+}
+
+function drawTrend(p, plot, months) {
+  const series = months.slice(-p.months);
+  const first = series[0].month,
+    last = series.at(-1).month;
+  const period = periodName(first).replace(" " + last.slice(0, 4), "") + " – " + periodName(last).toLowerCase();
+  const options = [["all", period], ...series.map((m) => [m.month, periodName(m.month)])];
+  const accent = getComputedStyle(p).getPropertyValue("--primary-color").trim();
+  const chart = el("ha-chart-base", {
+    className: "trend",
+    height: "186px",
+    zoomSlider: false,
+    options: {
+      animation: false,
+      dataZoom: [],
+      grid: { left: 4, right: 20, top: 26, bottom: 4, containLabel: true },
+      xAxis: {
+        type: "category",
+        boundaryGap: false,
+        axisTick: { show: false },
+        axisLine: { show: false },
+        axisLabel: { hideOverlap: true, showMinLabel: true, showMaxLabel: true },
+        data: series.map((m) => shortMonth.format(date(m.month + "-01"))),
+      },
+      yAxis: {
+        type: "value",
+        min: 0,
+        minInterval: 1,
+        splitNumber: 4,
+        max: series.some((m) => m.stock) ? undefined : 1,
+      },
+    },
+  });
+  const footer = el("div", { className: "trend-footer" });
+  function select(key) {
+    const index = series.findIndex((m) => m.month === key);
+    p.selectedMonth = index < 0 ? null : key;
+    const selected = index < 0 ? series : [series[index]];
+    const added = selected.reduce((sum, m) => sum + m.in, 0);
+    const removed = selected.reduce((sum, m) => sum + m.out, 0);
+    const end = selected.at(-1).stock;
+    const start = end - added + removed;
+    chart.data = [
+      {
+        name: "Stock",
+        type: "line",
+        symbol: "emptyCircle",
+        showSymbol: true,
+        showAllSymbol: true,
+        symbolSize: 9,
+        color: accent,
+        lineStyle: { color: accent, width: 2.5 },
+        areaStyle: { color: accent, opacity: 0.12 },
+        data: series.map((m, i) =>
+          i === (index < 0 ? series.length - 1 : index)
+            ? {
+                value: m.stock,
+                symbolSize: 12,
+                symbol: "circle",
+                label: { show: true, position: "top", color: accent, fontWeight: "bold" },
+              }
+            : m.stock,
+        ),
+      },
+    ];
+    const go =
+      index < 0
+        ? ""
+        : button(
+            "Voir l’historique",
+            () => {
+              p.journal = { period: key, direction: "all", page: 0 };
+              p.navigate("/historique");
+            },
+            "plain",
+            "history",
+          );
+    footer.replaceChildren(
+      el("div", { className: "line" }, menu(options, p.selectedMonth || "all", select), go),
+      el(
+        "div",
+        { className: "line balance" },
+        el("span", {}, String(start) + " → " + bottles(end)),
+        el("span", {}, plural(added, "entrée")),
+        el("span", {}, plural(removed, "sortie")),
+        el("b", { className: added >= removed ? "gain" : "loss" }, signed(added - removed)),
+      ),
+    );
+  }
+  chart.addEventListener("chart-click", (e) => {
+    const point = series[e.detail.dataIndex];
+    if (point) select(point.month);
+  });
+  plot.replaceChildren(chart, footer);
+  select(p.selectedMonth);
+}
+
+const dimensions = [
+  ["color", "Par type"],
+  ["region", "Par région"],
+  ["vintage", "Par millésime"],
+];
+function distribution(p, card, wines) {
+  const menuBy = menu(dimensions, p.groupBy, (key) => {
+    p.groupBy = key;
+    distribution(p, card, wines);
+  });
+  card.replaceChildren(heading("Répartition", menuBy));
+  if (!wines.length) {
+    card.append(el("p", { className: "no-report" }, "Aucune bouteille en cave."));
+    return;
+  }
+  const groups = new Map();
+  for (const [, wine] of wines) {
+    const name = String(wine[p.groupBy] || (p.groupBy === "vintage" ? "Non millésimé" : "À préciser"));
+    groups.set(name, (groups.get(name) || 0) + quantity(wine));
+  }
+  const palette = ["#427cb4", "#54a592", "#dda83a", "#a96087", "#9f8bc1", "#d6855a", "#627890", "#82a553"];
+  const legend = el("div", { className: "breakdown" });
+  let offset = 0;
+  const stops = [...groups]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, value], i) => {
+      const color = p.groupBy === "color" ? tint[colors.indexOf(name)] : palette[i % palette.length];
+      const spot = el("i", { className: "dot" });
+      spot.style.backgroundColor = color;
+      legend.append(
+        el(
+          "div",
+          {},
+          spot,
+          el("span", {}, name),
+          el("strong", {}, String(value)),
+          el("small", {}, Math.round((value * 100) / p.stock.total) + " %"),
+        ),
+      );
+      const start = offset;
+      offset += (value * 100) / p.stock.total;
+      return color + " " + start + "% " + offset + "%";
+    });
+  const donut = el(
+    "div",
+    { className: "donut" },
+    el(
+      "div",
+      {},
+      el("strong", {}, String(p.stock.total)),
+      el("small", {}, p.stock.total === 1 ? "bouteille" : "bouteilles"),
+    ),
+  );
+  donut.style.background = "conic-gradient(" + stops.join(",") + ")";
+  card.append(el("div", { className: "distribution" }, donut, legend));
+}
+
+function maturityCard(p, wines) {
+  const card = el("ha-card", { className: "report" }, heading("Maturité", el("small", {}, "Bouteilles")));
+  const counts = periods.map(() => 0);
+  for (const [, w] of wines) counts[maturity(w)] += quantity(w);
+  for (let i = 1; i < periods.length; i++) {
+    if (i === 4 && !counts[i]) continue;
+    const bar = el("i");
+    bar.style.width = (100 * counts[i]) / (p.stock.total || 1) + "%";
+    card.append(
+      el(
+        "button",
+        { className: "maturity stage" + i, onclick: () => openCave(p, { period: periods[i] }) },
+        icon(maturityIcons[i] || "help-circle-outline"),
+        el("span", {}, i === 1 ? "À ouvrir en priorité" : periods[i]),
+        el("strong", {}, String(counts[i])),
+        el("span", { className: "track" }, bar),
+        icon("chevron-right"),
+      ),
+    );
+  }
+  return card;
+}
+
+function openCave(p, filters) {
+  p.search = "";
+  p.index = 0;
+  p.filters = filters;
+  if (p.view === "racks") p.view = "grid";
+  p.navigate("");
+}
+
+function deadlines(p, wines) {
+  const card = el(
+    "ha-card",
+    { className: "report deadlines" },
+    heading(
+      "Fin de garde estimée",
+      button("Tout voir", () => openCave(p, { order: orders[3] })),
+    ),
+  );
+  const soon = wines.sort(([, a], [, b]) => (a.end || Infinity) - (b.end || Infinity)).slice(0, 3);
+  if (!soon.length) card.append(el("p", { className: "no-report" }, "Aucune bouteille en cave."));
+  for (const [id, w] of soon)
+    card.append(
+      wineRow(p, id, bottles(quantity(w)), el("span", { className: "stage" + maturity(w) }, w.end || "À préciser")),
+    );
+  return card;
+}
+
+export function statistics(p) {
+  const wines = Object.entries(p.data.wines).filter(([, w]) => quantity(w));
+  const evolution = el("ha-card", { className: "report evolution" });
+  const groups = el("ha-card", { className: "report groups" });
+  p.main.append(
+    el(
+      "div",
+      { className: "stats" },
+      overview(p, wines),
+      evolution,
+      groups,
+      maturityCard(p, wines),
+      deadlines(p, wines),
+    ),
+  );
+  distribution(p, groups, wines);
+  load(p, evolution, {}, (data) => trend(p, evolution, data));
+}

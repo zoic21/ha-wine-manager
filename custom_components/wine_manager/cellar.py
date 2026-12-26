@@ -45,7 +45,15 @@ WINE = {
     vol.Optional("notes"): vol.All(str, str.strip, vol.Length(max=4000)),
     **{
         vol.Optional(key): TEXT
-        for key in ("producer", "area", "grapes", "service", "decant", "pairing")
+        for key in (
+            "producer",
+            "area",
+            "region",
+            "grapes",
+            "service",
+            "decant",
+            "pairing",
+        )
     },
 }
 POSITION = {vol.Required("rack"): ID, vol.Required("quantity"): COUNT}

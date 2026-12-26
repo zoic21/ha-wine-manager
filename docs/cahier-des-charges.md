@@ -12,7 +12,7 @@ Cocher chaque jalon après validation de ses critères dans Home Assistant. J0 p
 - [x] J1 · Installation, navigation et réglages du panneau
 - [x] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
 - [x] J3 · Ajout par photo, vérification de la fiche et détection des doublons
-- [ ] J4 · Historique et statistiques reliés aux filtres de la cave
+- [x] J4 · Historique et statistiques reliés aux filtres de la cave
 - [ ] J5 · Accords illustrés et discussion libre avec le sommelier
 - [ ] J6 · Validation des parcours dans Home Assistant avant diffusion
 
@@ -95,6 +95,10 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 **Recette** — Retrouver 32 bouteilles pour 8 références, 687 € de valeur d’achat et 80 % de remplissage sur 40 places. Vérifier que les 40 entrées et 17 sorties expliquent le passage de 9 à 32 bouteilles. Les compteurs de maturité indiquent 4 bouteilles prioritaires, 20 à déguster et 8 à garder. **Priorité** et **À ouvrir en priorité** doivent tous deux retrouver les quatre bouteilles de *L’Estivale 2025*.
 
 [Historique mobile](maquettes/mobile-historique.webp) · [Historique sur ordinateur](maquettes/ordinateur-historique.webp) · [Statistiques mobiles](maquettes/mobile-statistiques.webp) · [Statistiques sur ordinateur](maquettes/ordinateur-statistiques.webp)
+
+**Implémentation J4** — Le panneau demande à Home Assistant une page de mouvements ou les douze bilans mensuels. Le calcul utilise le fuseau de Home Assistant et exclut les annulations. La valeur et le prix moyen pondéré utilisent le prix actuel des fiches, même après un réassort à un prix différent. La région est facultative et distincte de l’appellation. Les comptes non administrateurs conservent un accès en lecture seule.
+
+**Recette sur Home Assistant Core 2026.12.3** — Les totaux, les deux périodes, les filtres et les quatre bouteilles prioritaires ont été vérifiés avec la cave de référence. Les tests couvrent aussi la cave vide, les données manquantes, les références épuisées, les annulations, le changement de mois en heure locale et la reprise de la cave J3 après redémarrage. Le rendu a été contrôlé dans Chromium de 320 à 1 440 px en clair et sombre. L’application mobile sur téléphone physique reste à essayer.
 
 ## J5 · Sommelier
 

@@ -14,7 +14,12 @@ async def test_long_labels_and_large_stock(wine_server):
     cellar = entry.runtime_data
     await change(cellar, "rack", name="Clayette " + "A" * 140, capacity=100000)
     rack = next(iter(cellar.data["racks"]))
-    wine = {**WINE, "wine": "Les Roches " * 13, "producer": "P" * 500}
+    wine = {
+        **WINE,
+        "wine": "Les Roches " * 13,
+        "producer": "P" * 500,
+        "region": "R" * 400,
+    }
     await change(cellar, "create", rack=rack, wine=wine, quantity=100000)
 
     async with async_playwright() as pw:
@@ -47,5 +52,13 @@ async def test_long_labels_and_large_stock(wine_server):
         assert await panel.locator(".cork").evaluate(
             "el => el.scrollWidth <= el.clientWidth"
         )
+        await check_width(panel)
+        await panel.get_by_role("link", name="Historique").click()
+        await expect(panel.locator(".movement")).to_contain_text("+100000")
+        await check_width(panel)
+        await panel.get_by_role("link", name="Statistiques").click()
+        await panel.locator(".groups").get_by_role("button").click()
+        await page.get_by_role("menuitem", name="Par région").click()
+        await expect(panel.locator(".breakdown")).to_contain_text(wine["region"])
         await check_width(panel)
         await browser.close()

@@ -1,0 +1,183 @@
+"""J4 history, monthly balances and navigation in Home Assistant."""
+
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from homeassistant.util import dt as dt_util
+from playwright.async_api import expect
+from test_cellar import WINE, change, example
+from test_panel import check_width, open_panel
+
+
+async def sample(cellar):
+    """Nine bottles carried over, 40 added and 17 removed in the last year."""
+    key, racks = await example(cellar)
+    for (wid, wine), price, region in zip(
+        list(cellar.data["wines"].items()),
+        [18, 22, 12, 37, 14, 32, 25, 25],
+        [
+            "Rhône",
+            "Loire",
+            "Provence",
+            "Rhône",
+            "Beaujolais",
+            "Champagne",
+            "Bourgogne",
+            "Bordeaux",
+        ],
+        strict=True,
+    ):
+        edited = dict(wine, price=price, region=region)
+        del edited["stock"]
+        await change(cellar, "edit", id=wid, wine=edited)
+    for n in [3, 2, 2, 2, 2, 2, 2]:
+        await change(cellar, "add", id=key, rack=racks[5], quantity=n)
+        await change(cellar, "drink", id=key, rack=racks[5], quantity=n)
+    await change(cellar, "add", id=key, rack=racks[5], quantity=2, price=19)
+    await change(cellar, "drink", id=key, rack=racks[5], quantity=1)
+    await change(cellar, "gift", id=key, rack=racks[5], quantity=1)
+    months = [dt_util.now().date().replace(day=1)]
+    for _ in range(12):
+        months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
+    for i, move in enumerate(cellar.data["history"]):
+        month = months[0 if i < 3 else 1 + (i - 3) * 12 // 23]
+        move["date"] = month.isoformat() + "T11:00:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_local_month_and_undo(wine_server):
+    from custom_components.wine_manager.reports import report
+
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=3)
+    key = next(iter(cellar.data["wines"]))
+    rack = next(iter(cellar.data["racks"]))
+    await change(cellar, "gift", id=key, rack=rack, quantity=1)
+    await change(cellar, "add", id=key, rack=rack, quantity=2, price=14)
+    await change(cellar, "undo")
+    for move, hour in zip(cellar.data["history"], [21, 22, 23], strict=True):
+        move["date"] = f"2026-03-31T{hour}:30:00+00:00"
+    now = datetime(2026, 4, 2, tzinfo=ZoneInfo("Europe/Paris"))
+    summary = report(cellar.data, now)
+    assert len(summary["months"]) == 12
+    assert summary["months"][0]["stock"] == 0
+    assert summary["months"][-2:] == [
+        {"month": "2026-03", "stock": 3, "in": 3, "out": 0},
+        {"month": "2026-04", "stock": 2, "in": 0, "out": 1},
+    ]
+    page = report(cellar.data, now, "2026-04", page=7)
+    assert page["page"] == 0 and page["total"] == 1
+    assert page["items"] == [
+        {"date": "2026-04-01", "wine": key, "rack": rack, "action": "gift", "delta": -1}
+    ]
+    assert report(cellar.data, now, "current", "in")["total"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "light"), (1440, "dark")], indirect=True)
+async def test_reports(wine_server, page):
+    hass, entry, url = wine_server
+    await sample(entry.runtime_data)
+    await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+    panel = await open_panel(page, hass, url, group="system-users")
+    stats = panel.get_by_role("link", name="Statistiques")
+    await stats.click()
+    await expect(panel.locator(".overview strong")).to_have_text(
+        ["32 bouteilles", "687 €", "80 %"]
+    )
+    await expect(panel.locator(".overview")).to_contain_text("8 références")
+    await expect(panel.locator(".overview")).to_contain_text("21,47 € par bouteille")
+    await expect(panel.locator(".maturity strong")).to_have_text(["4", "20", "8"])
+    await expect(panel.locator(".balance span")).to_have_text(
+        ["9 → 32 bouteilles", "40 entrées", "17 sorties"]
+    )
+    await check_width(panel)
+    await panel.get_by_role("radio", name="6 mois").click()
+    await expect(panel.locator(".balance span")).to_have_text(
+        ["32 → 32 bouteilles", "10 entrées", "10 sorties"]
+    )
+    await panel.get_by_role("radio", name="1 an").click()
+
+    await expect(panel.locator(".breakdown strong")).to_have_text(["16", "9", "4", "3"])
+    for name, category in [("Par région", "Rhône"), ("Par millésime", "Non millésimé")]:
+        await panel.locator(".groups").get_by_role("button").click()
+        await page.get_by_role("menuitem", name=name).click()
+        await expect(panel.locator(".breakdown")).to_contain_text(category)
+
+    await panel.locator(".trend-footer").get_by_role("button").click()
+    await page.get_by_role("menuitem").last.click()
+    await expect(panel.locator(".balance")).to_contain_text("33 → 32 bouteilles")
+    await panel.get_by_role("button", name="Voir l’historique").click()
+    await expect(panel.locator(".movement")).to_have_count(1)
+    await expect(panel.locator(".movement")).to_contain_text("Cadeau")
+    await panel.locator(".movement").press("Enter")
+    await expect(panel.locator(".drawer")).to_contain_text("Les Terrasses")
+    await expect(panel.locator(".drawer")).not_to_contain_text("Ouvrir une bouteille")
+    await page.keyboard.press("Escape")
+    await panel.locator(".journal ha-dropdown").get_by_role("button").click()
+    await page.get_by_role("menuitem", name="Toutes les dates").click()
+    await expect(panel.locator(".report-filter")).to_contain_text("26 au total")
+    await panel.get_by_role("button", name="Page suivante").click()
+    await expect(panel.locator(".report-pages")).to_contain_text("2 /")
+    await panel.get_by_role("radio", name="Sorties").click()
+    await expect(panel.locator(".report-filter")).to_contain_text("9 au total")
+    await expect(panel.locator(".movement .gain")).to_have_count(0)
+    await panel.get_by_role("radio", name="Sorties").press("ArrowLeft")
+    await page.keyboard.press("Enter")
+    await expect(panel.locator(".report-filter")).to_contain_text("17 au total")
+    await expect(panel.get_by_role("radio", name="Entrées")).to_be_focused()
+    await expect(panel.locator(".movement .loss")).to_have_count(0)
+    await expect(panel.locator(".movement").first).to_contain_text("19 € l’unité")
+    await check_width(panel)
+
+    await stats.click()
+    await panel.get_by_role("button", name="À ouvrir en priorité").click()
+    await expect(panel.locator(".face")).to_have_count(1)
+    await expect(panel.locator(".face")).to_contain_text("Estivale")
+    await expect(panel.locator(".totals .selected")).to_contain_text("Priorité")
+    await expect(panel.locator(".pagination")).to_contain_text(
+        "4 bouteilles · 1 référence"
+    )
+    await page.go_back()
+    await panel.get_by_role("button", name="Tout voir").click()
+    await expect(panel.locator(".face").first).to_contain_text("Estivale")
+
+
+@pytest.mark.asyncio
+async def test_missing_data_and_empty_wine(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    rack = next(iter(cellar.data["racks"]))
+    key = next(iter(cellar.data["wines"]))
+    unknown = {"wine": "Sans prix", "format": 75, "color": "Rouge"}
+    await change(cellar, "create", rack=rack, wine=unknown, quantity=3)
+    await change(
+        cellar,
+        "create",
+        rack=rack,
+        wine=dict(unknown, wine="Offert", price=0),
+        quantity=1,
+    )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("link", name="Statistiques").click()
+    await expect(panel.locator(".overview strong")).to_have_text(
+        ["6 bouteilles", "36 €", "—"]
+    )
+    await expect(panel.locator(".overview")).to_contain_text("12 € par bouteille")
+    await expect(panel.locator(".overview")).to_contain_text("Prix connus · 3 / 6")
+    await expect(panel.locator(".maturity.stage4")).to_contain_text("Non renseignée")
+    await change(cellar, "gift", id=key, rack=rack, quantity=2)
+    await expect(panel.locator(".overview strong")).to_have_text(
+        ["4 bouteilles", "0 €", "—"]
+    )
+    await expect(panel.locator(".deadlines")).to_contain_text("À préciser")
+    await panel.get_by_role("link", name="Historique").click()
+    await panel.locator(".movement").first.click()
+    await expect(panel.locator(".drawer")).to_contain_text("0 bouteilles en cave")
+    await expect(panel.locator(".drawer")).not_to_contain_text("Ouvrir une bouteille")
+    await expect(
+        panel.locator(".drawer").get_by_role("button", name="Ajouter")
+    ).to_be_visible()

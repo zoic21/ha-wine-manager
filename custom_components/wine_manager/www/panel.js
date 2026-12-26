@@ -1,5 +1,6 @@
 import { fields, clean, text, number, select, grid, group } from "./forms.js";
 import { scan } from "./scan.js";
+import { historyPage, statistics } from "./reports.js";
 import {
   el,
   icon,
@@ -23,8 +24,8 @@ import {
 const pages = [
   ["", "Ma cave", "glass-wine"],
   ["/sommelier", "Sommelier", "creation", "Les accords et la discussion avec le sommelier arriveront en J5."],
-  ["/historique", "Historique", "history", "Les mouvements de la cave seront consultables ici en J4."],
-  ["/statistiques", "Statistiques", "chart-bar", "Les statistiques de la cave arriveront en J4."],
+  ["/historique", "Historique", "history", historyPage],
+  ["/statistiques", "Statistiques", "chart-bar", statistics],
 ];
 const views = {
   grid: ["Grille", "view-grid-outline"],
@@ -40,6 +41,9 @@ class WineManagerPanel extends HTMLElement {
     this.filters = {};
     this.index = 0;
     this.selection = [];
+    this.journal = { period: "current", direction: "all", page: 0 };
+    this.months = 12;
+    this.groupBy = "color";
     this.busy = false;
     this.lastTap = -Infinity;
   }
@@ -130,9 +134,7 @@ class WineManagerPanel extends HTMLElement {
       link.onclick = (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (link.pathname === location.pathname) return;
-        history.pushState(null, "", link.pathname);
-        window.dispatchEvent(new CustomEvent("location-changed"));
+        this.navigate(path);
       };
       this.nav.append(link);
     }
@@ -147,6 +149,7 @@ class WineManagerPanel extends HTMLElement {
     this.shadowRoot.append(
       el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./scan.css", import.meta.url).href }),
+      el("link", { rel: "stylesheet", href: new URL("./reports.css", import.meta.url).href }),
       this.layout,
     );
     this.resize = new ResizeObserver(([entry]) => {
@@ -162,6 +165,13 @@ class WineManagerPanel extends HTMLElement {
     this.renderPage();
   }
 
+  navigate(path) {
+    const url = "/wine-manager" + path;
+    if (location.pathname === url) return this.renderPage();
+    history.pushState(null, "", url);
+    window.dispatchEvent(new CustomEvent("location-changed"));
+  }
+
   renderPage() {
     for (const [i, link] of Array.from(this.nav.children).entries()) {
       const active = pages[i] === this.page;
@@ -169,15 +179,13 @@ class WineManagerPanel extends HTMLElement {
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    const [path, title, glyph, message] = this.page;
+    const [, title, glyph, content] = this.page;
     this.main.replaceChildren();
-    if (path) {
+    if (typeof content === "string") {
       this.main.append(
-        el("ha-card", { className: "empty" }, icon(glyph), el("h2", {}, title), el("p", {}, message)),
+        el("ha-card", { className: "empty" }, icon(glyph), el("h2", {}, title), el("p", {}, content)),
       );
-      return;
-    }
-    if (this.data) inventory(this);
+    } else if (this.data) (content || inventory)(this);
   }
 
   reset() {
@@ -190,7 +198,7 @@ class WineManagerPanel extends HTMLElement {
   locate(id, rack) {
     this.view = "racks";
     this.selection = [id, rack];
-    this.renderPage();
+    this.navigate("");
   }
 
   details(id) {
@@ -597,7 +605,7 @@ class WineManagerPanel extends HTMLElement {
       { ...grid({ ...text("wine"), required: true }, text("producer")), column_min_width: "200px" },
       grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
       grid(select("color", colors), number("price", 0, 1000000, 0.01)),
-      text("area"),
+      { ...grid(text("area"), text("region")), column_min_width: "200px" },
     ];
     const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
     const photo = button(

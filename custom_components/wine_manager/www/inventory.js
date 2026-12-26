@@ -2,10 +2,10 @@
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
 export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
 export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
-const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
+export const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
 const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1 });
-const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
+export const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
 const year = () => new Date().getFullYear();
 const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").trim();
 const join = (...parts) => parts.filter(Boolean).join(" · ");
@@ -54,7 +54,7 @@ export function countStock(wines) {
   return { total, byRack };
 }
 
-function maturity(w) {
+export function maturity(w) {
   if (w.end && w.end <= year()) return 1;
   if (w.start > year()) return 3;
   return w.start || w.end ? 2 : 4;
@@ -69,7 +69,7 @@ function rating(w) {
   return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
-function label(w) {
+export function label(w) {
   const cover = el("span", { className: "cover" });
   cover.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
   cover.append(
@@ -161,7 +161,9 @@ function card(p, [id, w]) {
 }
 
 export function matches(w, q) {
-  return !q || norm([title(w), w.producer, w.area, w.color, w.format + " cl"].join(" ")).includes(norm(q));
+  return (
+    !q || norm([title(w), w.producer, w.area, w.region, w.color, w.format + " cl"].join(" ")).includes(norm(q))
+  );
 }
 
 export function results(p) {
@@ -226,6 +228,13 @@ export function results(p) {
     );
 }
 
+export function capacity(p) {
+  const racks = Object.values(p.data.racks);
+  const places =
+    racks.length && racks.every((r) => r.capacity) ? racks.reduce((s, r) => s + r.capacity, 0) : Infinity;
+  return Math.min(places, p.config.options.capacity || Infinity);
+}
+
 export function inventory(p) {
   const { wines } = p.data;
   const count = p.stock.total;
@@ -267,10 +276,7 @@ export function inventory(p) {
   p.measures = el("div", { className: "measures" });
   const bar = el("div", { className: "toolbar" });
   if (plan) {
-    const racks = Object.values(p.data.racks);
-    const capacity =
-      racks.length && racks.every((r) => r.capacity) ? racks.reduce((s, r) => s + r.capacity, 0) : null;
-    const free = Math.max(0, Math.min(capacity || Infinity, p.config.options.capacity || Infinity) - count);
+    const free = Math.max(0, capacity(p) - count);
     bar.append(
       el(
         "div",
@@ -465,7 +471,7 @@ function identity(w) {
     { className: "details" },
     el("small", {}, dot(w.color), join(w.color, w.vintage || "NM", volume(w))),
     el("b", {}, w.wine),
-    w.area ? el("span", {}, w.area) : "",
+    w.area || w.region ? el("span", {}, join(w.area, w.region)) : "",
     w.producer ? el("small", {}, w.producer) : "",
     w.grapes ? el("small", { className: "grapes" }, icon("fruit-grapes-outline"), w.grapes) : "",
   );
@@ -484,7 +490,7 @@ export function detail(p, id, receipt) {
   const header = el(
     "header",
     {},
-    iconButton("Retour à la cave", "arrow-left", close),
+    iconButton(p.page[0] ? "Retour aux résultats" : "Retour à la cave", "arrow-left", close),
     el("strong", {}, "Fiche du vin"),
   );
   if (p.admin)

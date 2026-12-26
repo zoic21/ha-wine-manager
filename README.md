@@ -2,7 +2,9 @@
 
 Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la barre latérale.
 
-**Préversion J3** — ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
+Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
+
+La préversion `0.3.0-dev.1` correspond au J3. La branche `main` ajoute l’historique et les statistiques du J4.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -39,6 +41,17 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
 5. Choisissez la quantité et la clayette. Le prix est facultatif. Pour un réassort, il est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 
+## Historique et statistiques
+
+Tous les comptes peuvent consulter ces deux onglets. Dans **Historique**, choisissez une année, un mois ou **Toutes les dates**, puis filtrez les entrées ou les sorties. Un appui sur un mouvement ouvre la fiche, même si la dernière bouteille est sortie. Les mouvements annulés sont exclus de l’historique affiché et des calculs.
+
+Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la courbe ou choisissez un mois dans le menu sous le graphique. Vous verrez le stock de départ et de fin, les entrées et les sorties. **Voir l’historique** affiche les mouvements du mois, selon le fuseau horaire de Home Assistant.
+
+- La valeur d’achat utilise le prix unitaire actuel de chaque fiche multiplié par le nombre de bouteilles en cave. Le prix moyen porte uniquement sur les bouteilles dont le prix est renseigné. Un prix de 0 € est pris en compte. Le compteur **Prix connus** indique combien de bouteilles entrent dans le calcul.
+- Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
+- La répartition se consulte par type, région ou millésime. Le champ facultatif **Région** se renseigne sur la fiche. Une appellation seule laisse la région **À préciser**.
+- Touchez une catégorie de **Maturité** pour retrouver les bouteilles concernées dans **Ma cave**. Sous **Fin de garde estimée**, **Tout voir** classe les vins par échéance, avec les dates inconnues en dernier.
+
 ## Données
 
 À la demande de lecture, Wine Manager transmet à la tâche IA le cadrage affiché en JPEG sans métadonnées d’origine, les consignes et les champs attendus. Selon le fournisseur choisi, le traitement peut avoir lieu hors de votre réseau. La comparaison avec la cave reste locale. Wine Manager ne transmet ni le stock ni les fiches existantes. Vérifiez les informations proposées avant de les enregistrer.
@@ -47,7 +60,7 @@ La lecture utilise un fichier temporaire dans le dossier média Home Assistant n
 
 Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
 
-L’historique et les statistiques seront consultables en J4. Les accords du sommelier et la discussion libre sont prévus en J5.
+Les accords du sommelier et la discussion libre sont prévus en J5.
 
 ## Maquettes
 

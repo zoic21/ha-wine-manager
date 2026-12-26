@@ -9,9 +9,11 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .cellar import Cellar, whole
+from .reports import report
 from .scan import ScanView
 
 DOMAIN = "wine_manager"
@@ -24,12 +26,15 @@ async def async_setup(hass, config):
     """Register one immutable frontend asset per HA instance, including reloads."""
     websocket_api.async_register_command(hass, subscribe)
     websocket_api.async_register_command(hass, write)
+    websocket_api.async_register_command(hass, read_report)
     hass.http.register_view(ScanView)
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
         "inventory.js",
         "forms.js",
+        "reports.js",
+        "reports.css",
         "scan.js",
         "inventory.css",
         "scan.css",
@@ -127,3 +132,32 @@ async def write(hass, connection, msg):
         connection.send_error(msg["id"], "invalid", str(err))
     else:
         connection.send_result(msg["id"], version)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "wine_manager/report",
+        vol.Optional("period"): vol.Match(
+            r"^(all|current|[0-9]{4}(-(0[1-9]|1[0-2]))?)\Z"
+        ),
+        vol.Optional("direction", default="all"): vol.In(["all", "in", "out"]),
+        vol.Optional("page", default=0): vol.All(whole, vol.Range(min=0)),
+        vol.Optional("size", default=8): vol.All(whole, vol.In([6, 8])),
+    }
+)
+@websocket_api.async_response
+async def read_report(hass, connection, msg):
+    """Read-only for all cellar users. Keep long histories off the event loop."""
+    if not (cellar := current(hass, connection, msg)):
+        return
+    data = cellar.data
+    result = await hass.async_add_executor_job(
+        report,
+        data,
+        dt_util.now(),
+        msg.get("period"),
+        msg["direction"],
+        msg["page"],
+        msg["size"],
+    )
+    connection.send_result(msg["id"], {"revision": data["revision"], **result})

@@ -11,6 +11,7 @@ export const fields = {
   vintage: "Millésime",
   format: "Format (cl)",
   area: "Appellation",
+  region: "Région",
   color: "Type de vin",
   grapes: "Cépages",
   start: "Début de garde",
