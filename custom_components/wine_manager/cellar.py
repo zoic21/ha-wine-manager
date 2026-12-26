@@ -1,7 +1,6 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
-from copy import deepcopy
 from uuid import uuid4
 
 import probatio as vol
@@ -110,7 +109,8 @@ def set_rack(data, change):
 def move(data, key, rack, delta, capacity):
     if rack not in data["racks"]:
         raise ValueError("Choisissez une clayette.")
-    stock = data["wines"][key]["stock"]
+    wine = data["wines"][key]
+    stock = wine["stock"].copy()
     quantity = stock.get(rack, 0) + delta
     if quantity < 0:
         raise ValueError("Stock insuffisant sur cette clayette.")
@@ -124,6 +124,7 @@ def move(data, key, rack, delta, capacity):
         stock[rack] = quantity
     else:
         stock.pop(rack)
+    data["wines"][key] = {**wine, "stock": stock}
 
 
 def apply(data, change, capacity, user_id):
@@ -140,7 +141,7 @@ def apply(data, change, capacity, user_id):
         if not last or last["revision"] != data["revision"] or last["user"] != user_id:
             raise ValueError("Ce mouvement ne peut plus être annulé.")
         move(data, last["wine"], last["rack"], -last["delta"], capacity)
-        last["cancelled_at"] = now
+        data["history"][-1] = {**last, "cancelled_at": now}
         if last["created"]:
             del wines[last["wine"]]
         return
@@ -210,10 +211,14 @@ class Cellar:
         change = CHANGE(change)
         async with self.lock:
             if self.closed or revision != self.data["revision"]:
-                raise ValueError(
-                    "La cave a changé. Vérifiez le stock avant de réessayer."
-                )
-            candidate = await self.hass.async_add_executor_job(deepcopy, self.data)
+                raise ValueError("La cave a changé. Rouvrez la fiche ou le formulaire.")
+            # Only copy the collections. Changed records are replaced, never mutated.
+            candidate = {
+                **self.data,
+                "wines": self.data["wines"].copy(),
+                "racks": self.data["racks"].copy(),
+                "history": self.data["history"].copy(),
+            }
             apply(candidate, change, self.entry.options.get("capacity"), user_id)
             candidate["revision"] += 1
             await self.store.async_save(candidate)

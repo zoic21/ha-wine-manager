@@ -5,9 +5,18 @@ import os
 from datetime import UTC, datetime
 
 import pytest
+import pytest_asyncio
 from playwright.async_api import async_playwright, expect
-from test_cellar import change, example
+from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
+
+PHOTO = {
+    "name": "test.png",
+    "mimeType": "image/png",
+    "buffer": base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    ),
+}
 
 
 @pytest.mark.asyncio
@@ -87,15 +96,7 @@ async def test_create(wine_server):
         await box.get_by_role("spinbutton", name="Début de garde").fill("2028")
         await box.get_by_role("button", name="Ma dégustation").click()
         await box.get_by_role("spinbutton", name="Note sur 5").fill("4.5")
-        await box.locator('input[type="file"]').set_input_files(
-            {
-                "name": "test.png",
-                "mimeType": "image/png",
-                "buffer": base64.b64decode(
-                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-                ),
-            }
-        )
+        await box.locator('input[type="file"]').set_input_files(PHOTO)
         await box.get_by_role("button", name="Ajouter une bouteille").click()
         await box.get_by_role("button", name="Ajouter", exact=True).click()
 
@@ -141,6 +142,7 @@ async def test_filters_and_read_only(wine_server):
         page = await browser.new_page(
             viewport={"width": 360, "height": 800}, is_mobile=True, color_scheme="dark"
         )
+        await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
         panel = await open_panel(page, hass, url, group="system-users")
         await expect(panel.get_by_role("button", name="Ajouter")).to_have_count(0)
         await expect(panel.locator(".step ha-icon-button")).to_have_count(0)
@@ -243,3 +245,97 @@ async def test_rack_capacity(wine_server):
         await expect(button("Modifier Dernière rangée")).to_be_visible()
         assert cellar.data["racks"][new]["name"] == "Dernière rangée"
         await browser.close()
+
+
+@pytest_asyncio.fixture
+async def mobile_page():
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        yield await browser.new_page(
+            viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+        )
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_double_tap_last_bottle(wine_server, mobile_page):
+    """The next wine slides into the same spot when the first one runs out."""
+    hass, entry, url = wine_server
+    page = mobile_page
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    rack = next(iter(cellar.data["racks"]))
+    await change(cellar, "create", wine={**WINE, "format": 150}, rack=rack, quantity=1)
+    panel = await open_panel(page, hass, url)
+    await expect(panel.locator(".area").last).to_contain_text("150 cl")
+    minus = panel.locator(".step ha-icon-button").first
+    await minus.tap()
+    await expect(panel.locator(".totals strong").first).to_have_text("1")
+    await minus.tap()
+    await panel.evaluate("p => p._hass.callWS({type:'get_config'})")
+    await hass.async_block_till_done()
+    assert len(cellar.data["history"]) == 3
+    await expect(panel.locator(".face")).to_contain_text("150 cl")
+
+
+@pytest.mark.asyncio
+async def test_restock_location(wine_server, mobile_page):
+    hass, entry, url = wine_server
+    page = mobile_page
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    panel = await open_panel(page, hass, url)
+    box = panel.locator("ha-dialog")
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    save = box.get_by_role("button", name="Ajouter", exact=True)
+    await save.click()
+    await expect(box.get_by_text("Choisissez la clayette.")).to_be_visible()
+    await box.get_by_role("button", name="Vin", exact=False).first.click()
+    await page.get_by_role("menuitem", name="Gamay").click()
+    await save.click()
+    await expect(panel.locator(".totals strong").first).to_have_text("33")
+    gamay = next(w for w in cellar.data["wines"].values() if w["wine"] == "Gamay")
+    assert gamay["stock"] == {racks[2]: 6}
+    assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 2}
+    await expect(box).to_have_count(0)
+    revision = cellar.data["revision"]
+    await panel.locator("ha-input input").fill("Gamay")
+    await expect(panel.locator(".face")).to_contain_text("Gamay")
+    await panel.get_by_role("button", name="Ajouter une bouteille de Gamay").click()
+    await expect(
+        box.get_by_text("Place insuffisante. Essayez Clayette 1.")
+    ).to_be_visible()
+    await save.click()
+    await expect(save).to_be_visible()
+    assert cellar.data["revision"] == revision
+
+
+@pytest.mark.asyncio
+async def test_cancel_photo_upload(wine_server, mobile_page):
+    hass, entry, url = wine_server
+    page = mobile_page
+    panel = await open_panel(page, hass, url)
+    box = panel.locator("ha-dialog")
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await box.get_by_role("textbox", name="Cuvée").fill("Gamay")
+    await box.locator('input[type="file"]').set_input_files(PHOTO)
+
+    async def cancel_before_response(route):
+        response = await route.fetch()
+        assert response.ok
+        await (
+            box.locator("ha-dialog-footer")
+            .get_by_role("button", name="Annuler")
+            .click()
+        )
+        await expect(box).to_have_count(0)
+        await route.fulfill(response=response)
+
+    await page.route("**/api/image/upload", cancel_before_response)
+    await box.locator('ha-button[slot="primaryAction"]').evaluate(
+        "button => button.onclick()"
+    )
+    await expect(box).to_have_count(0)
+    assert not entry.runtime_data.data["wines"]
+    assert not entry.runtime_data.data["history"]
+    assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")

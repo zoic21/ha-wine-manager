@@ -33,9 +33,12 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
             cellar = getattr(self.config_entry, "runtime_data", None)
             if capacity is not None and not float(capacity).is_integer():
                 errors["capacity"] = "invalid_capacity"
-            elif capacity and cellar and capacity < total(cellar.data):
-                errors["capacity"] = "capacity_below_stock"
-            else:
+            elif capacity and cellar:
+                # Wait for any stock change being saved before checking the limit.
+                async with cellar.lock:
+                    if capacity < total(cellar.data):
+                        errors["capacity"] = "capacity_below_stock"
+            if not errors:
                 if capacity is not None:
                     user_input["capacity"] = int(capacity)
                 return self.async_create_entry(title="", data=user_input)

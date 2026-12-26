@@ -95,7 +95,7 @@ async def test_movements(wine_server):
         await change(cellar, "undo")
     await change(cellar, "drink", id=key, rack=racks[3], quantity=1)
     assert stock() == {racks[1]: 4, racks[3]: 1}
-    before = cellar.data.copy()
+    before = await cellar.store.async_load()
     for action, rack, qty in [
         ("drink", racks[3], 2),
         ("gift", racks[0], 1),
@@ -144,12 +144,27 @@ async def test_references_and_capacity(wine_server, monkeypatch):
     cellar = entry.runtime_data
     with pytest.raises(ValueError):
         await change(cellar, "add", id=key, rack=rack, quantity=1)
-    before = cellar.data.copy()
+    before = await cellar.store.async_load()
     monkeypatch.setattr(cellar.store, "async_save", AsyncMock())
     with pytest.raises(ValueError, match="enregistrer"):
         await change(
             cellar, "drink", id=list(cellar.data["wines"])[1], rack=rack, quantity=1
         )
+    assert cellar.data == before
+
+
+@pytest.mark.asyncio
+async def test_failed_undo_preserves_stock_and_history(wine_server, monkeypatch):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    key = next(iter(cellar.data["wines"]))
+    rack = next(iter(cellar.data["racks"]))
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
+    before = await cellar.store.async_load()
+    monkeypatch.setattr(cellar.store, "async_save", AsyncMock())
+    with pytest.raises(ValueError, match="enregistrer"):
+        await change(cellar, "undo")
     assert cellar.data == before
 
 
@@ -172,3 +187,36 @@ async def test_restart_after_undo(tmp_path, monkeypatch, unused_tcp_port):
             racks[1]: 4,
             racks[3]: 2,
         }
+
+
+@pytest.mark.asyncio
+async def test_capacity_during_write(wine_server, monkeypatch):
+    """Lowering capacity must take an in-flight delivery into account."""
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    key = next(iter(cellar.data["wines"]))
+    rack = next(iter(cellar.data["racks"]))
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    save = cellar.store.async_save
+    writing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed_save(data):
+        writing.set()
+        await release.wait()
+        await save(data)
+
+    monkeypatch.setattr(cellar.store, "async_save", delayed_save)
+    delivery = asyncio.create_task(change(cellar, "add", id=key, rack=rack, quantity=1))
+    await writing.wait()
+    configure = asyncio.create_task(
+        hass.config_entries.options.async_configure(flow["flow_id"], {"capacity": 1})
+    )
+    await asyncio.sleep(0)
+    release.set()
+    await delivery
+    result = await configure
+    assert result.get("errors") == {"capacity": "capacity_below_stock"}
+    assert "capacity" not in entry.options
+    assert cellar.data["wines"][key]["stock"] == {rack: 2}

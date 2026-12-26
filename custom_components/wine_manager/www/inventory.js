@@ -5,7 +5,7 @@ export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quant
 const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
 const year = () => new Date().getFullYear();
-const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").trim();
 const join = (...parts) => parts.filter(Boolean).join(" · ");
 
 export function el(tag, props = {}, ...children) {
@@ -34,9 +34,23 @@ export function quantity(w) {
 
 export const bottles = (n) => n + (n === 1 ? " bouteille" : " bouteilles");
 export const title = (w) => w.wine + " " + (w.vintage || "NM");
-export const description = (w) => join(title(w), w.producer, w.format + " cl");
-export const used = (wines, rack) =>
-  Object.values(wines).reduce((n, w) => n + (rack ? w.stock[rack] || 0 : quantity(w)), 0);
+const volume = (w) => format.format(w.format) + " cl";
+export const description = (w) => join(title(w), w.producer, volume(w));
+
+// Group once per snapshot for the plan, capacity checks and the stock counter.
+export function countStock(wines) {
+  let total = 0;
+  const byRack = {};
+  for (const [id, wine] of Object.entries(wines)) {
+    for (const [rack, n] of Object.entries(wine.stock)) {
+      const row = (byRack[rack] ??= { count: 0, ids: [] });
+      row.ids.push(id);
+      row.count += n;
+      total += n;
+    }
+  }
+  return { total, byRack };
+}
 
 function maturity(w) {
   if (w.end && w.end <= year()) return 1;
@@ -81,6 +95,9 @@ function dot(color) {
 }
 
 function card(p, [id, w]) {
+  const count = quantity(w);
+  const size = w.format === 75 ? "" : volume(w);
+  const name = join(title(w), size);
   const locations = Object.keys(w.stock);
   const position = locations.map((k) => p.data.racks[k].name).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
@@ -93,7 +110,7 @@ function card(p, [id, w]) {
       "span",
       { className: "summary" },
       el("span", { className: "line" }, el("strong", {}, w.wine), el("small", {}, w.vintage || "NM")),
-      el("span", { className: "area" }, dot(w.color), w.area || w.producer || w.color),
+      el("span", { className: "area" }, dot(w.color), join(size, w.area || w.producer || w.color)),
       el("span", { className: "mobile-meta" }, join(periods[maturity(w)], condensed)),
     ),
   );
@@ -102,29 +119,24 @@ function card(p, [id, w]) {
     {
       className: "position",
       title: position,
-      ariaLabel: "Localiser " + title(w) + " sur " + position,
+      ariaLabel: "Localiser " + name + " sur " + position,
       onclick: () => p.locate(id, locations[0]),
     },
     icon("layers-outline"),
     el("span", {}, locations.map((k) => p.data.racks[k].name.replace(/^Clayette /i, "")).join(" · ")),
   );
   const step = el("div", { className: "step" });
-  if (p.admin) step.append(iconButton("Ouvrir une bouteille de " + title(w), "minus", () => p.quick(id, "drink")));
+  if (p.admin) step.append(iconButton("Ouvrir une bouteille de " + name, "minus", () => p.quick(id, "drink")));
   step.append(
-    el(
-      "span",
-      {},
-      el("strong", {}, String(quantity(w))),
-      el("small", {}, quantity(w) === 1 ? " bouteille" : " bouteilles"),
-    ),
+    el("span", {}, el("strong", {}, String(count)), el("small", {}, count === 1 ? " bouteille" : " bouteilles")),
   );
-  if (p.admin) step.append(iconButton("Ajouter une bouteille de " + title(w), "plus", () => p.quick(id, "add")));
+  if (p.admin) step.append(iconButton("Ajouter une bouteille de " + name, "plus", () => p.quick(id, "add")));
   item.append(face, jump, el("div", { className: "meta" }, badge(w), rating(w)), step);
   return item;
 }
 
 export function matches(w, q) {
-  return norm([title(w), w.producer, w.area, w.color, w.format + " cl"].join(" ")).includes(norm(q));
+  return !q || norm([title(w), w.producer, w.area, w.color, w.format + " cl"].join(" ")).includes(norm(q));
 }
 
 export function results(p) {
@@ -191,12 +203,20 @@ export function results(p) {
 
 export function inventory(p) {
   const { wines } = p.data;
-  const count = used(wines);
+  const count = p.stock.total;
   const plan = p.view === "racks";
+  const available = new Set();
   if (!plan) {
+    const counts = periods.map(() => 0);
+    counts[0] = count;
+    for (const wine of Object.values(wines)) {
+      const n = quantity(wine);
+      if (!n) continue;
+      counts[maturity(wine)] += n;
+      available.add(wine.color);
+    }
     const totals = el("div", { className: "totals" });
     for (const [i, text] of periods.slice(0, 4).entries()) {
-      const n = i ? Object.values(wines).reduce((a, w) => a + (maturity(w) === i ? quantity(w) : 0), 0) : count;
       const active = (p.filters.period || periods[0]) === text;
       const choose = () => {
         if (!i) return p.reset();
@@ -212,7 +232,7 @@ export function inventory(p) {
             "button",
             { onclick: choose, ariaPressed: String(active) },
             icon(["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"][i]),
-            el("span", {}, el("strong", {}, String(n)), text),
+            el("span", {}, el("strong", {}, String(counts[i])), text),
           ),
         ),
       );
@@ -237,10 +257,7 @@ export function inventory(p) {
     if (count) bar.append(iconButton("Localiser", "magnify", () => p.findWine()));
   } else if (count) {
     const types = el("div", { className: "types" });
-    for (const type of [
-      "",
-      ...colors.filter((c) => Object.values(wines).some((w) => w.color === c && quantity(w))),
-    ]) {
+    for (const type of ["", ...colors.filter((c) => available.has(c))]) {
       types.append(
         el(
           "button",
@@ -327,7 +344,7 @@ function rackPlan(p) {
   const cabinet = el("div", { className: "cabinet" });
   const [id, here] = p.selection;
   for (const [rack, r] of Object.entries(racks)) {
-    const n = used(wines, rack);
+    const { count: n, ids } = p.stock.byRack[rack] || { count: 0, ids: [] };
     const row = el("div", { className: "shelf" + (here === rack ? " active" : "") });
     const short = r.name.replace(/^Clayette /i, "");
     const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: r.name }, short);
@@ -337,11 +354,11 @@ function rackPlan(p) {
     }
     const cells = el("div", { className: "cells" });
     const grouped = n > 24;
-    for (const [key, w] of Object.entries(wines)) {
+    for (const key of ids) {
+      const w = wines[key];
       const amount = w.stock[rack];
-      if (!amount) continue;
       for (let i = 0; i < (grouped ? 1 : amount); i++) {
-        const text = title(w) + " · " + r.name;
+        const text = join(description(w), r.name);
         const cork = el(
           "button",
           {
@@ -416,7 +433,7 @@ function identity(w) {
   return el(
     "span",
     { className: "details" },
-    el("small", {}, dot(w.color), join(w.color, w.format + " cl")),
+    el("small", {}, dot(w.color), join(w.color, volume(w))),
     el("b", {}, title(w)),
     el("span", {}, w.area || ""),
     el("small", {}, w.producer || ""),
@@ -426,6 +443,7 @@ function identity(w) {
 
 export function detail(p, id) {
   const w = p.data.wines[id];
+  const count = quantity(w);
   const drawer = el("dialog", { className: "drawer", ariaLabel: "Fiche du vin" });
   const close = () => drawer.close();
   drawer.onclose = () => drawer.remove();
@@ -446,7 +464,7 @@ export function detail(p, id) {
       }),
     );
   const content = el("section", {}, el("div", { className: "identity" }, label(w), identity(w)));
-  const stock = el("div", { className: "line" }, el("strong", {}, bottles(quantity(w)) + " en cave"));
+  const stock = el("div", { className: "line" }, el("strong", {}, bottles(count) + " en cave"));
   if (p.admin)
     stock.append(
       button(
@@ -480,7 +498,7 @@ export function detail(p, id) {
         "div",
         { className: "line" },
         "Valeur en cave",
-        el("strong", {}, format.format(Math.round(w.price * quantity(w) * 100) / 100) + " €"),
+        el("strong", {}, format.format(Math.round(w.price * count * 100) / 100) + " €"),
       ),
     );
   const range = el("section", {}, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w)));
@@ -522,7 +540,7 @@ export function detail(p, id) {
     el("span", {}, w.notes || "Aucune note de dégustation"),
   );
   drawer.append(header, el("div", { className: "scroll" }, content, range, serving, note));
-  if (p.admin && quantity(w)) {
+  if (p.admin && count) {
     drawer.append(
       el(
         "footer",
