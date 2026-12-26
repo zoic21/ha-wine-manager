@@ -1,5 +1,21 @@
 # Versions de Wine Manager
 
+## 0.2.0-dev.1
+
+**J2 · Ma cave et gestion du stock**
+
+- Parcourez les bouteilles en grille, en liste ou sur le plan des clayettes. Recherchez un vin par cuvée, domaine ou année. Filtrez par type ou maturité et triez les résultats.
+- Créez vos clayettes et indiquez leur capacité si elle est connue. La première saisie crée une clayette si la cave n’en contient aucune.
+- Ajoutez une référence avec son millésime, son format, sa photo facultative, son prix et vos notes. Répartissez les bouteilles entre plusieurs clayettes.
+- Ouvrez ou offrez une bouteille depuis la fiche. Pour retirer une bouteille à un endroit précis, utilisez **Ouvrir ici** sur le plan. La notification permet d’annuler le dernier mouvement.
+- Les administrateurs gèrent la cave. Les autres comptes disposent de la consultation et de la recherche.
+
+**Mise à jour depuis J1** — sélectionnez cette préversion dans HACS et redémarrez Home Assistant en conservant l’intégration. Les réglages restent en place. Chaque saisie validée modifie désormais le stock réel. La cave fictive reste réservée aux tests.
+
+La lecture d’étiquette par IA est prévue en J3. Les mouvements sont enregistrés localement. Les écrans d’historique et de statistiques viendront en J4, le sommelier en J5.
+
+[Installation et premier essai](https://github.com/zoic21/ha-wine-manager/blob/0.2.0-dev.1/README.md#installation)
+
 ## 0.1.0-dev.1
 
 Première préversion pour tester le panneau dans Home Assistant 2026.12.3. La cave démarre vide, sans capteur ni IA.

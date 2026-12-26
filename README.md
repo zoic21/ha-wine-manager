@@ -2,7 +2,7 @@
 
 Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la barre latérale.
 
-**Préversion J1** — le panneau, la navigation et les réglages sont disponibles. La cave est vide. Vous pouvez essayer la saisie manuelle et les boutons de quantité. **Aucune bouteille n’est enregistrée** avant J2. L’appareil photo et les autres onglets indiquent les fonctions à venir.
+**Préversion J2** — la saisie manuelle enregistre désormais les bouteilles. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -10,18 +10,30 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Home Assistant 2026.12.3 ou ultérieur. Aucun capteur, compte externe ou service d’IA nécessaire.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.1.0-dev.1`.
-- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.1.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.2.0-dev.1`.
+- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.2.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 
-## Premier essai
+Si vous venez de J1, mettez l’intégration à jour puis redémarrez Home Assistant. Conservez l’entrée existante et ses réglages. Les essais de saisie de J1 n’ont créé aucune bouteille.
 
-1. Ouvrez **Ajouter**, saisissez une cuvée, changez la quantité et fermez la fenêtre.
-2. Avec un compte administrateur, ouvrez **Réglages**, sélectionnez **Liste**, enregistrez puis rouvrez le panneau. La vue choisie est commune au foyer. Le changement de vue dans la cave reste temporaire.
-3. Si vous avez des capteurs de température ou d’humidité, sélectionnez-les dans les réglages. Un appui sur la mesure ouvre sa fiche Home Assistant. Seules les mesures disponibles apparaissent.
+## Ma première bouteille
 
-Home Assistant conserve les réglages localement dans l’entrée de l’intégration. Wine Manager n’envoie aucune donnée à un service externe.
+1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par **Ajouter**, la première saisie crée la clayette 1.
+2. Saisissez la cuvée, le millésime et le format. Laissez le millésime vide pour un vin non millésimé. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette. La lecture automatique viendra en J3.
+3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
+4. Appuyez sur la pastille de la tuile pour localiser le vin. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
+5. Le bouton **−** enregistre une dégustation. **Offrir** est disponible depuis la fiche. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
+
+Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
+
+Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
+
+## Données
+
+Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
+
+L’historique et les statistiques seront consultables en J4. Les accords du sommelier et la discussion libre sont prévus en J5.
 
 ## Maquettes
 
