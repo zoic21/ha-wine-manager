@@ -52,9 +52,10 @@ class LabelTask(ai_task.AITaskEntity):
 
     async def _async_generate_data(self, task, chat_log):
         self.calls.append(task)
-        self.jpeg = await self.hass.async_add_executor_job(
-            task.attachments[0].path.read_bytes
-        )
+        if task.attachments:
+            self.jpeg = await self.hass.async_add_executor_job(
+                task.attachments[0].path.read_bytes
+            )
         if isinstance(self.result, Exception):
             raise self.result
         return ai_task.GenDataTaskResult(
@@ -180,6 +181,9 @@ async def test_scan_new_reference(wine_server, reader, page):
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     await dialog.get_by_role("button", name="Scanner une étiquette").click()
     await expect(dialog).to_have_count(1)
+    reader.result = dict(
+        ROCHES, score_meat="96 %", score_fish="0", score_apero="101", score_cheese="85"
+    )
     await read_photo(panel)
     await expect(dialog.get_by_text("7 champs lus")).to_be_visible()
     await expect(dialog).to_have_count(1)
@@ -193,6 +197,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     await dialog.get_by_role("button", name="Agrandir l’étiquette").click()
     await dialog.get_by_role("button", name="Réduire l’étiquette").click()
     await dialog.locator("summary").click()
+    await expect(dialog.locator(".scan-suggestions")).to_contain_text("96 %")
     await dialog.locator(".scan-suggestions ha-switch").click()
     await dialog.get_by_role("button", name="Ajouter une bouteille").click()
     await choose_rack(panel, page, 3)
@@ -213,6 +218,8 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert wine["price"] == 19.5 and wine["vintage"] == 2021 and wine["start"] == 2025
     assert wine["region"] == "Vallée du Rhône"
     assert wine["pairing"] == "Gigot d’agneau" and "rating" not in wine
+    assert wine["score_meat"] == 96 and wine["score_fish"] == 0
+    assert wine["score_cheese"] == 85 and "score_apero" not in wine
     assert "image" in wine
     assert len(reader.calls) == 1
     with Image.open(BytesIO(reader.jpeg)) as cropped:
@@ -442,3 +449,44 @@ async def test_cancel_capture_and_stale_review(wine_server, reader, page):
     await expect(box.get_by_text("La cave a changé.", exact=False)).to_be_visible()
     assert not entry.runtime_data.data["history"]
     assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(360, "dark"), (1440, "light")], indirect=True)
+async def test_meal_scores(wine_server, reader, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await example(cellar)
+    reader.result = {
+        "score_meat": "95",
+        "score_fish": "0",
+        "score_apero": "70",
+        "score_cheese": "77",
+        "notes": "ignored",
+    }
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("searchbox", name="Rechercher un vin").fill("Gamay")
+    await panel.locator(".face").filter(has_text="Gamay").first.click()
+    await panel.get_by_role("button", name="Modifier le vin").click()
+    dialog = panel.locator(".wine-dialog")
+    await dialog.locator(".score-editor summary").click()
+    await dialog.get_by_role("button", name="Estimer avec l’IA").click()
+    await expect(dialog.get_by_text("Vérifiez les scores", exact=False)).to_be_visible()
+    assert len(reader.calls) == 1
+    assert "Gamay" in reader.calls[0].instructions
+    assert "stock" not in reader.calls[0].instructions
+    assert not reader.calls[0].attachments
+    await check_width(panel)
+    await dialog.get_by_role("spinbutton", name="Viande").fill("99")
+    assert not any("score_meat" in w for w in cellar.data["wines"].values())
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    wine = next(w for w in cellar.data["wines"].values() if w["wine"] == "Gamay")
+    assert wine["score_meat"] == 99 and wine["score_fish"] == 0 and "notes" not in wine
+    await panel.get_by_role("link", name="Sommelier").click()
+    await expect(panel.locator(".pairing h3")).to_have_text("Gamay")
+    await expect(panel.locator(".pairing")).to_contain_text("Accord 99 %")
+    await panel.get_by_role("button", name="Poisson").click()
+    await expect(panel.locator(".sommelier")).not_to_contain_text("Gamay")
+    await check_width(panel)
+    assert len(reader.calls) == 1

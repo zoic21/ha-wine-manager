@@ -19,6 +19,7 @@ const meals = [
     name: "Viande",
     glyph: "food-steak",
     image: "viande",
+    score: "score_meat",
     match: /viande|agneau|gigot|boeuf|bœuf|canard|grillade|gibier/,
     types: ["Rouge"],
     fallback: "Les tanins du rouge équilibrent le gras d’une viande grillée.",
@@ -27,6 +28,7 @@ const meals = [
     name: "Poisson",
     glyph: "fish",
     image: "poisson",
+    score: "score_fish",
     match: /poisson|saumon|truite|cabillaud|fruits de mer|huitre|crustace/,
     types: ["Blanc", "Bulles"],
     fallback: "Un vin frais souligne la finesse du poisson sans masquer ses saveurs.",
@@ -35,6 +37,7 @@ const meals = [
     name: "Apéro",
     glyph: "glass-cocktail",
     image: "apero",
+    score: "score_apero",
     match: /aper|tapas|olive|charcuterie/,
     types: ["Rosé", "Bulles", "Blanc"],
     fallback: "Servi frais, ce vin apporte du contraste aux bouchées salées de l’apéritif.",
@@ -43,6 +46,7 @@ const meals = [
     name: "Fromage",
     glyph: "cheese",
     image: "fromage",
+    score: "score_cheese",
     match: /fromage|chevre|comte|raclette|brie|roquefort/,
     types: ["Blanc", "Rouge", "Bulles"],
     fallback: "Avec un fromage à pâte pressée, ce vin équilibre la richesse du lait.",
@@ -58,16 +62,20 @@ function pairings(p, meal) {
     const stage = maturity(w);
     if (!quantity(w) || stage === 3) continue;
     const explicit = match.test(norm(w.pairing || ""));
-    if (!explicit && !types.includes(w.color)) continue;
-    const priority = explicit ? -1 : types.indexOf(w.color);
+    const index = types.indexOf(w.color);
+    const score = w[meal.score];
+    const affinity = score ?? (explicit ? 85 : index < 0 ? 0 : 75 - 5 * index);
+    if (affinity < 50) continue;
+    const priority = affinity + (stage === 1 ? 5 : stage === 2 ? 2 : 0) + (w.rating || 0);
     let reason = fallback;
     if (meal.image === "viande" && norm(w.grapes || "").includes("syrah"))
       reason = "Les notes poivrées de la syrah soulignent les saveurs de la viande rôtie.";
     else if (explicit)
       reason = types.includes(w.color) ? w.pairing + " · " + fallback : "Accord de la fiche · " + w.pairing;
-    options.push({ id, reason, priority, stage, rating: w.rating || 0 });
+    else if (index < 0) reason = "Accord conseillé pour ce plat d’après les scores de la fiche.";
+    options.push({ id, reason, priority, score });
   }
-  return options.sort((a, b) => a.priority - b.priority || a.stage - b.stage || b.rating - a.rating);
+  return options.sort((a, b) => b.priority - a.priority);
 }
 
 function facts(w) {
@@ -88,9 +96,10 @@ function subtitle(w) {
   );
 }
 
-function suggestion(p, { id, reason }, compact = false) {
+function suggestion(p, { id, reason, score }, compact = false) {
   const w = p.data.wines[id];
   const info = el("span", { className: "details" }, el("strong", {}, shortTitle(w)), subtitle(w));
+  if (score != null) info.append(el("small", { className: "affinity" }, "Accord " + score + " %"));
   if (!compact) info.append(el("span", {}, reason), facts(w));
   return el(
     "button",
@@ -117,7 +126,7 @@ function hero(p, meal, choice) {
           : "Les accords apparaîtront dès la première bouteille.",
       ),
     );
-  const { id, reason } = choice;
+  const { id, reason, score } = choice;
   const w = p.data.wines[id];
   const places = Object.keys(w.stock);
   const position = places.map((k) => p.data.racks[k].name).join(", ");
@@ -155,7 +164,7 @@ function hero(p, meal, choice) {
         rating(w),
       ),
       el("h3", {}, w.wine),
-      el("p", {}, reason),
+      el("p", {}, score != null ? el("b", { className: "affinity" }, "Accord " + score + " %") : "", reason),
       serving,
       actions,
     ),

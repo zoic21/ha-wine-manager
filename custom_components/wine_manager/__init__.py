@@ -1,5 +1,6 @@
 """Wine Manager sidebar panel."""
 
+import asyncio
 from hashlib import sha256
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .cellar import ID, Cellar, whole
 from .reports import report
-from .scan import ScanView
+from .scan import SCORE_INPUT, ScanView, estimate
 from .sommelier import QUESTION, SommelierError, ask
 
 DOMAIN = "wine_manager"
@@ -29,6 +30,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, write)
     websocket_api.async_register_command(hass, read_report)
     websocket_api.async_register_command(hass, sommelier)
+    websocket_api.async_register_command(hass, estimate_scores)
     hass.http.register_view(ScanView)
     directory = Path(__file__).parent / "www"
     files = (
@@ -195,3 +197,38 @@ async def sommelier(hass, connection, msg):
         connection.send_error(msg["id"], "sommelier", str(err))
     else:
         connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "wine_manager/estimate_scores",
+        vol.Required("profile"): SCORE_INPUT,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def estimate_scores(hass, connection, msg):
+    """Suggest editable scores without saving a wine."""
+    if not (cellar := current(hass, connection, msg)):
+        return
+    entity = cellar.entry.options.get("label_task")
+    if not entity or not msg["profile"].get("wine"):
+        connection.send_error(
+            msg["id"], "invalid", "Indiquez la cuvée et configurez la tâche IA."
+        )
+        return
+    try:
+        async with asyncio.timeout(60):
+            scores = await estimate(
+                hass, entity, connection.context(msg), msg["profile"]
+            )
+    except Exception:  # noqa: BLE001 - Do not expose provider data.
+        scores = {}
+    if not scores:
+        connection.send_error(
+            msg["id"],
+            "unavailable",
+            "Estimation indisponible. Vous pouvez saisir les scores.",
+        )
+        return
+    connection.send_result(msg["id"], scores)

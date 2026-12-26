@@ -125,3 +125,5 @@
   .chat-body .composer:has(ha-input:focus-within)>:is(.prompts,ha-button){display:none}
   .turn .pick{scroll-margin-block:64px 110px}
 }
+.sommelier .affinity{display:inline-block;color:var(--primary-color);font-size:13px;font-weight:600}
+.pairing-info .affinity{padding:3px 8px;margin-inline-end:8px;background:var(--soft);border-radius:8px}

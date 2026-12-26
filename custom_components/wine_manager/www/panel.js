@@ -1,6 +1,6 @@
 import { fields, clean, text, number, select, grid, group } from "./forms.js";
 import { sommelier } from "./sommelier.js";
-import { scan } from "./scan.js";
+import { scan, scoreEditor } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
 import {
   el,
@@ -643,10 +643,11 @@ class WineManagerPanel extends HTMLElement {
       optional,
     );
     dialog.append(extra);
+    const scores = scoreEditor(this, box, data, extra);
     this.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
       const args = position?.read();
       if (position && !args) return;
-      const wine = clean({ ...form.data, ...extra.data });
+      const wine = clean({ ...form.data, ...extra.data, ...scores.data });
       if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
       return this.save(
         id ? { action: "edit", id, wine } : { action: "create", wine, ...args },

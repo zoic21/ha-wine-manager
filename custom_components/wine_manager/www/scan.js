@@ -1,6 +1,6 @@
 // Camera frames and gallery files stay in the browser until the user chooses to read or save.
 import { el, icon, button, iconButton, bottles, colors, description, quantity, detail } from "./inventory.js";
-import { fields, clean, number, select, text } from "./forms.js";
+import { fields, scores, clean, number, select, text, grid } from "./forms.js";
 
 function crop(source) {
   const width = source.naturalWidth || source.width;
@@ -317,7 +317,12 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     { className: "scan-suggestions" },
     el("summary", {}, icon("creation"), "Suggestions de l’IA"),
     ...Object.entries(suggestions).map(([key, v]) =>
-      el("div", { className: "line" }, el("span", {}, fields[key]), el("b", {}, String(v))),
+      el(
+        "div",
+        { className: "line" },
+        el("span", {}, fields[key]),
+        el("b", {}, key in scores ? v + " %" : String(v)),
+      ),
     ),
     optIn,
   );
@@ -450,4 +455,60 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     values.format &&
     entries.find(([, w]) => same(values, w) && (!values.color || values.color === w.color));
   show(exact?.[0]);
+}
+
+// The same four optional values work for new wines and existing inventory.
+export function scoreEditor(p, box, data, extra) {
+  const values = {};
+  for (const key of Object.keys(scores)) {
+    if (data[key] != null) values[key] = data[key];
+    delete data[key];
+  }
+  const form = p.form([grid(...Object.keys(scores).map((key) => number(key, 0, 100)))], values);
+  const section = el(
+    "details",
+    { className: "scan-suggestions score-editor" },
+    el("summary", {}, icon("silverware-fork-knife"), "Accords par plat (%)"),
+    el("small", {}, "De 0 à 100. Sous 50, le vin est écarté pour ce plat. Laissez vide pour le choix automatique."),
+    form,
+  );
+  if (p.config.options.label_task) {
+    const status = el("small", { ariaLive: "polite" });
+    const estimate = button(
+      "Estimer avec l’IA",
+      async () => {
+        const profile = () => {
+          const { wine, producer, vintage, color, area, region } = box.form.data;
+          const { grapes, pairing } = extra.data;
+          return clean({ wine, producer, vintage, color, area, region, grapes, pairing });
+        };
+        const wine = profile();
+        if (!wine.wine?.trim()) {
+          status.textContent = "Indiquez la cuvée.";
+          return;
+        }
+        const before = JSON.stringify([wine, form.data]);
+        estimate.disabled = true;
+        status.textContent = "Estimation en cours…";
+        try {
+          const result = await p._hass.callWS({ type: "wine_manager/estimate_scores", profile: wine });
+          if (before !== JSON.stringify([profile(), form.data])) {
+            status.textContent = "Fiche modifiée. Relancez l’estimation.";
+            return;
+          }
+          form.data = { ...form.data, ...result };
+          status.textContent = "Vérifiez les scores avant d’enregistrer.";
+        } catch {
+          status.textContent = "Estimation indisponible. Saisissez les scores ou réessayez.";
+        } finally {
+          estimate.disabled = false;
+        }
+      },
+      "outlined",
+      "creation",
+    );
+    section.append(estimate, status);
+  }
+  box.dialog.append(section);
+  return form;
 }

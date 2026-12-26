@@ -1,4 +1,12 @@
+export const scores = {
+  score_meat: "Viande",
+  score_fish: "Poisson",
+  score_apero: "Apéro",
+  score_cheese: "Fromage",
+};
+
 export const fields = {
+  ...scores,
   view: "Affichage par défaut",
   show_conditions: "Afficher les mesures disponibles",
   capacity: "Capacité en bouteilles",

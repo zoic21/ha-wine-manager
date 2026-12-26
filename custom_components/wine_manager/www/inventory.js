@@ -1,3 +1,5 @@
+import { scores } from "./forms.js";
+
 // Inventory views share a single snapshot. Only the integration writes stock.
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
 export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
@@ -579,6 +581,9 @@ export function detail(p, id, receipt) {
     w.pairing ? el("span", {}, icon("silverware-fork-knife"), w.pairing) : "",
     w.service || w.decant || w.pairing ? "" : el("small", {}, "Service non renseigné"),
   );
+  const affinities = Object.entries(scores).filter(([key]) => w[key] != null);
+  if (affinities.length)
+    serving.append(el("small", {}, affinities.map(([key, name]) => name + " " + w[key] + " %").join(" · ")));
   const note = el(
     "section",
     {},

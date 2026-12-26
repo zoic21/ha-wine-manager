@@ -54,7 +54,11 @@ Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la
 
 ## Utiliser le sommelier
 
-Ouvrez **Sommelier** et choisissez **Viande**, **Poisson**, **Apéro** ou **Fromage**. Ces accords fonctionnent localement, même sans IA. Ils privilégient les accords renseignés sur vos fiches, puis le type de vin, la maturité et la note. Les références épuisées ou encore à garder sont écartées. Touchez une clayette pour localiser la bouteille. Seul un administrateur peut enregistrer une sortie avec **Ouvrir**.
+Ouvrez **Sommelier** et choisissez **Viande**, **Poisson**, **Apéro** ou **Fromage**. Ces accords fonctionnent localement, même sans IA. Les références épuisées ou encore à garder sont écartées. Touchez une clayette pour localiser la bouteille. Seul un administrateur peut enregistrer une sortie avec **Ouvrir**.
+
+La lecture d’une étiquette peut proposer quatre scores dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Cette action envoie à la tâche IA du scan la description du vin et ses accords, sans photo, prix ni notes de dégustation. Vérifiez le résultat puis enregistrez.
+
+Le pourcentage affiché est une appréciation de l’accord. Sous 50 %, le vin est écarté pour ce plat. Si la case est vide, le sommelier se base sur les accords écrits, puis sur le type de vin. La maturité et votre note affinent le classement, sans nouvel appel à l’IA.
 
 Pour poser une question libre, choisissez dans **Réglages → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger. Si votre assistant habituel pilote la maison, configurez un second agent chez le même fournisseur, avec le contrôle désactivé. Vous pourrez conserver votre assistant habituel pour la domotique.
 

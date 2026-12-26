@@ -30,7 +30,9 @@ def positive_number(value):
     return value
 
 
+SCORES = ("score_meat", "score_fish", "score_apero", "score_cheese")
 WINE = {
+    **{vol.Optional(key): vol.All(whole, vol.Range(min=0, max=100)) for key in SCORES},
     vol.Required("wine"): NAME,
     vol.Required("color"): vol.In(
         ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"]
