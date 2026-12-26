@@ -211,7 +211,8 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .serving strong,.serving span:last-of-type{flex-basis:100%}
 .meal-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex-basis:100%;font-size:13px}
 .meal-scores .line{padding:7px 10px;border-radius:9px;background:var(--secondary-background-color)}
-.meal-scores b{font-variant-numeric:tabular-nums}
+.meal-scores b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@container(max-width:359px){.meal-scores .line{font-size:12px;padding-inline:6px;gap:4px}}
 .drawer section+section{border-top:1px solid var(--divider-color)}
 .places{flex-wrap:wrap}
 .places ha-button,.where>ha-button{--ha-button-height:auto;max-width:100%}

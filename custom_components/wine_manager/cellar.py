@@ -34,7 +34,16 @@ def positive_number(value):
     return value
 
 
-SCORES = ("score_meat", "score_fish", "score_apero", "score_cheese")
+SCORES = {
+    "score_red_meat": "viande rouge (bœuf, agneau)",
+    "score_white_meat": "viande blanche (volaille, veau, porc)",
+    "score_fish": "poisson",
+    "score_seafood": "fruits de mer",
+    "score_vegetarian": "plat végétarien",
+    "score_apero": "apéritif",
+    "score_cheese": "fromage",
+    "score_dessert": "dessert",
+}
 TASTE = ("power", "tannins", "acidity", "sweetness")
 RATINGS = (*SCORES, *TASTE)
 PROFILE = (*TASTE, "aromas")

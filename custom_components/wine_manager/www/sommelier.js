@@ -1,4 +1,4 @@
-import { taste } from "./forms.js";
+import { scores, taste } from "./forms.js";
 import {
   el,
   icon,
@@ -18,40 +18,69 @@ import {
 
 const meals = [
   {
-    name: "Viande",
+    score: "score_red_meat",
     glyph: "food-steak",
     image: "viande",
-    score: "score_meat",
-    match: /viande|agneau|gigot|boeuf|bœuf|canard|grillade|gibier/,
+    match: /\b(viandes? rouges?|agneau|gigot|boeuf|bœuf|entrecote|steak|magret|canard|gibier)\b/,
     types: ["Rouge"],
     fallback: "Les tanins du rouge équilibrent le gras d’une viande grillée.",
   },
   {
-    name: "Poisson",
+    score: "score_white_meat",
+    glyph: "food-drumstick",
+    image: "volaille",
+    match: /\b(viandes? blanches?|volailles?|poulets?|poularde|chapon|dinde|pintade|veau|porc|lapin|blanquette)\b/,
+    types: ["Blanc", "Rosé"],
+    fallback: "Pour une volaille rôtie, privilégiez la fraîcheur et peu de tanins.",
+  },
+  {
+    score: "score_fish",
     glyph: "fish",
     image: "poisson",
-    score: "score_fish",
-    match: /poisson|saumon|truite|cabillaud|fruits de mer|huitre|crustace/,
+    match: /\b(poissons?|saumon|truite|cabillaud|sole|dorade|daurade|thon|turbot)\b/,
     types: ["Blanc", "Bulles"],
     fallback: "Un vin frais souligne la finesse du poisson sans masquer ses saveurs.",
   },
   {
-    name: "Apéro",
+    score: "score_seafood",
+    glyph: "waves",
+    image: "fruits-de-mer",
+    match:
+      /\b(fruits? de mer|huitres?|crustaces?|coquillages?|crevettes?|homard|langoustines?|moules|saint[- ]jacques)\b/,
+    types: ["Blanc", "Bulles"],
+    fallback: "Avec des coquillages, recherchez un vin vif et sec qui accompagne les notes iodées.",
+  },
+  {
+    score: "score_vegetarian",
+    glyph: "leaf",
+    image: "vegetarien",
+    match: /\b(vegetarien(?:ne)?s?|vegetale?s?|legumes?|ratatouille|tian|champignons?|asperges?|aubergines?)\b/,
+    types: ["Rosé", "Blanc", "Orange"],
+    fallback: "Un vin frais et fruité accompagne les légumes rôtis sans dominer le plat.",
+  },
+  {
+    score: "score_apero",
     glyph: "glass-cocktail",
     image: "apero",
-    score: "score_apero",
-    match: /aper|tapas|olive|charcuterie/,
+    match: /\b(apero|aperitif|tapas|olives?|charcuteries?)\b/,
     types: ["Rosé", "Bulles", "Blanc"],
     fallback: "Servi frais, ce vin apporte du contraste aux bouchées salées de l’apéritif.",
   },
   {
-    name: "Fromage",
+    score: "score_cheese",
     glyph: "cheese",
     image: "fromage",
-    score: "score_cheese",
-    match: /fromage|chevre|comte|raclette|brie|roquefort/,
+    match: /\b(fromages?|chevre|comte|raclette|brie|roquefort)\b/,
     types: ["Blanc", "Rouge", "Bulles"],
     fallback: "Avec un fromage à pâte pressée, ce vin équilibre la richesse du lait.",
+  },
+  {
+    score: "score_dessert",
+    glyph: "cake-variant",
+    image: "dessert",
+    match: /\b(desserts?|patisseries?|chocolat|gateaux?|tartes? aux fruits|tatin|creme brulee)\b/,
+    types: [],
+    fallback: "La douceur de ce vin accompagne un dessert fruité.",
   },
 ];
 const threadPath = "/sommelier/discussion";
@@ -64,17 +93,17 @@ function pairings(p, meal) {
     const stage = maturity(w);
     if (!quantity(w) || stage === 3) continue;
     const explicit = match.test(norm(w.pairing || ""));
-    const index = types.indexOf(w.color);
+    // Colour alone says nothing about a wine’s suitability for dessert.
+    const index = meal.score === "score_dessert" && w.sweetness >= 70 ? 0 : types.indexOf(w.color);
     const score = w[meal.score];
     const affinity = score ?? (explicit ? 85 : index < 0 ? 0 : 75 - 5 * index);
     if (affinity < 50) continue;
     const priority = affinity + (stage === 1 ? 5 : stage === 2 ? 2 : 0) + (w.rating || 0);
     let reason = fallback;
-    if (meal.image === "viande" && norm(w.grapes || "").includes("syrah"))
+    if (meal.score === "score_red_meat" && w.color === "Rouge" && norm(w.grapes || "").includes("syrah"))
       reason = "Les notes poivrées de la syrah soulignent les saveurs de la viande rôtie.";
-    else if (explicit)
-      reason = types.includes(w.color) ? w.pairing + " · " + fallback : "Accord de la fiche · " + w.pairing;
-    else if (index < 0) reason = "Accord conseillé pour ce plat d’après les scores de la fiche.";
+    else if (explicit) reason = w.pairing;
+    else if (index < 0) reason = "Suggestion basée sur la note d’accord de la fiche.";
     options.push({ id, reason, priority, score });
   }
   return options.sort((a, b) => b.priority - a.priority);
@@ -175,14 +204,14 @@ function accords(p, state) {
   const meal = meals[state.meal];
   const choices = pairings(p, meal);
   const categories = el("div", { className: "types dishes" });
-  for (const [index, { name, glyph }] of meals.entries()) {
+  for (const [index, { score, glyph }] of meals.entries()) {
     const choose = () => {
       state.meal = index;
       p.renderPage();
       p.main.querySelector(".dishes [aria-pressed=true]").focus({ preventScroll: true });
     };
     categories.append(
-      el("button", { ariaPressed: String(state.meal === index), onclick: choose }, icon(glyph), name),
+      el("button", { ariaPressed: String(state.meal === index), onclick: choose }, icon(glyph), scores[score]),
     );
   }
   const header = el(

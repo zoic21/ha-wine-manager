@@ -188,12 +188,18 @@ async def test_sommelier(wine_server, agent, page):
     else:
         await expect(button("Ouvrir")).to_have_count(0)
     for meal, name in (
+        ("Viande blanche", "Sancerre"),
+        ("Viande rouge", "Les Terrasses"),
+        ("Fruits de mer", "Sancerre"),
+        ("Végétarien", "L’Estivale"),
         ("Apéro", "L’Estivale"),
         ("Fromage", "Sancerre"),
         ("Poisson", "Sancerre"),
     ):
         await button(meal).click()
         await expect(pairing).to_contain_text(name)
+    await button("Dessert").click()
+    await expect(pairing).to_contain_text("Aucun accord pour ce choix")
     await check_width(panel)
     assert not agent.calls
     question = panel.get_by_role("textbox", name="Question au sommelier")
@@ -368,3 +374,54 @@ async def test_retry_and_alternatives(wine_server, agent, page):
     await expect(question).to_have_value("Pour une côte de bœuf")
     assert len(agent.calls) == 3
     await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark")], indirect=True)
+async def test_local_dishes(wine_server, page):
+    """No AI or scores required. A written pairing takes priority over colour."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="Haut")
+    (rack,) = cellar.data["racks"]
+    for name, color, pairing in (
+        ("Les Chênes", "Rouge", "Viande blanche, volaille rôtie"),
+        ("La Tour", "Rouge", "Bœuf, viande rouge"),
+        ("Les Sables", "Blanc", "Huîtres, fruits de mer"),
+        ("Le Clos", "Blanc", "Poisson grillé"),
+        ("La Garrigue", "Rosé", "Légumes grillés"),
+    ):
+        wine = {"producer": name, "color": color, "pairing": pairing}
+        await change(cellar, "create", rack=rack, wine=wine, quantity=1)
+
+    panel = await open_panel(page, hass, url, group="system-users")
+    await panel.get_by_role("link", name="Sommelier").click()
+    dishes = panel.locator(".dishes")
+    await expect(dishes.get_by_role("button")).to_have_count(8)
+    for dish, expected in (
+        ("Viande rouge", "La Tour"),
+        ("Viande blanche", "Les Chênes"),
+        ("Poisson", "Le Clos"),
+        ("Fruits de mer", "Les Sables"),
+        ("Végétarien", "La Garrigue"),
+        ("Dessert", "Aucun accord pour ce choix"),
+    ):
+        await dishes.get_by_role("button", name=dish).click()
+        await expect(panel.locator(".pairing h3")).to_have_text(expected)
+        await panel.locator(".pairing img").first.evaluate("img => img.decode()")
+        await check_width(panel)
+
+    profile = {"sweetness": 78}
+    cellar.remember_profile("owner", profile)
+    await change(
+        cellar,
+        "create",
+        rack=rack,
+        wine={"producer": "Le Miel", "color": "Blanc", **profile},
+        quantity=1,
+    )
+    await expect(panel.locator(".pairing h3")).to_have_text("Le Miel")
+    await expect(panel.locator(".pairing")).to_contain_text("douceur")
+    await expect(panel.get_by_role("button", name="Ouvrir", exact=True)).to_have_count(
+        0
+    )

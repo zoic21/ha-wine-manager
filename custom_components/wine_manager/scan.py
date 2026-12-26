@@ -35,10 +35,12 @@ STRUCTURE = vol.Schema(
         vol.Optional("uncertain"): [str],
     }
 )
-SCORE_INSTRUCTIONS = """Estime les accords du vin avec la viande (score_meat),
-le poisson (score_fish), l'apéritif (score_apero) et le fromage (score_cheese).
-Pour chaque accord, donne un entier de 0 à 100. Moins de 50 indique un accord
+SCORE_INSTRUCTIONS = (
+    "Estime séparément les accords de ce vin avec chaque plat.\n"
+    + "\n".join(f"{key} = {dish}" for key, dish in SCORES.items())
+    + """\nPour chaque accord, donne un entier de 0 à 100. Moins de 50 indique un accord
 déconseillé, 70 un bon accord et 90 un excellent accord. Omets les scores inconnus."""
+)
 ADVICE = (
     """Pour un vin identifiable, suggère en français les années de garde
 start et end si le millésime est connu, la température de service (service),

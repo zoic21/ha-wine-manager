@@ -1,8 +1,12 @@
 export const scores = {
-  score_meat: "Viande",
+  score_red_meat: "Viande rouge",
+  score_white_meat: "Viande blanche",
   score_fish: "Poisson",
+  score_seafood: "Fruits de mer",
+  score_vegetarian: "Végétarien",
   score_apero: "Apéro",
   score_cheese: "Fromage",
+  score_dessert: "Dessert",
 };
 
 export const taste = {

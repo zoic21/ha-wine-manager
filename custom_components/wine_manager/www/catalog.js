@@ -182,6 +182,7 @@ const presets = {
     "Fruits de mer",
     "Gibier",
     "Poisson",
+    "Végétarien",
     "Viande blanche",
     "Viande rouge",
     "Volaille",

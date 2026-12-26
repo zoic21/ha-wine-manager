@@ -187,7 +187,8 @@ async def test_scan_new_reference(wine_server, reader, page):
     await expect(dialog).to_have_count(1)
     reader.result = dict(
         ROCHES,
-        score_meat="96 %",
+        score_red_meat="96 %",
+        score_white_meat="42",
         score_fish="0",
         score_apero="101",
         score_cheese="85",
@@ -231,7 +232,8 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert wine["price"] == 19.5 and wine["vintage"] == 2021 and wine["start"] == 2025
     assert wine["region"] == "Vallée du Rhône"
     assert wine["pairing"] == "Gigot d’agneau" and "rating" not in wine
-    assert wine["score_meat"] == 96 and wine["score_fish"] == 0
+    assert wine["score_red_meat"] == 96 and wine["score_fish"] == 0
+    assert wine["score_white_meat"] == 42
     assert wine["score_cheese"] == 85 and "score_apero" not in wine
     assert wine["power"] == 83 and wine["sweetness"] == 0 and "acidity" not in wine
     assert wine["aromas"] == "Cassis, poivre" and "purchase_date" not in wine
@@ -485,7 +487,11 @@ async def test_meal_scores(wine_server, reader, page):
     cellar = entry.runtime_data
     await example(cellar)
     reader.result = {
-        "score_meat": "95",
+        "score_red_meat": "95",
+        "score_white_meat": "45",
+        "score_seafood": "15",
+        "score_vegetarian": "86",
+        "score_dessert": "37",
         "score_fish": "0",
         "score_apero": "70",
         "score_cheese": "77",
@@ -504,15 +510,29 @@ async def test_meal_scores(wine_server, reader, page):
     assert "stock" not in reader.calls[0].instructions
     assert not reader.calls[0].attachments
     await check_width(panel)
-    await dialog.get_by_role("spinbutton", name="Viande").fill("99")
-    assert not any("score_meat" in w for w in cellar.data["wines"].values())
+    assert "score_red_meat = viande rouge" in reader.calls[0].instructions
+    assert "score_white_meat = viande blanche" in reader.calls[0].instructions
+    await expect(
+        dialog.locator(".score-editor").get_by_role("spinbutton")
+    ).to_have_count(8)
+    await dialog.get_by_role("spinbutton", name="Viande rouge").fill("99")
+    await dialog.get_by_role("spinbutton", name="Viande blanche").fill("0")
+    assert not any("score_red_meat" in w for w in cellar.data["wines"].values())
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(dialog).to_have_count(0)
     wine = next(w for w in cellar.data["wines"].values() if w["wine"] == "Gamay")
-    assert wine["score_meat"] == 99 and wine["score_fish"] == 0 and "notes" not in wine
+    assert (
+        wine["score_red_meat"] == 99 and wine["score_fish"] == 0 and "notes" not in wine
+    )
+    assert wine["score_white_meat"] == 0 and wine["score_seafood"] == 15
+    assert wine["score_vegetarian"] == 86 and wine["score_dessert"] == 37
     await panel.get_by_role("link", name="Sommelier").click()
     await expect(panel.locator(".pairing h3")).to_have_text("Domaine des Pins · Gamay")
     await expect(panel.locator(".pairing")).to_contain_text("Accord 99 %")
+    await panel.get_by_role("button", name="Viande blanche").click()
+    await expect(panel.locator(".sommelier")).not_to_contain_text("Gamay")
+    await panel.get_by_role("button", name="Végétarien").click()
+    await expect(panel.locator(".pairing h3")).to_contain_text("Gamay")
     await panel.get_by_role("button", name="Poisson").click()
     await expect(panel.locator(".sommelier")).not_to_contain_text("Gamay")
     await check_width(panel)
@@ -569,7 +589,7 @@ async def test_complete_reference(wine_server, reader, page):
         "start": 2035,
         "end": 2040,
         "score_fish": 45,
-        "score_meat": "89 %",
+        "score_red_meat": "89 %",
         "power": "81",
         "tannins": 65.0,
         "acidity": "48",
@@ -612,7 +632,7 @@ async def test_complete_reference(wine_server, reader, page):
     assert original.items() <= wine.items()
     assert wine["country"] == "FR" and wine["region"] == "Vallée du Rhône"
     assert wine["grapes"] == "Syrah, Marsanne"
-    assert wine["classification"] == "Cru" and wine["score_meat"] == 89
+    assert wine["classification"] == "Cru" and wine["score_red_meat"] == 89
     assert wine["power"] == 81 and wine["sweetness"] == 0 and wine["tannins"] == 65
     assert wine["service"] == "16–18 °C" and "start" not in wine
     assert len(cellar.data["history"]) == 1

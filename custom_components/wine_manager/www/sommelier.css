@@ -6,7 +6,17 @@
 .sommelier ha-icon{flex:none}
 .sommelier .types{display:flex}
 .sommelier .types button{gap:6px;min-height:42px}
-.meal-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meal-title{display:grid;gap:10px}
+.sommelier .dishes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.dishes button{justify-content:center;padding-inline:4px;text-align:center;line-height:1.2}
+@container(max-width:1119px){
+  .sommelier .dishes{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container(max-width:590px){
+  .sommelier .dishes{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .dishes button{grid-column:span 2}
+  .dishes button:nth-child(-n+2){grid-column:span 3}
+}
 .meal-title ha-icon-button,.ask ha-icon-button{border-radius:50%;border:1px solid var(--divider-color);
   background:var(--card-background-color);color:var(--primary-color);--ha-icon-button-size:42px}
 .pairing{display:grid;grid-template-columns:52% minmax(0,1fr);align-items:center;overflow:hidden}
@@ -86,15 +96,11 @@
   .chat>ha-card:first-child{display:none}
   .chat-head ha-icon-button{display:inline-flex}
   .also{grid-template-columns:1fr;margin-top:-6px}
-  .meal-title>.line{flex:1}
   .pairing-info{gap:10px}
 }
 @container(max-width:760px){
   .pairing{grid-template-columns:minmax(0,1fr)}
-  .illustration{min-height:min(52cqw,280px)}
-  .meal-title>.line{flex-basis:100%}
-  .dishes{width:100%}
-  .dishes button{flex:1;justify-content:center;padding-inline:4px}
+  .illustration{min-height:min(46cqw,260px)}
 }
 @container(max-width:600px){
   .sommelier{--mdc-icon-size:18px}
