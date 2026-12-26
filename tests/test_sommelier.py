@@ -69,6 +69,23 @@ async def test_recommendations(wine_server, agent):
     user = await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
     cellar = entry.runtime_data
     await sample(cellar)
+    first_id = next(
+        k for k, w in cellar.data["wines"].items() if w["wine"] == WINE["wine"]
+    )
+    profile = {"power": 79, "sweetness": 0, "aromas": "Cassis et mûre"}
+    cellar.remember_profile("owner", profile)
+    await change(
+        cellar,
+        "edit",
+        id=first_id,
+        wine={
+            **WINE,
+            **profile,
+            "country": "FR",
+            "classification": "Cru",
+            "purchase_date": "2025-11-09",
+        },
+    )
     await change(
         cellar,
         "create",
@@ -101,8 +118,11 @@ async def test_recommendations(wine_server, agent):
     request = agent.calls[-1]
     assert request.context.user_id == user.id
     assert request.extra_system_prompt and "sommelier" in request.extra_system_prompt
-    assert len(json.loads(request.text)["vins"]) == 2
-    for private in (first, "Clayette", WINE["notes"], user.id):
+    selection = json.loads(request.text)["vins"]
+    assert len(selection) == 2
+    assert profile.items() <= selection[0].items()
+    assert selection[0]["country"] == "FR" and selection[0]["classification"] == "Cru"
+    for private in (first, "Clayette", WINE["notes"], user.id, "2025-11-09"):
         assert private not in request.text
 
     agent.reply = '```json\n[{"id":0},{"id":true},{"id":1,"accord":"Léger."},{"id":1,"accord":"Encore."},{"id":7,"accord":"Inconnu."}]\n```'

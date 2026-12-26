@@ -302,3 +302,12 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .tracker-sample .line b { font-variant-numeric: tabular-nums; }
 .tracker + ha-form { margin-bottom: 0; --ha-input-padding-bottom: 0; }
 .tracker + ha-form[hidden] { display: none; }
+
+.taste { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.taste > div { display: grid; grid-template-columns: 6em 1fr 4.5em; gap: 6px; align-items: center; font-size: 13px; }
+.taste progress { appearance: none; width: 100%; min-width: 0; height: 7px; border: 0; border-radius: 6px; background: var(--divider-color); }
+.taste progress::-webkit-progress-bar { background: transparent; }
+.taste progress::-webkit-progress-value { border-radius: 6px; background: var(--primary-color); }
+.taste progress::-moz-progress-bar { border-radius: 6px; background: var(--primary-color); }
+.taste div span { text-align: right; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); }
+.wine-dialog .taste { margin: 16px 0; }

@@ -15,7 +15,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .cellar import ID, Cellar, whole
 from .reports import report
-from .scan import SCORE_INPUT, ScanView, estimate
+from .scan import PROFILE_INPUT, ScanView, estimate
 from .sommelier import QUESTION, SommelierError, ask
 from .tracker import TrackerView
 
@@ -46,6 +46,7 @@ async def async_setup(hass, config):
         "fromage.webp",
         "inventory.js",
         "forms.js",
+        "catalog.js",
         "reports.js",
         "reports.css",
         "scan.js",
@@ -205,33 +206,40 @@ async def sommelier(hass, connection, msg):
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "wine_manager/estimate_scores",
-        vol.Required("profile"): SCORE_INPUT,
+        vol.Required("profile"): PROFILE_INPUT,
+        vol.Optional("complete", default=False): bool,
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def estimate_scores(hass, connection, msg):
-    """Suggest editable scores without saving a wine."""
+    """Suggest meal scores or missing fields without saving a wine."""
     if not (cellar := current(hass, connection, msg)):
         return
     entity = cellar.entry.options.get("label_task")
-    if not entity or not msg["profile"].get("wine"):
+    profile = msg["profile"]
+    complete = msg["complete"]
+    if not entity or not (
+        profile.get("wine")
+        or (complete and profile.get("producer") and profile.get("area"))
+    ):
         connection.send_error(
             msg["id"], "invalid", "Indiquez la cuvée et configurez la tâche IA."
         )
         return
     try:
         async with asyncio.timeout(60):
-            scores = await estimate(
-                hass, entity, connection.context(msg), msg["profile"]
+            suggestions = await estimate(
+                hass, entity, connection.context(msg), profile, complete
             )
     except Exception:  # noqa: BLE001 - Do not expose provider data.
-        scores = {}
-    if not scores:
+        suggestions = None
+    if suggestions is None or (not complete and not suggestions):
         connection.send_error(
             msg["id"],
             "unavailable",
-            "Estimation indisponible. Vous pouvez saisir les scores.",
+            "Estimation indisponible. Réessayez ou continuez la saisie.",
         )
         return
-    connection.send_result(msg["id"], scores)
+    cellar.remember_profile(connection.user.id, suggestions)
+    connection.send_result(msg["id"], suggestions)

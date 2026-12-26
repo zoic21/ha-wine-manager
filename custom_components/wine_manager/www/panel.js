@@ -1,7 +1,8 @@
-import { fields, clean, text, number, select, grid, group } from "./forms.js";
+import { fields, clean, text, number, select, grid, group, purchaseDate } from "./forms.js";
 import { sommelier } from "./sommelier.js";
 import { importTracker } from "./tracker.js";
-import { scan, scoreEditor } from "./scan.js";
+import { wineFields } from "./catalog.js";
+import { scan, suggestionEditor } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
 import {
   el,
@@ -600,20 +601,23 @@ class WineManagerPanel extends HTMLElement {
     if (!id && !label) dialog.prepend(this.scanButton(dialog, rack));
     const data = { ...(this.data.wines[id] || { format: 75, color: "Rouge" }) };
     delete data.stock;
-    const optional = {};
-    for (const field of ["grapes", "start", "end", "service", "decant", "pairing", "rating", "notes"]) {
-      if (field in data) {
-        optional[field] = data[field];
-        delete data[field];
-      }
-    }
-    form.data = data;
-    form.schema = [
-      { ...grid({ ...text("wine"), required: true }, text("producer")), column_min_width: "200px" },
-      grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
-      grid(select("color", colors), number("price", 0, 1000000, 0.01)),
-      { ...grid(text("area"), text("region")), column_min_width: "200px" },
-    ];
+    const field = wineFields(this.data.wines);
+    const wide = (...schema) => ({ ...grid(...schema), column_min_width: "200px" });
+    let country;
+    const origin = () => {
+      country = form.data.country;
+      form.schema = [
+        wide({ ...field("wine"), required: true }, field("producer")),
+        grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
+        wide(select("color", colors), field("classification")),
+        wide(field("country"), field("region", country)),
+        field("area", country),
+        wide(number("price", 0, 1000000, 0.01), purchaseDate),
+      ];
+    };
+    form.addEventListener("value-changed", () => {
+      if (country !== form.data.country) origin();
+    });
     const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
     const photo = button(
       label ? "Étiquette sélectionnée" : data.image ? "Changer l’étiquette" : "Choisir une étiquette",
@@ -626,29 +630,25 @@ class WineManagerPanel extends HTMLElement {
     };
     dialog.append(photo, file);
     const position = id ? null : this.position(dialog, { rack });
-    const extra = this.form(
-      [
-        group(
-          "Garde, service et accords",
-          text("grapes"),
-          grid(number("start", 1000, 9999), number("end", 1000, 9999)),
-          text("service"),
-          text("decant"),
-          text("pairing"),
-        ),
-        group("Ma dégustation", number("rating", 0, 5, 0.5), {
-          name: "notes",
-          selector: { text: { multiline: true } },
-        }),
-      ],
-      optional,
-    );
+    const extra = this.form([
+      group(
+        "Garde, service et accords",
+        field("grapes"),
+        grid(number("start", 1000, 9999), number("end", 1000, 9999)),
+        wide(field("service"), field("decant")),
+        field("pairing"),
+      ),
+      group("Ma dégustation", number("rating", 0, 5, 0.5), {
+        name: "notes",
+        selector: { text: { multiline: true } },
+      }),
+    ]);
     dialog.append(extra);
-    const scores = scoreEditor(this, box, data, extra);
+    const readWine = suggestionEditor(this, box, data, extra, origin);
     this.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
       const args = position?.read();
       if (position && !args) return;
-      const wine = clean({ ...form.data, ...extra.data, ...scores.data });
+      const wine = readWine();
       if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
       return this.save(
         id ? { action: "edit", id, wine } : { action: "create", wine, ...args },

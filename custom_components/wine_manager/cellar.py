@@ -1,10 +1,14 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
+from collections import deque
+from datetime import date
 from unicodedata import normalize
 from uuid import uuid4
 
 import probatio as vol
+from homeassistant.generated.countries import COUNTRIES
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -31,8 +35,15 @@ def positive_number(value):
 
 
 SCORES = ("score_meat", "score_fish", "score_apero", "score_cheese")
+TASTE = ("power", "tannins", "acidity", "sweetness")
+RATINGS = (*SCORES, *TASTE)
+PROFILE = (*TASTE, "aromas")
 WINE = {
-    **{vol.Optional(key): vol.All(whole, vol.Range(min=0, max=100)) for key in SCORES},
+    **{vol.Optional(key): vol.All(whole, vol.Range(min=0, max=100)) for key in RATINGS},
+    vol.Optional("country"): vol.All(str, str.strip, str.upper, vol.In(COUNTRIES)),
+    vol.Optional("purchase_date"): vol.All(
+        str, vol.Match(r"^\d{4}-\d{2}-\d{2}\Z"), cv.date, date.isoformat
+    ),
     vol.Required("wine"): NAME,
     vol.Required("color"): vol.In(
         ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"]
@@ -51,6 +62,8 @@ WINE = {
             "producer",
             "area",
             "region",
+            "classification",
+            "aromas",
             "grapes",
             "service",
             "decant",
@@ -226,6 +239,7 @@ class Cellar:
         )
         self.lock = asyncio.Lock()
         self.closed = False
+        self._profiles = deque(maxlen=32)
 
     async def load(self):
         self.data = await self.store.async_load() or {
@@ -252,10 +266,35 @@ class Cellar:
             "history": self.data["history"].copy(),
         }
 
+    def remember_profile(self, user_id, suggestions):
+        """Keep only the validated taste estimates while an administrator reviews them."""
+        profile = {k: suggestions[k] for k in PROFILE if k in suggestions}
+        if profile:
+            self._profiles.append((user_id, profile))
+
+    def check_profile(self, change, user_id):
+        # A client may submit an existing profile or accept a proposed estimate.
+        previous = self.data["wines"].get(change.get("id"), {})
+        wine = change["wine"]
+        for key in PROFILE:
+            if key in previous:
+                wine.setdefault(key, previous[key])
+            if (
+                key in wine
+                and wine[key] != previous.get(key)
+                and not any(
+                    owner == user_id and proposal.get(key) == wine[key]
+                    for owner, proposal in self._profiles
+                )
+            ):
+                raise ValueError("Relancez l’estimation du profil gustatif.")
+
     async def update(self, revision, change, user_id):
         change = CHANGE(change)
         async with self.lock:
             candidate = self.draft(revision)
+            if change["action"] in ("create", "edit"):
+                self.check_profile(change, user_id)
             apply(candidate, change, self.entry.options.get("capacity"), user_id)
             return await self.commit(candidate)
 

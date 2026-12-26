@@ -1,6 +1,18 @@
 // Camera frames and gallery files stay in the browser until the user chooses to read or save.
-import { el, icon, button, iconButton, bottles, colors, description, quantity, detail } from "./inventory.js";
-import { fields, scores, clean, number, select, text, grid } from "./forms.js";
+import {
+  el,
+  icon,
+  button,
+  iconButton,
+  bottles,
+  colors,
+  description,
+  quantity,
+  detail,
+  tasteProfile,
+} from "./inventory.js";
+import { wineFields } from "./catalog.js";
+import { fields, scores, taste, clean, number, select, grid, purchaseDate } from "./forms.js";
 
 function crop(source) {
   const width = source.naturalWidth || source.width;
@@ -311,19 +323,23 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const after = el("strong");
   const placement = el("div", { className: "scan-placement" });
   const price = p.form([number("price", 0, 1000000, 0.01)]);
+  const purchased = p.form([purchaseDate]);
   const optIn = p.form([{ name: "useSuggestions", selector: { boolean: {} } }], { useSuggestions: false });
   const suggestionBox = el(
     "details",
     { className: "scan-suggestions" },
     el("summary", {}, icon("creation"), "Suggestions de l’IA"),
-    ...Object.entries(suggestions).map(([key, v]) =>
-      el(
-        "div",
-        { className: "line" },
-        el("span", {}, fields[key]),
-        el("b", {}, key in scores ? v + " %" : String(v)),
+    ...Object.entries(suggestions)
+      .filter(([key]) => !(key in taste) && key !== "aromas")
+      .map(([key, v]) =>
+        el(
+          "div",
+          { className: "line" },
+          el("span", {}, fields[key]),
+          el("b", {}, key in scores ? v + " %" : String(v)),
+        ),
       ),
-    ),
+    tasteProfile(suggestions),
     optIn,
   );
   dialog.append(
@@ -342,7 +358,12 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const args = position.read();
     if (!args) return;
     const cost = clean(price.data);
-    const wine = clean({ ...values, ...(optIn.data.useSuggestions ? suggestions : {}), ...cost });
+    const wine = clean({
+      ...values,
+      ...purchased.data,
+      ...(optIn.data.useSuggestions ? suggestions : {}),
+      ...cost,
+    });
     if (!existing) {
       if (!wine.wine?.trim() || !wine.color || !wine.format)
         return p.error(dialog, "Indiquez la cuvée, le type et le format.");
@@ -380,11 +401,14 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     }
   }
 
+  const suggest = wineFields(wines);
+  const inputs = {};
   function field(schema) {
     const key = schema.name;
     const input = p.form([schema], clean({ [key]: values[key] }));
     if (key === "wine" || key === "format") input.computeLabel = () => fields[key] + " *";
-    const wrap = el("div", {}, input);
+    inputs[key] = input;
+    const wrap = el("div", { className: schema.selector.number ? "" : "wide" }, input);
     const check = () => {
       pending.delete(key);
       warn.remove();
@@ -394,18 +418,23 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     if (pending.has(key)) wrap.append(warn);
     input.addEventListener("value-changed", () => {
       values[key] = input.data[key];
+      if (key === "country") {
+        for (const name of ["region", "area"]) inputs[name].schema = [suggest(name, values.country)];
+      }
       check();
     });
     return wrap;
   }
-  editor.append(field(text("wine")), field(text("producer")));
+  editor.append(field(suggest("wine")), field(suggest("producer")));
   attributes.append(
-    field(text("area")),
-    field(text("region")),
+    field(suggest("country")),
+    field(suggest("region", values.country)),
+    field(suggest("area", values.country)),
+    field(suggest("classification")),
     field(number("vintage", 1000, 9999)),
-    field(select("color", colors)),
     field(number("format", 1, 10000, 0.5)),
-    field(text("grapes")),
+    field(select("color", colors)),
+    field(suggest("grapes")),
   );
 
   const position = p.position(placement, {
@@ -415,14 +444,14 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
       if (existing) after.textContent = bottles(quantity(wines[existing]) + n);
     },
   });
-  placement.append(price);
+  placement.append(price, purchased);
 
   function show(id) {
     existing = id;
     const w = wines[id];
     const count = Object.keys(clean(values)).length;
     title.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
-    editor.hidden = attributes.hidden = Boolean(w);
+    purchased.hidden = editor.hidden = attributes.hidden = Boolean(w);
     suggestionBox.hidden = Boolean(w) || !Object.keys(suggestions).length;
     known.hidden = summary.hidden = !w;
     if (w) {
@@ -457,14 +486,52 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   show(exact?.[0]);
 }
 
-// The same four optional values work for new wines and existing inventory.
-export function scoreEditor(p, box, data, extra) {
-  const values = {};
-  for (const key of Object.keys(scores)) {
-    if (data[key] != null) values[key] = data[key];
-    delete data[key];
+const extraKeys = ["grapes", "start", "end", "service", "decant", "pairing", "rating", "notes"];
+const scoreKeys = Object.keys(scores);
+const profileKeys = [...Object.keys(taste), "aromas"];
+const descriptors = [
+  "wine",
+  "producer",
+  "vintage",
+  "color",
+  "country",
+  "region",
+  "area",
+  "classification",
+  "grapes",
+  "start",
+  "end",
+  "service",
+  "decant",
+  "pairing",
+  ...scoreKeys,
+  ...profileKeys,
+];
+
+// Split the original wine and each proposal across the same groups of fields.
+export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
+  const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
+  const preview = el("div");
+  let profile = {};
+  const read = () => clean({ ...form.data, ...extra.data, ...scoreForm.data, ...profile });
+  function fill(values) {
+    const rest = { ...values };
+    const take = (keys) => {
+      const result = {};
+      for (const key of keys) {
+        if (key in rest) result[key] = rest[key];
+        delete rest[key];
+      }
+      return result;
+    };
+    extra.data = take(extraKeys);
+    scoreForm.data = take(scoreKeys);
+    profile = take(profileKeys);
+    preview.replaceChildren(tasteProfile(profile));
+    form.data = rest;
+    origin();
   }
-  const form = p.form([grid(...Object.keys(scores).map((key) => number(key, 0, 100)))], values);
+  fill(data);
   const status = el(
     "small",
     { ariaLive: "polite" },
@@ -475,44 +542,84 @@ export function scoreEditor(p, box, data, extra) {
     { className: "scan-suggestions score-editor" },
     el("summary", {}, icon("silverware-fork-knife"), "Accords par plat (%)"),
     status,
-    form,
+    scoreForm,
   );
-  if (p.config.options.label_task) {
-    const estimate = button(
-      "Estimer avec l’IA",
-      async () => {
-        const profile = () => {
-          const { wine, producer, vintage, color, area, region } = box.form.data;
-          const { grapes, pairing } = extra.data;
-          return clean({ wine, producer, vintage, color, area, region, grapes, pairing });
-        };
-        const wine = profile();
-        if (!wine.wine?.trim()) {
-          status.textContent = "Indiquez la cuvée.";
-          return;
-        }
-        const before = JSON.stringify([wine, form.data]);
-        estimate.disabled = true;
-        status.textContent = "Estimation en cours…";
-        try {
-          const result = await p._hass.callWS({ type: "wine_manager/estimate_scores", profile: wine });
-          if (before !== JSON.stringify([profile(), form.data])) {
-            status.textContent = "Fiche modifiée. Relancez l’estimation.";
-            return;
-          }
-          form.data = { ...form.data, ...result };
-          status.textContent = "Vérifiez les scores avant d’enregistrer.";
-        } catch {
-          status.textContent = "Estimation indisponible. Saisissez les scores ou réessayez.";
-        } finally {
-          estimate.disabled = false;
-        }
-      },
-      "outlined",
-      "creation",
-    );
-    section.append(estimate);
+  dialog.append(section, preview);
+
+  const info = el("small", { ariaLive: "polite" });
+  const complete = button("Compléter avec l’IA", () => request(true, info), "outlined", "creation");
+  const estimate = button("Estimer avec l’IA", () => request(false, status), "outlined", "creation");
+  let proposed = {};
+  const undo = button(
+    "Retirer les suggestions",
+    () => {
+      const current = read();
+      for (const [key, value] of Object.entries(proposed)) {
+        if (current[key] === value) delete current[key];
+      }
+      fill(current);
+      proposed = {};
+      info.textContent = "";
+      undo.hidden = true;
+    },
+    "plain",
+    "undo",
+  );
+  undo.hidden = true;
+  form.before(el("div", { className: "complete-wine" }, complete, info, undo));
+  if (p.config.options.label_task) section.append(estimate);
+  else {
+    complete.disabled = true;
+    info.textContent = "Sélectionnez une tâche IA dans les réglages.";
   }
-  box.dialog.append(section);
-  return form;
+  const description = () => {
+    const values = read();
+    return Object.fromEntries(descriptors.filter((key) => key in values).map((key) => [key, values[key]]));
+  };
+  async function request(missing, message) {
+    const wine = description();
+    if (!wine.wine?.trim() && !(missing && wine.producer?.trim() && wine.area?.trim())) {
+      message.textContent = "Indiquez la cuvée.";
+      return;
+    }
+    complete.disabled = estimate.disabled = true;
+    message.textContent = "Estimation en cours…";
+    try {
+      const result = await p._hass.callWS({
+        type: "wine_manager/estimate_scores",
+        profile: wine,
+        complete: missing,
+      });
+      if (!dialog.open || !dialog.isConnected) return;
+      if (JSON.stringify(wine) !== JSON.stringify(description())) {
+        message.textContent = "Fiche modifiée. Relancez l’estimation.";
+        return;
+      }
+      if (!missing) {
+        scoreForm.data = { ...scoreForm.data, ...result };
+        message.textContent = "Vérifiez les scores avant d’enregistrer.";
+        return;
+      }
+      const additions = Object.entries(result).filter(([key]) => !(key in wine));
+      if (!additions.length) {
+        message.textContent = "Aucun complément fiable à proposer.";
+        return;
+      }
+      const values = Object.fromEntries(additions);
+      Object.assign(proposed, values);
+      fill({ ...read(), ...values });
+      undo.hidden = false;
+      const groups = new Set(
+        additions.map(([k]) =>
+          profileKeys.includes(k) ? "Profil gustatif" : scoreKeys.includes(k) ? "Accords par plat" : fields[k],
+        ),
+      );
+      message.textContent = "À vérifier avant d’enregistrer · " + [...groups].join(", ");
+    } catch {
+      message.textContent = "Estimation indisponible. Réessayez ou continuez la saisie.";
+    } finally {
+      complete.disabled = estimate.disabled = false;
+    }
+  }
+  return read;
 }

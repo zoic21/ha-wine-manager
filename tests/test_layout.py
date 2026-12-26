@@ -19,6 +19,8 @@ async def test_long_labels_and_large_stock(wine_server):
         "wine": "Les Roches " * 13,
         "producer": "P" * 500,
         "region": "R" * 400,
+        "country": "FR",
+        "classification": "C" * 500,
     }
     await change(cellar, "create", rack=rack, wine=wine, quantity=100000)
 
@@ -47,6 +49,13 @@ async def test_long_labels_and_large_stock(wine_server):
         assert await panel.locator(".scroll").evaluate(
             "el => el.scrollWidth <= el.clientWidth"
         )
+        await panel.get_by_role("button", name="Modifier le vin").click()
+        dialog = panel.locator(".wine-dialog")
+        await expect(dialog.get_by_role("button", name="Pays France")).to_be_visible()
+        await check_width(panel)
+        await page.keyboard.press("Escape")
+        await expect(dialog).to_have_count(0)
+        await panel.locator(".face").click()
         place = panel.locator(".places ha-button")
         await place.scroll_into_view_if_needed()
         assert await place.evaluate("""button => {

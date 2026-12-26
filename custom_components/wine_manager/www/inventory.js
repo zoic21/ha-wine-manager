@@ -1,4 +1,4 @@
-import { scores } from "./forms.js";
+import { scores, taste, countryName } from "./forms.js";
 
 // Inventory views share a single snapshot. Only the integration writes stock.
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
@@ -166,7 +166,21 @@ function card(p, [id, w]) {
 
 export function matches(w, q) {
   return (
-    !q || norm([title(w), w.producer, w.area, w.region, w.color, w.format + " cl"].join(" ")).includes(norm(q))
+    !q ||
+    norm(
+      [
+        title(w),
+        w.producer,
+        w.area,
+        w.region,
+        countryName(w.country),
+        w.classification,
+        w.grapes,
+        w.aromas,
+        w.color,
+        w.format + " cl",
+      ].join(" "),
+    ).includes(norm(q))
   );
 }
 
@@ -488,10 +502,30 @@ function identity(w) {
     { className: "details" },
     el("small", {}, dot(w.color), join(w.color, w.vintage || "NM", volume(w))),
     el("b", {}, w.wine),
-    w.area || w.region ? el("span", {}, join(w.area, w.region)) : "",
+    w.area || w.classification ? el("span", {}, join(w.area, w.classification)) : "",
+    w.region || w.country ? el("small", {}, join(w.region, countryName(w.country))) : "",
     w.producer ? el("small", {}, w.producer) : "",
     w.grapes ? el("small", { className: "grapes" }, icon("fruit-grapes-outline"), w.grapes) : "",
   );
+}
+
+export function tasteProfile(w) {
+  const values = Object.entries(taste).filter(([key]) => w[key] != null);
+  if (!values.length && !w.aromas) return "";
+  const section = el("section", { className: "taste" }, el("strong", {}, "Profil gustatif · IA"));
+  for (const [key, name] of values) {
+    section.append(
+      el(
+        "div",
+        {},
+        name,
+        el("progress", { ariaLabel: name, max: 100, value: w[key] }),
+        el("span", {}, w[key] + "/100"),
+      ),
+    );
+  }
+  if (w.aromas) section.append(el("span", {}, "Arômes · " + w.aromas));
+  return section;
 }
 
 export function detail(p, id, receipt) {
@@ -555,6 +589,15 @@ export function detail(p, id, receipt) {
         el("strong", {}, format.format(Math.round(w.price * count * 100) / 100) + " €"),
       ),
     );
+  if (w.purchase_date)
+    holding.append(
+      el(
+        "div",
+        { className: "line" },
+        "Date d’achat",
+        el("strong", {}, w.purchase_date.split("-").reverse().join("/")),
+      ),
+    );
   const range = el("section", {}, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w)));
   if (w.start && w.end) {
     const first = Math.min(w.vintage || w.start - 1, w.start - 1, year());
@@ -596,7 +639,10 @@ export function detail(p, id, receipt) {
     el("div", { className: "line" }, el("strong", {}, "Ma dégustation"), rating(w)),
     w.notes ? el("span", {}, w.notes) : el("small", {}, "Aucune note de dégustation"),
   );
-  drawer.append(header, el("div", { className: "scroll" }, content, holding, range, serving, note));
+  drawer.append(
+    header,
+    el("div", { className: "scroll" }, content, holding, range, tasteProfile(w), serving, note),
+  );
   if (receipt) {
     const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;

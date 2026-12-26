@@ -39,6 +39,8 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 **Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. La cuvée, le domaine, le millésime et le format distinguent les références. Une référence épuisée reste disponible pour un réassort. Une photo facultative peut illustrer la fiche dès J2.
 
+Le pays, la région, l’appellation, le classement et la date d’achat sont facultatifs. La date d’achat s’applique à la référence et reste inchangée lors d’un réassort. Le pays utilise la liste native Home Assistant. Les régions et appellations proposées dépendent du pays choisi. Accepter une valeur libre et la proposer aux prochaines saisies. Réutiliser les données de la cave pour les cuvées, domaines, classements, cépages, températures, durées de carafage et accords. Le calendrier, les listes et la saisie manuelle fonctionnent sans IA.
+
 ### Trois vues du même stock
 
 | Vue | Comportement attendu | Maquettes |
@@ -47,7 +49,7 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 | Liste | Une ligne par référence. Garder les quantités et les boutons de stock accessibles sur téléphone. Afficher les colonnes de clayette, maturité et note quand la largeur le permet. | [Mobile](maquettes/mobile-liste.webp) · [Ordinateur](maquettes/ordinateur-liste.webp) |
 | Clayettes | Afficher les rangées, leur occupation et les places libres si la capacité est connue. **Localiser** recherche un vin. La sélection distingue la clayette active et les autres emplacements de la même référence. Un appui sur une place libre prépare l’ajout sur cette clayette. | [Mobile](maquettes/mobile-plan.webp) · [Ordinateur](maquettes/ordinateur-plan.webp) |
 
-En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster** et **À garder** indiquent des nombres de bouteilles. Un appui filtre les résultats. Ajouter la recherche par vin, domaine ou année, les filtres par type et maturité et le tri par nom, note, fin de garde ou quantité. Conserver la recherche, les filtres et la page au retour d’une fiche.
+En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster** et **À garder** indiquent des nombres de bouteilles. Un appui filtre les résultats. Ajouter la recherche par vin, domaine, année, origine, classement, cépage ou arôme, les filtres par type et maturité et le tri par nom, note, fin de garde ou quantité. Conserver la recherche, les filtres et la page au retour d’une fiche.
 
 ### Fiche et mouvements
 
@@ -66,9 +68,9 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 ## J3 · Ajout par photo et reconnaissance de l’étiquette
 
 1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
-2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Reprendre la région viticole si elle est inscrite sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
+2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher la cuvée, le domaine, l’appellation, le millésime, la couleur, le cépage et le format. Reprendre le pays, la région viticole et le classement uniquement s’ils sont inscrits sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
 3. Comparer la fiche aux références existantes. Pour une correspondance fiable, proposer de compléter le stock et afficher le total avant et après ajout. En cas de doute, laisser l’utilisateur choisir ou corriger la fiche avant tout rapprochement.
-4. Regrouper à part les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix d’achat ni les appréciations personnelles.
+4. Regrouper à part le profil gustatif et les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix, ni la date d’achat, ni les appréciations personnelles.
 5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer d’annuler ou de scanner le vin suivant.
 
 | Cas de recette | Résultat attendu |
@@ -80,6 +82,14 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 | Abandon, double appui ou nouvelle tentative après coupure | L’abandon laisse la cave intacte. Une seule entrée est comptée pour un ajout validé. |
 
 [Prise de vue](maquettes/scan-photo.webp) · [Galerie](maquettes/scan-galerie.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp) · [Fiche après ajout](maquettes/scan-resultat.webp)
+
+### Compléter une fiche à la demande
+
+- **Compléter avec l’IA** est réservé aux administrateurs et utilise la tâche IA du scan, sans photo. Une cuvée ou le couple domaine et appellation permet de lancer la demande. Elle ne contient aucune donnée d’achat, de dégustation personnelle ou de stock. Une référence importée suit le même parcours.
+- Proposer uniquement les champs manquants de description, garde, service, accords et profil. Conserver toute valeur déjà saisie, y compris un accord à 0 %. Ne pas deviner le millésime ni le format. Ignorer une réponse devenue obsolète ou une garde incohérente. **Retirer les suggestions** préserve les corrections manuelles. Seule la validation de la fiche enregistre les données.
+- Le profil gustatif présente les arômes et quatre estimations de 0 à 100 en lecture seule (puissance, tanins, acidité, sucrosité). Les champs absents restent vides. Les scores par plat restent modifiables.
+
+**Captures réelles avec données fictives** · [Édition sur ordinateur](captures/edition-ia-ordinateur.png) · [Fiche mobile](captures/fiche-profil-mobile.png)
 
 **Implémentation J3** — Le choix d’une entité AI Task acceptant les pièces jointes est facultatif. Seuls les administrateurs peuvent lancer la lecture. Le navigateur prépare le cadrage et le serveur retire les métadonnées avant transmission. La comparaison avec les références est locale. La validation réutilise les règles de stock et le journal de J2. Le prix d’un réassort reste associé au mouvement. Les conseils sont facultatifs et désactivés par défaut.
 
@@ -111,7 +121,7 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 [Accords sur mobile](maquettes/mobile-sommelier.webp) · [Accords sur ordinateur](maquettes/ordinateur-sommelier.webp) · [Discussion mobile](maquettes/mobile-discussion.webp) · [Discussion sur ordinateur](maquettes/ordinateur-discussion.webp)
 
-**Implémentation J5** — L’onglet calcule les quatre accords localement sur la cave à jour. Chaque fiche accepte quatre scores facultatifs de 0 à 100, proposés avec la lecture d’étiquette, estimés sur demande ou saisis à la main. Un score inférieur à 50 exclut le vin pour le plat concerné. Sans score, les accords textuels et le type de vin prennent le relais. La maturité et la note complètent le classement. L’illustration associe le plat de la maquette à l’étiquette de la fiche. Le champ libre utilise un agent de conversation sans contrôle de la maison, réglé séparément de la tâche IA du scan. Home Assistant reçoit une sélection de 24 références au plus et renvoie jusqu’à trois propositions. Wine Manager contrôle les identifiants et affiche le prix, le millésime et les quantités d’après la cave. Les cinq dernières discussions restent en mémoire dans le panneau, avec huit questions par discussion.
+**Implémentation J5** — L’onglet calcule les quatre accords localement sur la cave à jour. Chaque fiche accepte quatre scores facultatifs de 0 à 100, proposés avec la lecture d’étiquette, estimés sur demande ou saisis à la main. Un score inférieur à 50 exclut le vin pour le plat concerné. Sans score, les accords textuels et le type de vin prennent le relais. La maturité et la note complètent le classement. L’illustration associe le plat de la maquette à l’étiquette de la fiche. Le champ libre utilise un agent de conversation sans contrôle de la maison, réglé séparément de la tâche IA du scan. Le sommelier peut tenir compte du pays, du classement et du profil gustatif, sans recevoir la date d’achat. Home Assistant reçoit une sélection de 24 références au plus et renvoie jusqu’à trois propositions. Wine Manager contrôle les identifiants et affiche le prix, le millésime et les quantités d’après la cave. Les cinq dernières discussions restent en mémoire dans le panneau, avec huit questions par discussion.
 
 **Recette sur Home Assistant Core 2026.12.3** — Le passage de **Viande** à **Poisson** remplace *Les Terrasses* par *Sancerre*. Pour l’agneau, seules les deux références rouges à 18 € et 14 € sont retenues. Après épuisement de la première, il ne reste que le *Gamay*. La recette couvre aussi les prix absents, la borne stricte à 20 €, les droits, la reprise de discussion, les réponses invalides et le changement de stock pendant une demande. **Une autre idée** écarte les vins de la dernière réponse. Si le prix ou les caractéristiques de la fiche changent, l’ancienne proposition est retirée. **Réessayer** permet de relancer une demande en erreur sans la dupliquer. Le panneau a été vérifié dans Chromium de 320 à 1 440 px, en clair et sombre. L’agent de test simule la réponse du modèle. La qualité des conseils avec le fournisseur choisi et le rendu sur téléphone physique restent à vérifier.
 

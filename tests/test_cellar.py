@@ -240,3 +240,38 @@ async def test_capacity_after_unload(wine_server):
     )
     assert result.get("errors") == {"capacity": "capacity_below_stock"}
     assert "capacity" not in entry.options
+
+
+@pytest.mark.asyncio
+async def test_optional_details_and_ai_only_profile(wine_server):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    for invalid in (
+        {"country": "XX"},
+        {"country": "France"},
+        {"purchase_date": "2025-02-29"},
+        {"purchase_date": "20260701"},
+        {"classification": "a" * 501},
+        {"power": True},
+        {"sweetness": -1},
+        {"tannins": 101},
+        {"acidity": 0.1},
+    ):
+        with pytest.raises(vol.Invalid):
+            await change(cellar, "create", wine={**WINE, **invalid}, quantity=1)
+    estimate = {"power": 86, "sweetness": 0, "aromas": "Fruits noirs"}
+    wine = dict(WINE, country="fr", purchase_date="2024-02-29", classification="Cru")
+    cellar.remember_profile("another_admin", estimate)
+    with pytest.raises(ValueError, match="profil gustatif"):
+        await change(cellar, "create", wine={**wine, **estimate}, quantity=1)
+    assert not cellar.data["wines"]
+    cellar.remember_profile("owner", estimate)
+    await change(cellar, "create", wine={**wine, **estimate}, quantity=1)
+    key = next(iter(cellar.data["wines"]))
+    with pytest.raises(ValueError, match="profil gustatif"):
+        await change(cellar, "edit", id=key, wine=dict(wine, power=85))
+    await change(cellar, "edit", id=key, wine=dict(wine, rating=3.5))
+    saved = (await cellar.store.async_load())["wines"][key]
+    assert estimate.items() <= saved.items()
+    assert saved["purchase_date"] == "2024-02-29" and saved["country"] == "FR"
+    assert saved["classification"] == "Cru" and saved["rating"] == 3.5

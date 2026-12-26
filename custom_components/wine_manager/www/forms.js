@@ -5,7 +5,22 @@ export const scores = {
   score_cheese: "Fromage",
 };
 
+export const taste = {
+  power: "Puissance",
+  tannins: "Tanins",
+  acidity: "Acidité",
+  sweetness: "Sucrosité",
+};
+
+const countries = new Intl.DisplayNames(["fr"], { type: "region" });
+export const countryName = (code) => (code ? countries.of(code) : "");
+
 export const fields = {
+  ...taste,
+  aromas: "Arômes",
+  country: "Pays",
+  classification: "Classement",
+  purchase_date: "Date d’achat",
   ...scores,
   view: "Affichage par défaut",
   show_conditions: "Afficher les mesures disponibles",
@@ -46,6 +61,7 @@ export function clean(data) {
 export function text(name) {
   return { name, selector: { text: {} } };
 }
+export const purchaseDate = { name: "purchase_date", selector: { date: {} } };
 export function number(name, min, max, step = 1) {
   return { name, selector: { number: { mode: "box", min, max, step } } };
 }

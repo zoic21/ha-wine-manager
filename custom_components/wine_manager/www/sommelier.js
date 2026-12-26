@@ -1,3 +1,4 @@
+import { taste } from "./forms.js";
 import {
   el,
   icon,
@@ -251,6 +252,10 @@ function wineKey(w) {
       w.price,
       w.area,
       w.region,
+      w.country,
+      w.classification,
+      w.aromas,
+      ...Object.keys(taste).map((key) => w[key]),
       w.grapes,
       w.start,
       w.end,

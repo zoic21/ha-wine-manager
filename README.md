@@ -31,6 +31,19 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Compléter une fiche
+
+Ces nouveautés sont disponibles sur `main` après la préversion `0.5.0-dev.2`.
+
+- Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les cuvées, domaines, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
+- La **date d’achat** est facultative et commune aux bouteilles de la référence. Un réassort ne la remplace pas. L’import ne suppose pas qu’une date d’entrée en cave est une date d’achat.
+- Dans **Ajouter un vin** ou **Modifier le vin**, indiquez la cuvée ou le domaine et l’appellation. **Compléter avec l’IA** utilise la tâche IA configurée pour les étiquettes. La commande fonctionne aussi sur une fiche importée. Elle propose les informations manquantes sans toucher aux valeurs déjà renseignées. Vous pouvez corriger les champs, **Retirer les suggestions** ou valider la fiche. Les corrections manuelles sont conservées si vous retirez les suggestions.
+- Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Il est en lecture seule. La rubrique **Ma dégustation** reste personnelle.
+
+La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut la photo, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
+
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
+
 ## Importer Wine Tracker
 
 1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
@@ -47,9 +60,9 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
-3. Vérifiez les champs préremplis. La tâche IA ne doit relever la région que si elle figure sur l’étiquette. Vous pouvez aussi la renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Si vous souhaitez conserver les conseils de garde, de service ou d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
+3. Vérifiez les champs préremplis. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
 4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Un autre millésime ou format crée une référence distincte.
-5. Choisissez la quantité et la clayette. Le prix est facultatif. Pour un réassort, il est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
+5. Choisissez la quantité et la clayette. Pour une nouvelle référence, vous pouvez indiquer le prix et la date d’achat. Pour un réassort, le prix est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 
 ## Historique et statistiques
 
@@ -86,7 +99,7 @@ La lecture utilise un fichier temporaire dans le dossier média Home Assistant n
 
 Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
 
-Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, le prix, les quantités, la note, les accords et les années de garde. Les photos, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
+Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords et les années de garde. Les photos, les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
 
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 
