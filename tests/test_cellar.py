@@ -1,6 +1,7 @@
 """Exercise the stock rules against real HA storage."""
 
 import asyncio
+from unicodedata import normalize
 from unittest.mock import AsyncMock
 
 import probatio as vol
@@ -117,14 +118,16 @@ async def test_references_and_capacity(wine_server, monkeypatch):
     await change(cellar, "create", wine=WINE, quantity=1)
     rack = next(iter(cellar.data["racks"]))
     key = next(iter(cellar.data["wines"]))
-    with pytest.raises(ValueError):
-        await change(
-            cellar,
-            "create",
-            wine={**WINE, "wine": " LES  TERRASSES "},
-            rack=rack,
-            quantity=1,
-        )
+    for variant in (
+        {"wine": " LES  TERRASSES "},
+        {"producer": normalize("NFD", WINE["producer"])},
+    ):
+        with pytest.raises(ValueError, match="existe déjà"):
+            await change(
+                cellar, "create", wine={**WINE, **variant}, rack=rack, quantity=1
+            )
+    with pytest.raises(ValueError, match="existe déjà"):
+        await change(cellar, "rack", name="Clayette  1")
     for extra in ({"vintage": 2023}, {"format": 150}):
         await change(cellar, "create", wine={**WINE, **extra}, rack=rack, quantity=1)
     assert len(cellar.data["wines"]) == 3
@@ -162,6 +165,9 @@ async def test_failed_undo_preserves_stock_and_history(wine_server, monkeypatch)
     rack = next(iter(cellar.data["racks"]))
     await change(cellar, "drink", id=key, rack=rack, quantity=1)
     before = await cellar.store.async_load()
+    with pytest.raises(ValueError, match="annulé"):
+        await cellar.update(before["revision"], {"action": "undo"}, "other")
+    assert cellar.data == before == await cellar.store.async_load()
     monkeypatch.setattr(cellar.store, "async_save", AsyncMock())
     with pytest.raises(ValueError, match="enregistrer"):
         await change(cellar, "undo")
@@ -220,3 +226,17 @@ async def test_capacity_during_write(wine_server, monkeypatch):
     assert result.get("errors") == {"capacity": "capacity_below_stock"}
     assert "capacity" not in entry.options
     assert cellar.data["wines"][key]["stock"] == {rack: 2}
+
+
+@pytest.mark.asyncio
+async def test_capacity_after_unload(wine_server):
+    """An options form can outlive the loaded cellar."""
+    hass, entry, _ = wine_server
+    await change(entry.runtime_data, "create", wine=WINE, quantity=2)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"capacity": 1}
+    )
+    assert result.get("errors") == {"capacity": "capacity_below_stock"}
+    assert "capacity" not in entry.options

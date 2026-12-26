@@ -4,6 +4,8 @@ export const periods = ["En cave", "Priorité", "À déguster", "À garder", "No
 export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
 const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
+const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1 });
+const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
 const year = () => new Date().getFullYear();
 const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").trim();
 const join = (...parts) => parts.filter(Boolean).join(" · ");
@@ -35,7 +37,7 @@ export function quantity(w) {
 export const bottles = (n) => n + (n === 1 ? " bouteille" : " bouteilles");
 export const title = (w) => w.wine + " " + (w.vintage || "NM");
 const volume = (w) => format.format(w.format) + " cl";
-export const description = (w) => join(title(w), w.producer, volume(w));
+export const description = (w) => join(title(w), volume(w), w.producer);
 
 // Group once per snapshot for the plan, capacity checks and the stock counter.
 export function countStock(wines) {
@@ -60,11 +62,11 @@ function maturity(w) {
 
 function badge(w) {
   const m = maturity(w);
-  return el("span", { className: "badge stage" + m }, periods[m]);
+  return el("span", { className: "badge stage" + m }, maturityIcons[m] ? icon(maturityIcons[m]) : "", periods[m]);
 }
 
 function rating(w) {
-  return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), format.format(w.rating));
+  return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
 function label(w) {
@@ -73,8 +75,7 @@ function label(w) {
   cover.append(
     el(
       "span",
-      { className: "paper" },
-      el("small", {}, w.producer || w.color),
+      { className: "paper", ariaHidden: "true" },
       icon("fruit-grapes-outline"),
       el("b", {}, w.wine),
       el("small", {}, w.vintage || "NM"),
@@ -86,6 +87,20 @@ function label(w) {
     cover.append(img);
   }
   return cover;
+}
+
+export function winePreview(w) {
+  return el(
+    "div",
+    { className: "choice" },
+    label(w),
+    el(
+      "div",
+      {},
+      el("strong", {}, join(title(w), volume(w))),
+      el("small", {}, join(w.producer || w.area || w.color, bottles(quantity(w)) + " en cave")),
+    ),
+  );
 }
 
 function dot(color) {
@@ -111,7 +126,12 @@ function card(p, [id, w]) {
       { className: "summary" },
       el("span", { className: "line" }, el("strong", {}, w.wine), el("small", {}, w.vintage || "NM")),
       el("span", { className: "area" }, dot(w.color), join(size, w.area || w.producer || w.color)),
-      el("span", { className: "mobile-meta" }, join(periods[maturity(w)], condensed)),
+      el(
+        "span",
+        { className: "mobile-meta" },
+        el("span", { className: "stage" + maturity(w) }, periods[maturity(w)]),
+        condensed ? " · " + condensed : "",
+      ),
     ),
   );
   const jump = el(
@@ -128,7 +148,12 @@ function card(p, [id, w]) {
   const step = el("div", { className: "step" });
   if (p.admin) step.append(iconButton("Ouvrir une bouteille de " + name, "minus", () => p.quick(id, "drink")));
   step.append(
-    el("span", {}, el("strong", {}, String(count)), el("small", {}, count === 1 ? " bouteille" : " bouteilles")),
+    el(
+      "span",
+      { title: bottles(count) },
+      el("strong", {}, String(count)),
+      count < 100 ? el("small", {}, count === 1 ? " bouteille" : " bouteilles") : "",
+    ),
   );
   if (p.admin) step.append(iconButton("Ajouter une bouteille de " + name, "plus", () => p.quick(id, "add")));
   item.append(face, jump, el("div", { className: "meta" }, badge(w), rating(w)), step);
@@ -231,7 +256,7 @@ export function inventory(p) {
           el(
             "button",
             { onclick: choose, ariaPressed: String(active) },
-            icon(["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"][i]),
+            icon(maturityIcons[i]),
             el("span", {}, el("strong", {}, String(counts[i])), text),
           ),
         ),
@@ -245,13 +270,13 @@ export function inventory(p) {
     const racks = Object.values(p.data.racks);
     const capacity =
       racks.length && racks.every((r) => r.capacity) ? racks.reduce((s, r) => s + r.capacity, 0) : null;
-    const max = Math.min(capacity || Infinity, p.config.options.capacity || Infinity);
+    const free = Math.max(0, Math.min(capacity || Infinity, p.config.options.capacity || Infinity) - count);
     bar.append(
       el(
         "div",
         { className: "occupation" },
         el("strong", {}, bottles(count)),
-        Number.isFinite(max) ? el("small", {}, Math.max(0, max - count) + " places libres") : "",
+        Number.isFinite(free) ? el("small", {}, free === 1 ? "1 place libre" : free + " places libres") : "",
       ),
     );
     if (count) bar.append(iconButton("Localiser", "magnify", () => p.findWine()));
@@ -274,14 +299,13 @@ export function inventory(p) {
         ),
       );
     }
-    const input = el("ha-input", {
+    const input = el("ha-input-search", {
+      appearance: "outlined",
       type: "search",
       placeholder: "Rechercher…",
-      ariaLabel: "Rechercher un vin",
+      accessibleLabel: "Rechercher un vin",
       value: p.search,
-      clearable: true,
     });
-    input.append(icon("magnify", "start"));
     input.oninput = () => {
       p.search = input.value;
       p.index = 0;
@@ -395,14 +419,20 @@ function rackPlan(p) {
   const w = wines[id];
   if (w?.stock[here]) {
     detail.append(
-      el("div", { className: "line" }, el("strong", {}, racks[here].name), bottles(w.stock[here])),
+      el(
+        "div",
+        { className: "rack-name" },
+        icon("layers-outline"),
+        el("strong", {}, racks[here].name),
+        el("span", {}, bottles(w.stock[here])),
+      ),
       el("button", { className: "identity", onclick: () => p.details(id) }, label(w), identity(w)),
-      el("div", { className: "line" }, badge(w), rating(w)),
+      el("div", { className: "line meta" }, badge(w), rating(w)),
     );
     for (const [rack, n] of Object.entries(w.stock)) {
       if (rack !== here)
         detail.append(
-          button(bottles(n) + " sur " + racks[rack].name, () => p.locate(id, rack), "plain", "layers-outline"),
+          button(bottles(n) + " sur " + racks[rack].name, () => p.locate(id, rack), "filled", "layers-outline"),
         );
     }
     const actions = el(
@@ -433,11 +463,11 @@ function identity(w) {
   return el(
     "span",
     { className: "details" },
-    el("small", {}, dot(w.color), join(w.color, volume(w))),
-    el("b", {}, title(w)),
-    el("span", {}, w.area || ""),
-    el("small", {}, w.producer || ""),
-    el("small", {}, w.grapes || ""),
+    el("small", {}, dot(w.color), join(w.color, w.vintage || "NM", volume(w))),
+    el("b", {}, w.wine),
+    w.area ? el("span", {}, w.area) : "",
+    w.producer ? el("small", {}, w.producer) : "",
+    w.grapes ? el("small", { className: "grapes" }, icon("fruit-grapes-outline"), w.grapes) : "",
   );
 }
 
@@ -445,6 +475,7 @@ export function detail(p, id, receipt) {
   const w = p.data.wines[id];
   const count = quantity(w);
   const drawer = el("dialog", { className: "drawer", ariaLabel: "Fiche du vin" });
+  drawer.dataset.wineId = id;
   const close = () => drawer.close();
   drawer.onclose = () => drawer.remove();
   drawer.onclick = (e) => {
@@ -463,7 +494,7 @@ export function detail(p, id, receipt) {
         p.editor(id);
       }),
     );
-  const content = el("section", {}, el("div", { className: "identity" }, label(w), identity(w)));
+  const content = el("section", { className: "identity" }, label(w), identity(w));
   const stock = el("div", { className: "line" }, el("strong", {}, bottles(count) + " en cave"));
   if (p.admin)
     stock.append(
@@ -491,9 +522,9 @@ export function detail(p, id, receipt) {
       ),
     );
   }
-  content.append(stock, places);
+  const holding = el("section", {}, stock, places);
   if (w.price != null)
-    content.append(
+    holding.append(
       el(
         "div",
         { className: "line" },
@@ -513,41 +544,31 @@ export function detail(p, id, receipt) {
     scale.lastChild.style.left = pct(year());
     range.append(scale);
   }
-  range.append(
-    el(
-      "span",
-      {},
-      w.start && w.end
-        ? w.start + " – " + w.end
-        : w.start
-          ? "À partir de " + w.start
-          : w.end
-            ? "Jusqu’en " + w.end
-            : "",
-    ),
-  );
+  if (w.start || w.end) {
+    const dates =
+      w.start && w.end ? w.start + " – " + w.end : w.start ? "À partir de " + w.start : "Jusqu’en " + w.end;
+    range.append(el("span", { className: "dates" }, dates));
+  }
   const serving = el(
     "section",
-    {},
+    { className: "serving" },
     el("strong", {}, "Service et accords"),
-    el("span", {}, join(w.service, w.decant) || "Service non renseigné"),
-    el("span", {}, w.pairing || ""),
+    w.service ? el("span", {}, icon("thermometer"), w.service) : "",
+    w.decant ? el("span", {}, icon("timer-outline"), w.decant) : "",
+    w.pairing ? el("span", {}, icon("silverware-fork-knife"), w.pairing) : "",
+    w.service || w.decant || w.pairing ? "" : el("small", {}, "Service non renseigné"),
   );
   const note = el(
     "section",
     {},
     el("div", { className: "line" }, el("strong", {}, "Ma dégustation"), rating(w)),
-    el("span", {}, w.notes || "Aucune note de dégustation"),
+    w.notes ? el("span", {}, w.notes) : el("small", {}, "Aucune note de dégustation"),
   );
-  drawer.append(header, el("div", { className: "scroll" }, content, range, serving, note));
+  drawer.append(header, el("div", { className: "scroll" }, content, holding, range, serving, note));
   if (receipt) {
     const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;
-    const undo = button("Annuler", async () => {
-      if (await p.save({ action: "undo" }, receipt.revision)) {
-        if (receipt.uploaded) await p.discardPhoto(receipt.uploaded);
-      }
-    });
+    const undo = button("Annuler", () => p.undo(receipt.revision, receipt.uploaded));
     drawer.append(
       el("div", { className: "scan-receipt" }, icon("check-circle-outline"), el("span", {}, text), undo),
       el(

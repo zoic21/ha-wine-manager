@@ -146,9 +146,11 @@ async def test_read_label(wine_server, reader, caplog):
         response = await session.post(endpoint, headers=admin, data=image)
         assert response.status == 503
         assert "private provider details" not in (await response.text()) + caplog.text
-        assert not list(
-            Path(hass.config.media_dirs["local"]).glob(".wine-manager-*.jpg")
-        )
+        media = Path(hass.config.media_dirs["local"])
+        assert not list(media.glob(".wine-manager-*.jpg"))
+        media.rmdir()
+        media.touch()
+        assert (await session.post(endpoint, headers=admin, data=image)).status == 400
     assert not entry.runtime_data.data["history"]
 
 
@@ -177,7 +179,7 @@ async def page(request):
 
 
 async def read_photo(panel):
-    dialog = panel.locator("ha-dialog")
+    dialog = panel.locator(".wine-dialog")
     await dialog.locator("input[type=file]").set_input_files(
         {"name": "test.jpg", "mimeType": "image/jpeg", "buffer": photo()}
     )
@@ -199,7 +201,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     cellar = entry.runtime_data
     _, racks = await example(cellar)
     panel = await open_panel(page, hass, url)
-    dialog = panel.locator("ha-dialog")
+    dialog = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     await dialog.get_by_role("button", name="Scanner une étiquette").click()
     await expect(dialog).to_have_count(1)
@@ -253,7 +255,7 @@ async def test_scan_restock(wine_server, reader, page):
     reader.result = {
         **ROCHES,
         "wine": "Les Terrasses",
-        "producer": "Domaine des Mûriers",
+        "producer": "Domaine des Mu\u0302riers",
         "vintage": "2022",
         "price": "45",
         "rating": "1",
@@ -261,7 +263,7 @@ async def test_scan_restock(wine_server, reader, page):
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("button", name="Scanner une étiquette").click()
     await read_photo(panel)
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await expect(box.get_by_text("Déjà dans votre cave")).to_be_visible()
     await expect(box).to_have_count(1)
     await expect(box.locator(".scan-stock strong")).to_have_text(
@@ -269,6 +271,13 @@ async def test_scan_restock(wine_server, reader, page):
     )
     await choose_rack(panel, page, 4)
     await box.get_by_role("spinbutton", name="Prix unitaire").fill("17")
+    await box.get_by_role("button", name="Ajouter une bouteille").click()
+    await box.get_by_role("button", name="Corriger la lecture").click()
+    await box.get_by_role("button", name="Compléter ce stock").click()
+    await expect(box.locator(".scan-stock strong")).to_have_text(
+        ["6 bouteilles", "8 bouteilles"]
+    )
+    await box.get_by_role("button", name="Retirer une bouteille").click()
     await box.get_by_role("button", name="Ajouter 1 bouteille").click()
     await expect(panel.locator(".scan-receipt")).to_contain_text("1 bouteille ajoutée")
     assert cellar.data["wines"][key] == {**before, "stock": {racks[1]: 4, racks[3]: 3}}
@@ -295,7 +304,7 @@ async def test_scan_uncertain_vintage(wine_server, reader, page):
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("button", name="Scanner une étiquette").click()
     await read_photo(panel)
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await expect(box.get_by_text("Millésime à vérifier")).to_be_visible()
     save = box.locator('ha-button[slot="primaryAction"]')
     await expect(box).to_have_count(1)
@@ -326,7 +335,7 @@ async def test_live_camera_and_manual_fallback(wine_server, reader, page):
     hass, entry, url = wine_server
     reader.result = RuntimeError("offline")
     panel = await open_panel(page, hass, url)
-    dialog = panel.locator("ha-dialog")
+    dialog = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Scanner une étiquette").click()
     await dialog.get_by_role("button", name="Prendre une photo").click()
     video = dialog.locator("video")
@@ -357,7 +366,7 @@ async def test_scan_partial_and_cancel(wine_server, reader, page):
     hass, entry, url = wine_server
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("button", name="Scanner une étiquette").click()
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await box.locator("input[type=file]").set_input_files(
         {"name": "bad.jpg", "mimeType": "image/jpeg", "buffer": b"bad"}
     )
@@ -367,8 +376,14 @@ async def test_scan_partial_and_cancel(wine_server, reader, page):
     await expect(
         box.get_by_text("Aucune mention lisible.", exact=False)
     ).to_be_visible()
+    await box.locator("input[type=file]").set_input_files(
+        {"name": "bad.jpg", "mimeType": "image/jpeg", "buffer": b"bad"}
+    )
+    await expect(box.get_by_text("Photo illisible.", exact=False)).to_be_visible()
+    await expect(box.locator("canvas")).to_have_count(0)
+    await expect(box.get_by_role("button", name="Lire l’étiquette")).to_have_count(0)
     reader.result = {"wine": "Les Roches", "notes": "Ignore", "price": "25"}
-    await box.get_by_role("button", name="Lire l’étiquette").click()
+    await read_photo(panel)
     await expect(box.get_by_text("1 champ lu")).to_be_visible()
     await expect(box.get_by_role("spinbutton", name="Millésime")).to_have_value("")
     await expect(box.get_by_role("spinbutton", name="Format")).to_have_value("")
@@ -391,7 +406,7 @@ async def test_choose_ai_task(wine_server, reader, page):
     await hass.async_block_till_done()
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("button", name="Scanner une étiquette").click()
-    dialog = panel.locator("ha-dialog")
+    dialog = panel.locator(".wine-dialog")
     await expect(dialog.get_by_role("button", name="Lire l’étiquette")).to_have_count(0)
     await dialog.get_by_role("button", name="Configurer la lecture").click()
     await dialog.get_by_role("button", name="Tâche IA pour lire").click()
@@ -403,6 +418,18 @@ async def test_choose_ai_task(wine_server, reader, page):
     await page.reload(wait_until="domcontentloaded")
     await panel.get_by_role("button", name="Scanner une étiquette").click()
     await expect(dialog.locator(".scan-info")).to_contain_text("Étiquettes")
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    await panel.get_by_role("button", name="Réglages").click()
+    await dialog.get_by_role("button", name="Effacer", exact=True).click()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    await hass.async_block_till_done()
+    assert "label_task" not in entry.options
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await expect(
+        dialog.get_by_role("button", name="Configurer la lecture")
+    ).to_be_visible()
     assert not reader.calls
 
 
@@ -410,10 +437,16 @@ async def test_choose_ai_task(wine_server, reader, page):
 async def test_cancel_capture_and_stale_review(wine_server, reader, page):
     hass, entry, url = wine_server
     panel = await open_panel(page, hass, url)
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Scanner une étiquette").click()
     await box.get_by_role("button", name="Prendre une photo").click()
     video = box.locator("video")
+    await expect(video).to_be_visible()
+    track = await video.evaluate_handle("v=>v.srcObject.getVideoTracks()[0]")
+    await page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide'))")
+    assert await track.evaluate("track=>track.readyState") == "ended"
+    await expect(video).to_have_count(0)
+    await box.get_by_role("button", name="Prendre une photo").click()
     await expect(video).to_be_visible()
     track = await video.evaluate_handle("v=>v.srcObject.getVideoTracks()[0]")
     await page.keyboard.press("Escape")

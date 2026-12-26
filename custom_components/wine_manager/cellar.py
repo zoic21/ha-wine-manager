@@ -1,6 +1,7 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
+from unicodedata import normalize
 from uuid import uuid4
 
 import probatio as vol
@@ -90,10 +91,17 @@ def total(data, rack=None):
     )
 
 
+def normalized(value):
+    return " ".join(normalize("NFC", value).casefold().split())
+
+
 def identity(wine):
-    return tuple(
-        " ".join(wine.get(key, "").casefold().split()) for key in ("producer", "wine")
-    ) + (wine.get("vintage"), wine["format"])
+    return (
+        normalized(wine.get("producer", "")),
+        normalized(wine["wine"]),
+        wine.get("vintage"),
+        wine["format"],
+    )
 
 
 def set_rack(data, change):
@@ -102,9 +110,8 @@ def set_rack(data, change):
     if key and key not in racks:
         raise ValueError("Clayette introuvable.")
     name = change["name"]
-    if any(
-        k != key and r["name"].casefold() == name.casefold() for k, r in racks.items()
-    ):
+    signature = normalized(name)
+    if any(k != key and normalized(r["name"]) == signature for k, r in racks.items()):
         raise ValueError("Ce nom de clayette existe déjà.")
     capacity = change.get("capacity")
     if key and capacity and total(data, key) > capacity:

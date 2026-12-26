@@ -12,6 +12,7 @@ import {
   periods,
   orders,
   description,
+  winePreview,
   matches,
   countStock,
   bottles,
@@ -60,7 +61,11 @@ class WineManagerPanel extends HTMLElement {
   }
 
   set route(route) {
-    this.page = pages.find(([path]) => path === route.path) || pages[0];
+    const next = pages.find(([path]) => path === route.path) || pages[0];
+    if (this.page === next) return;
+    this.page = next;
+    this.shadowRoot.querySelector(".drawer")?.close();
+    for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.open = false;
     if (this.layout) this.renderPage();
   }
 
@@ -75,18 +80,30 @@ class WineManagerPanel extends HTMLElement {
     if (!this.layout) this.build();
     this.resize.observe(this);
     this.subscription = this._hass.connection
-      .subscribeMessage(
-        (snapshot) => {
-          this.data = snapshot;
-          this.stock = countStock(snapshot.wines);
-          this.shadowRoot.querySelector(".drawer")?.close();
-          this.renderPage();
-        },
-        { type: "wine_manager/subscribe" },
-      )
+      .subscribeMessage((snapshot) => this.updateInventory(snapshot), { type: "wine_manager/subscribe" })
       .catch(() => {
         this.main.replaceChildren(el("ha-alert", { alertType: "error" }, "Cave indisponible. Rouvrez le panneau."));
       });
+  }
+
+  updateInventory(snapshot) {
+    // An unrelated movement must not interrupt someone's search or open wine.
+    const drawer = this.shadowRoot.querySelector(".drawer[open]");
+    if (drawer) {
+      const id = drawer.dataset.wineId;
+      const wine = this.data.wines[id];
+      const renamed = Object.keys(wine.stock).some(
+        (key) => this.data.racks[key].name !== snapshot.racks[key]?.name,
+      );
+      const staleReceipt = drawer.querySelector(".scan-receipt") && this.data.revision !== snapshot.revision;
+      if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) drawer.close();
+    }
+    const searching = this.main.querySelector("ha-input-search:focus-within");
+    this.data = snapshot;
+    this.stock = countStock(snapshot.wines);
+    this.renderPage();
+    const input = searching && this.main.querySelector("ha-input-search");
+    if (input) input.updateComplete.then(() => input.focus());
   }
 
   disconnectedCallback() {
@@ -95,7 +112,7 @@ class WineManagerPanel extends HTMLElement {
     this.subscription?.then((unsubscribe) => unsubscribe?.());
     this.shadowRoot.querySelector(".drawer")?.close();
     this.cancelFlow?.();
-    this.shadowRoot.querySelector("ha-dialog")?.remove();
+    for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.remove();
   }
 
   build() {
@@ -226,9 +243,9 @@ class WineManagerPanel extends HTMLElement {
     return form;
   }
 
-  dialog(headerTitle, closeLabel) {
+  dialog(headerTitle, closeLabel, longForm = false) {
     this.notify("");
-    const dialog = el("ha-dialog", { headerTitle });
+    const dialog = el(longForm ? "ha-dialog" : "ha-adaptive-dialog", { headerTitle, className: "wine-dialog" });
     const close = el(
       "ha-button",
       {
@@ -249,13 +266,18 @@ class WineManagerPanel extends HTMLElement {
     return { dialog, form, footer };
   }
 
-  notify(message, undo) {
-    const action = undo ? { text: "Annuler", action: () => this.save({ action: "undo" }, undo) } : undefined;
+  async undo(revision, uploaded) {
+    const saved = await this.save({ action: "undo" }, revision);
+    if (saved && uploaded) await this.discardPhoto(uploaded);
+  }
+
+  notify(message, revision, uploaded) {
+    const action = revision ? { text: "Annuler", action: () => this.undo(revision, uploaded) } : undefined;
     this.dispatchEvent(
       new CustomEvent("hass-notification", {
         bubbles: true,
         composed: true,
-        detail: { id: "wine-manager", message, action, duration: !message ? 0 : undo ? 8500 : 4500 },
+        detail: { id: "wine-manager", message, action, duration: !message ? 0 : action ? 8500 : 4500 },
       }),
     );
   }
@@ -268,6 +290,8 @@ class WineManagerPanel extends HTMLElement {
 
   async save(change, revision, dialog, photo) {
     if (this.busy || !this.admin) return;
+    if (dialog && revision !== this.data.revision)
+      return this.error(dialog, "La cave a changé. Rouvrez la fiche ou le formulaire.");
     this.busy = true;
     let uploaded;
     try {
@@ -291,6 +315,7 @@ class WineManagerPanel extends HTMLElement {
         this.notify(
           bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + (this.data.racks[rack]?.name || "Clayette 1"),
           updated,
+          uploaded,
         );
       }
       return updated;
@@ -435,7 +460,7 @@ class WineManagerPanel extends HTMLElement {
         dialog.open = false;
         this.addWine(true, rack);
       },
-      "plain",
+      "filled",
       "camera-outline",
     );
   }
@@ -448,10 +473,22 @@ class WineManagerPanel extends HTMLElement {
         ? "Offrir des bouteilles"
         : "Choisir la clayette";
     const box = this.dialog(heading, "Annuler");
-    const revision = this.data.revision;
-    if (!id) {
+    const { revision, wines } = this.data;
+    const selected = id || Object.keys(wines)[0];
+    const preview = el("div");
+    preview.append(winePreview(wines[selected]));
+    box.dialog.append(preview);
+    const position = this.position(box.dialog, { rack, id: selected, removing: !adding });
+    if (id) box.form.remove();
+    else {
       box.form.schema = [select("id", this.wineOptions())];
-      box.form.data = { id: Object.keys(this.data.wines)[0] };
+      box.form.data = { id: selected };
+      box.form.addEventListener("value-changed", () => {
+        const key = box.form.data.id;
+        preview.replaceChildren(winePreview(wines[key]));
+        position.selectWine(key);
+      });
+      box.dialog.prepend(this.scanButton(box.dialog, rack));
       box.dialog.append(
         button(
           "Créer une nouvelle référence",
@@ -462,17 +499,15 @@ class WineManagerPanel extends HTMLElement {
           "plain",
           "plus",
         ),
-        this.scanButton(box.dialog, rack),
       );
-    } else box.dialog.prepend(el("strong", { className: "choice" }, description(this.data.wines[id])));
-    const position = this.position(box, rack, id, !adding);
+    }
     this.submit(box, adding ? "Ajouter" : action === "gift" ? "Offrir" : "Ouvrir", (data) => {
-      const args = position();
+      const args = position.read();
       if (args) return this.save({ action, id: id || data.id, ...args }, revision, box.dialog);
     });
   }
 
-  position(box, initial, id, removing = false, onQuantity) {
+  position(container, { rack, id, removing = false, onQuantity }) {
     const stock = removing ? this.data.wines[id].stock : null;
     const choices = Object.entries(this.data.racks)
       .filter(([id]) => !stock || stock[id])
@@ -486,12 +521,7 @@ class WineManagerPanel extends HTMLElement {
         };
       });
     const place = this.form(choices.length ? [select("rack", choices)] : []);
-    const fixed = initial || (choices.length === 1 ? choices[0].value : undefined);
-    const selectRack = () => {
-      const wine = this.data.wines[id || box.form.data.id];
-      place.data = clean({ rack: fixed || singleRack(wine) });
-    };
-    selectRack();
+    let chosen = rack || (choices.length === 1 ? choices[0].value : undefined);
     const less = iconButton("Retirer une bouteille", "minus", () => change(-1));
     const more = iconButton("Ajouter une bouteille", "plus", () => change(1));
     let n = 1;
@@ -501,14 +531,14 @@ class WineManagerPanel extends HTMLElement {
       value.textContent = n;
       less.disabled = n === 1;
       onQuantity?.(n);
+      check();
     };
-    change(0);
     const note = el("ha-alert", { alertType: "warning", hidden: true });
-    const check = () => {
+    const check = (submitted = false) => {
       const rack = place.data.rack;
-      if (rack) box.dialog.querySelector("ha-alert[alert-type=error]")?.remove();
       if (choices.length && !rack) {
-        note.hidden = true;
+        note.textContent = "Choisissez la clayette.";
+        note.hidden = !submitted;
         return false;
       }
       const enough = stock ? n <= stock[rack] : n <= this.remaining(rack);
@@ -523,33 +553,34 @@ class WineManagerPanel extends HTMLElement {
       }
       return enough;
     };
-    if (box.form.data.id)
-      box.form.addEventListener("value-changed", () => {
-        selectRack();
-        check();
-      });
-    place.addEventListener("value-changed", check);
+    const selectWine = (key) => {
+      place.data = clean({ rack: chosen || singleRack(this.data.wines[key]) });
+      change(0);
+    };
+    place.addEventListener("value-changed", () => {
+      chosen = place.data.rack;
+      check();
+    });
     const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), less, value, more);
-    step.addEventListener("click", check);
-    (box.placement || box.dialog).append(
+    container.append(
       step,
       choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
       note,
     );
-    check();
-    return () => {
-      if (!check()) {
-        if (choices.length && !place.data.rack) this.error(box.dialog, "Choisissez la clayette.");
-        else note.scrollIntoView({ block: "nearest" });
+    selectWine(id);
+    const read = () => {
+      if (!check(true)) {
+        note.scrollIntoView({ block: "nearest" });
         return null;
       }
       return clean({ rack: place.data.rack, quantity: n });
     };
+    return { read, selectWine };
   }
 
   editor(id, rack, label) {
     const revision = this.data.revision;
-    const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", "Annuler");
+    const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", "Annuler", true);
     const { dialog, form } = box;
     if (!id && !label) dialog.prepend(this.scanButton(dialog, rack));
     const data = { ...(this.data.wines[id] || { format: 75, color: "Rouge" }) };
@@ -563,8 +594,7 @@ class WineManagerPanel extends HTMLElement {
     }
     form.data = data;
     form.schema = [
-      { ...text("wine"), required: true },
-      text("producer"),
+      { ...grid({ ...text("wine"), required: true }, text("producer")), column_min_width: "200px" },
       grid(number("vintage", 1000, 9999), number("format", 1, 10000, 0.5)),
       grid(select("color", colors), number("price", 0, 1000000, 0.01)),
       text("area"),
@@ -580,7 +610,7 @@ class WineManagerPanel extends HTMLElement {
       photo.lastChild.textContent = file.files.length ? "Étiquette sélectionnée" : "Choisir une étiquette";
     };
     dialog.append(photo, file);
-    const position = id ? null : this.position(box, rack);
+    const position = id ? null : this.position(dialog, { rack });
     const extra = this.form(
       [
         group(
@@ -600,7 +630,7 @@ class WineManagerPanel extends HTMLElement {
     );
     dialog.append(extra);
     this.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
-      const args = position?.();
+      const args = position?.read();
       if (position && !args) return;
       const wine = clean({ ...form.data, ...extra.data });
       if (!wine.wine?.trim() || !wine.format) return this.error(dialog, "Indiquez la cuvée et le format.");
@@ -624,12 +654,12 @@ class WineManagerPanel extends HTMLElement {
       const step = await this._hass.callApi("POST", endpoint, { handler: this.config.entry_id });
       const url = endpoint + "/" + step.flow_id;
       const cancel = () => {
-        this.cancelFlow = undefined;
+        if (this.cancelFlow === cancel) this.cancelFlow = undefined;
         this._hass.callApi("DELETE", url).catch(() => {});
       };
-      if (!dialog.isConnected) return cancel();
+      if (!dialog.isConnected || !dialog.open) return cancel();
       this.cancelFlow = cancel;
-      dialog.addEventListener("closed", () => this.cancelFlow?.());
+      dialog.addEventListener("closed", cancel, { once: true });
       const view = step.data_schema.find((field) => field.name === "view");
       view.selector.select.options = Object.entries(views).map(([value, [label]]) => ({ value, label }));
       form.schema = step.data_schema;
@@ -641,7 +671,8 @@ class WineManagerPanel extends HTMLElement {
         try {
           const result = await this._hass.callApi("POST", url, form.data);
           if (result.type === "create_entry") {
-            this.cancelFlow = undefined;
+            dialog.removeEventListener("closed", cancel);
+            if (this.cancelFlow === cancel) this.cancelFlow = undefined;
             dialog.open = false;
             return;
           }

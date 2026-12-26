@@ -47,8 +47,9 @@ async def async_setup(hass, config):
 
 
 async def async_setup_entry(hass, entry):
-    entry.runtime_data = Cellar(hass, entry)
-    await entry.runtime_data.load()
+    cellar = Cellar(hass, entry)
+    await cellar.load()
+    entry.runtime_data = cellar
     name = hass.data[_PANEL_NAME]
     await panel_custom.async_register_panel(
         hass,

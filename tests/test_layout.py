@@ -1,0 +1,51 @@
+"""Small-screen regression checks against Home Assistant's actual controls."""
+
+import os
+
+import pytest
+from playwright.async_api import async_playwright, expect
+from test_cellar import WINE, change
+from test_panel import check_width, open_panel
+
+
+@pytest.mark.asyncio
+async def test_long_labels_and_large_stock(wine_server):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="Clayette " + "A" * 140, capacity=100000)
+    rack = next(iter(cellar.data["racks"]))
+    wine = {**WINE, "wine": "Les Roches " * 13, "producer": "P" * 500}
+    await change(cellar, "create", rack=rack, wine=wine, quantity=100000)
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 320, "height": 640}, is_mobile=True, has_touch=True
+        )
+        panel = await open_panel(page, hass, url)
+        await check_width(panel)
+        search = panel.get_by_role("searchbox", name="Rechercher un vin")
+        await search.fill("Introuvable")
+        await expect(panel.locator(".face")).to_have_count(0)
+        await panel.get_by_role("button", name="Effacer", exact=True).click()
+        await expect(panel.locator(".face")).to_have_count(1)
+
+        await panel.get_by_role("button", name="Liste", exact=True).click()
+        await check_width(panel)
+        assert await panel.locator(".step strong").evaluate(
+            "amount => amount.getClientRects().length === 1"
+        )
+        await panel.locator(".face").click()
+        await panel.get_by_text(
+            "Ma dégustation", exact=True
+        ).scroll_into_view_if_needed()
+        assert await panel.locator(".scroll").evaluate(
+            "el => el.scrollWidth <= el.clientWidth"
+        )
+        await panel.locator(".places ha-button").click()
+        await expect(panel.locator(".cork")).to_have_text("×100000")
+        assert await panel.locator(".cork").evaluate(
+            "el => el.scrollWidth <= el.clientWidth"
+        )
+        await check_width(panel)
+        await browser.close()

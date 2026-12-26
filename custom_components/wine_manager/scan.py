@@ -1,6 +1,8 @@
 """Read a cropped label with the image-capable AI Task selected by the admin."""
 
 import asyncio
+import re
+from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -42,10 +44,15 @@ def parse_reading(data):
         if value is None or isinstance(value, bool):
             continue
         try:
-            if key in YEARS:
-                value = int(str(value).strip())
-            elif key == "format":
-                value = float(str(value).replace(",", "."))
+            if isinstance(value, str):
+                value = value.strip()
+                # Python's numeric conversions also accept separators such as 2_023.
+                if key in YEARS and re.fullmatch(r"\d{4}", value):
+                    value = int(value)
+                elif key == "format" and re.fullmatch(r"\d+(?:[.,]\d+)?", value):
+                    value = float(value.replace(",", "."))
+            elif key in YEARS and isinstance(value, float) and value.is_integer():
+                value = int(value)
             value = WINE[key](value)
         except (ValueError, vol.Invalid, TypeError):
             continue
@@ -54,7 +61,9 @@ def parse_reading(data):
     if values.get("start", 0) > values.get("end", 9999):
         del values["start"], values["end"]
     uncertain = data.get("uncertain", [])
-    if not isinstance(uncertain, list):
+    if not isinstance(uncertain, list) or (
+        uncertain and not any(k in uncertain for k in LABEL)
+    ):
         uncertain = LABEL
     return {
         "fields": {k: values[k] for k in LABEL if k in values},
@@ -72,6 +81,26 @@ def save_crop(path, payload):
         pixels = image.convert("RGB")
         pixels.info.clear()
         pixels.save(path, quality=92)
+
+
+@asynccontextmanager
+async def label_attachment(hass, directory, payload):
+    """Expose the cropped label to AI Task only for the duration of this request."""
+    path = Path(directory) / f".wine-manager-{uuid4().hex}.jpg"
+    writing = hass.async_add_executor_job(save_crop, path, payload)
+    try:
+        await asyncio.shield(writing)
+        yield {
+            "media_content_id": media_source.generate_media_source_id(
+                media_source.DOMAIN, f"local/{path.name}"
+            ),
+            "media_content_type": "image/jpeg",
+        }
+    finally:
+        # Disconnecting the client cancels the handler, not the executor thread.
+        if not writing.done():
+            await asyncio.gather(writing, return_exceptions=True)
+        await asyncio.shield(hass.async_add_executor_job(path.unlink, True))
 
 
 class ScanView(HomeAssistantView):
@@ -97,37 +126,23 @@ class ScanView(HomeAssistantView):
             return self.json_message("Choisissez une autre photo.", 400)
 
         payload = await request.read()
-        path = Path(directory) / f".wine-manager-{uuid4().hex}.jpg"
         try:
-            try:
-                await hass.async_add_executor_job(save_crop, path, payload)
-            except (OSError, ValueError, Image.DecompressionBombError):
-                return self.json_message(
-                    "Photo illisible ou stockage indisponible.", 400
-                )
-            attachment = media_source.generate_media_source_id(
-                media_source.DOMAIN, f"local/{path.name}"
-            )
-            try:
-                async with asyncio.timeout(60):
-                    result = await ai_task.async_generate_data(
-                        hass,
-                        entity_id=entity,
-                        task_name="Wine Manager · Étiquette",
-                        instructions=INSTRUCTIONS,
-                        structure=STRUCTURE,
-                        attachments=[
-                            {
-                                "media_content_id": attachment,
-                                "media_content_type": "image/jpeg",
-                            }
-                        ],
-                        context=self.context(request),
+            async with label_attachment(hass, directory, payload) as attachment:
+                try:
+                    async with asyncio.timeout(60):
+                        result = await ai_task.async_generate_data(
+                            hass,
+                            entity_id=entity,
+                            task_name="Wine Manager · Étiquette",
+                            instructions=INSTRUCTIONS,
+                            structure=STRUCTURE,
+                            attachments=[attachment],
+                            context=self.context(request),
+                        )
+                    return self.json(parse_reading(result.data))
+                except Exception:  # noqa: BLE001 - AI providers may include the photo in errors.
+                    return self.json_message(
+                        "Lecture indisponible. Réessayez ou saisissez le vin.", 503
                     )
-            except Exception:  # noqa: BLE001 - AI providers may include the photo in errors.
-                return self.json_message(
-                    "Lecture indisponible. Réessayez ou saisissez le vin.", 503
-                )
-            return self.json(parse_reading(result.data))
-        finally:
-            await hass.async_add_executor_job(path.unlink, True)
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return self.json_message("Photo illisible ou stockage indisponible.", 400)

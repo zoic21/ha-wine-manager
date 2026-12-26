@@ -62,7 +62,7 @@ async function labelFile(canvas) {
 }
 
 export function scan(p, rack) {
-  const { dialog, form, footer } = p.dialog("Scanner l’étiquette", "Fermer");
+  const { dialog, form, footer } = p.dialog("Scanner l’étiquette", "Fermer", true);
   form.remove();
   const task = p.config.options.label_task;
   const stage = el("div", { className: "scan-stage" });
@@ -75,7 +75,6 @@ export function scan(p, rack) {
   const abort = new AbortController();
   let stream,
     canvas,
-    pending = false,
     generation = 0;
   const active = () => dialog.isConnected && dialog.open && !abort.signal.aborted;
   function stopCamera() {
@@ -95,6 +94,18 @@ export function scan(p, rack) {
         (p._hass.states[task]?.attributes.friendly_name || task) +
         " pour la lecture."
       : "La lecture d’étiquette nécessite une tâche IA dans les réglages. La saisie manuelle reste disponible.";
+  }
+  function reset() {
+    stopCamera();
+    canvas = null;
+    read.hidden = true;
+    camera.lastChild.textContent = "Prendre une photo";
+    stage.replaceChildren(
+      icon("bottle-wine-outline"),
+      el("span", {}, "Photographiez l’étiquette ou choisissez une image"),
+    );
+    controls.replaceChildren();
+    message();
   }
   function show(source) {
     const cropper = crop(source);
@@ -116,20 +127,36 @@ export function scan(p, rack) {
     const file = picker.files[0];
     if (!file) return;
     const current = ++generation;
+    reset();
     const image = new Image();
     image.src = URL.createObjectURL(file);
     try {
       await image.decode();
       if (active() && generation === current) show(image);
     } catch {
-      info.textContent = "Photo illisible. Choisissez une autre image ou saisissez le vin.";
+      if (active() && generation === current)
+        info.textContent = "Photo illisible. Choisissez une autre image ou saisissez le vin.";
     } finally {
       URL.revokeObjectURL(image.src);
     }
   };
+  function suspend() {
+    if (canvas) return;
+    generation++;
+    if (stream) reset();
+  }
+  window.addEventListener("pagehide", suspend, { signal: abort.signal });
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) suspend();
+    },
+    { signal: abort.signal },
+  );
   async function startCamera() {
     const current = ++generation;
     if (!navigator.mediaDevices?.getUserMedia) return choose(true);
+    reset();
     try {
       const feed = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } },
@@ -140,10 +167,7 @@ export function scan(p, rack) {
         return;
       }
       stream = video.srcObject = feed;
-      canvas = null;
       stage.replaceChildren(el("div", { className: "scan-live" }, video, frame));
-      controls.replaceChildren();
-      read.hidden = true;
       camera.lastChild.textContent = "Capturer";
       info.textContent = "Cadrez l’étiquette puis prenez la photo.";
     } catch {
@@ -183,11 +207,15 @@ export function scan(p, rack) {
     "plain",
     "pencil-outline",
   );
+  function reading(busy) {
+    stage.inert = controls.inert = busy;
+    read.disabled = gallery.disabled = camera.disabled = busy;
+  }
   const read = button(
     "Lire l’étiquette",
     async () => {
-      if (!canvas || pending || !task) return;
-      pending = stage.inert = controls.inert = read.disabled = gallery.disabled = camera.disabled = true;
+      if (!canvas || read.disabled || !task) return;
+      reading(true);
       info.textContent = "Lecture de l’étiquette en cours…";
       try {
         const file = await labelFile(canvas);
@@ -207,16 +235,14 @@ export function scan(p, rack) {
       } catch {
         if (active()) info.textContent = "Lecture impossible. Réessayez ou saisissez le vin.";
       } finally {
-        pending = stage.inert = controls.inert = read.disabled = gallery.disabled = camera.disabled = false;
+        reading(false);
       }
     },
     "accent",
     "text-recognition",
   );
   read.slot = "primaryAction";
-  read.hidden = true;
   footer.append(read);
-  stage.append(icon("bottle-wine-outline"), el("span", {}, "Photographiez l’étiquette ou choisissez une image"));
   actions.append(camera, gallery, manual);
   if (!task)
     actions.append(
@@ -231,11 +257,11 @@ export function scan(p, rack) {
       ),
     );
   dialog.append(stage, controls, actions, info, picker);
-  message();
+  reset();
 }
 
 // Missing or uncertain identity fields never imply a restock.
-const normal = (value) => (value || "").trim().replace(/\s+/g, " ").toLowerCase();
+const normal = (value) => (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 function same(a, b) {
   return (
     normal(a.wine) === normal(b.wine) &&
@@ -246,12 +272,12 @@ function same(a, b) {
 }
 
 function review(p, rack, file, { fields: values, uncertain, suggestions }) {
-  const box = p.dialog("Ajouter un vin", "Annuler");
+  const box = p.dialog("Ajouter un vin", "Annuler", true);
   const { dialog, form } = box;
   form.remove();
   const { revision, wines, racks } = p.data;
   const entries = Object.entries(wines);
-  let existing, position;
+  let existing;
   const pending = new Set(uncertain);
   const title = el("strong");
   const again = button(
@@ -308,9 +334,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
 
   const submit = p.submit(box, "Ajouter", async () => {
     if (pending.size) return;
-    if (p.data.revision !== revision)
-      return p.error(dialog, "La cave a changé. Vérifiez le stock avant de reprendre.");
-    const args = position();
+    const args = position.read();
     if (!args) return;
     const cost = clean(price.data);
     const wine = clean({ ...values, ...(optIn.data.useSuggestions ? suggestions : {}), ...cost });
@@ -378,6 +402,15 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     field(number("format", 1, 10000, 0.5)),
   );
 
+  const position = p.position(placement, {
+    rack,
+    onQuantity: (n) => {
+      submit.textContent = "Ajouter " + bottles(n);
+      if (existing) after.textContent = bottles(quantity(wines[existing]) + n);
+    },
+  });
+  placement.append(price);
+
   function show(id) {
     existing = id;
     const w = wines[id];
@@ -407,12 +440,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
       );
     }
     candidates();
-    placement.replaceChildren();
-    position = p.position({ ...box, placement }, rack, id, false, (n) => {
-      submit.textContent = "Ajouter " + bottles(n);
-      if (w) after.textContent = bottles(quantity(w) + n);
-    });
-    placement.append(price);
+    position.selectWine(id);
   }
   const exact =
     !pending.size &&

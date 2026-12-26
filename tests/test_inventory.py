@@ -57,7 +57,7 @@ async def test_inventory(wine_server, width, scheme):
         await button("Ouvrir").click()
         await expect(panel.locator(".totals strong").first).to_have_text("31")
         assert cellar.data["wines"][key]["stock"] == {racks[1]: 3, racks[3]: 2}
-        await expect(panel.locator("ha-dialog")).to_have_count(0)
+        await expect(panel.locator(".wine-dialog")).to_have_count(0)
         await (
             page.locator("ha-toast")
             .get_by_role("button", name="Annuler", exact=True)
@@ -85,7 +85,7 @@ async def test_create(wine_server):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         panel = await open_panel(page, hass, url)
-        box = panel.locator("ha-dialog")
+        box = panel.locator(".wine-dialog")
         await panel.get_by_role("button", name="Ajouter", exact=True).click()
 
         await box.get_by_role("textbox", name="Cuvée").fill("Les Terrasses")
@@ -170,7 +170,7 @@ async def test_filters_and_read_only(wine_server):
         await expect(panel.locator(".face")).to_have_count(1)
         await expect(panel.locator(".face")).to_contain_text("Estivale")
         await panel.locator(".totals button").first.click()
-        search = panel.locator("ha-input input")
+        search = panel.get_by_role("searchbox", name="Rechercher un vin")
         await search.fill("muriers")
         await expect(panel.locator(".face")).to_have_count(1)
         await panel.locator(".face").click()
@@ -190,7 +190,7 @@ async def test_filters_and_read_only(wine_server):
         await expect(panel.locator(".face").first).to_contain_text("Chablis")
         await panel.get_by_role("button", name="Clayettes", exact=True).click()
         await panel.get_by_role("button", name="Localiser", exact=True).click()
-        box = panel.locator("ha-dialog")
+        box = panel.locator(".wine-dialog")
         await box.get_by_role("textbox").fill("muriers")
         await expect(box.locator(".matches button")).to_have_count(1)
         await box.get_by_role("button", name="Les Terrasses").click()
@@ -214,7 +214,7 @@ async def test_rack_capacity(wine_server):
             viewport={"width": 320, "height": 700}, is_mobile=True
         )
         panel = await open_panel(page, hass, url)
-        box = panel.locator("ha-dialog")
+        box = panel.locator(".wine-dialog")
 
         def button(name):
             return panel.get_by_role("button", name=name, exact=True)
@@ -285,13 +285,15 @@ async def test_restock_location(wine_server, mobile_page):
     cellar = entry.runtime_data
     key, racks = await example(cellar)
     panel = await open_panel(page, hass, url)
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     save = box.get_by_role("button", name="Ajouter", exact=True)
+    await expect(box.locator(".choice")).to_contain_text("6 bouteilles en cave")
     await save.click()
     await expect(box.get_by_text("Choisissez la clayette.")).to_be_visible()
     await box.get_by_role("button", name="Vin", exact=False).first.click()
     await page.get_by_role("menuitem", name="Gamay").click()
+    await expect(box.locator(".choice")).to_contain_text("5 bouteilles en cave")
     await save.click()
     await expect(panel.locator(".totals strong").first).to_have_text("33")
     gamay = next(w for w in cellar.data["wines"].values() if w["wine"] == "Gamay")
@@ -299,7 +301,7 @@ async def test_restock_location(wine_server, mobile_page):
     assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 2}
     await expect(box).to_have_count(0)
     revision = cellar.data["revision"]
-    await panel.locator("ha-input input").fill("Gamay")
+    await panel.get_by_role("searchbox", name="Rechercher un vin").fill("Gamay")
     await expect(panel.locator(".face")).to_contain_text("Gamay")
     await panel.get_by_role("button", name="Ajouter une bouteille de Gamay").click()
     await expect(
@@ -315,7 +317,7 @@ async def test_cancel_photo_upload(wine_server, mobile_page):
     hass, entry, url = wine_server
     page = mobile_page
     panel = await open_panel(page, hass, url)
-    box = panel.locator("ha-dialog")
+    box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     await box.get_by_role("textbox", name="Cuvée").fill("Gamay")
     await box.locator('input[type="file"]').set_input_files(PHOTO)
@@ -338,4 +340,44 @@ async def test_cancel_photo_upload(wine_server, mobile_page):
     await expect(box).to_have_count(0)
     assert not entry.runtime_data.data["wines"]
     assert not entry.runtime_data.data["history"]
+    assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
+
+
+@pytest.mark.asyncio
+async def test_live_inventory_preserves_search_and_detail(wine_server, mobile_page):
+    """A movement from another device should not interrupt the user's reading."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    panel = await open_panel(mobile_page, hass, url)
+    search = panel.get_by_role("searchbox", name="Rechercher un vin")
+    await search.fill("Gamay")
+    await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+    await expect(panel.locator(".totals strong").first).to_have_text("31")
+    await expect(search).to_be_focused()
+    await expect(search).to_have_value("Gamay")
+    await panel.locator(".face").click()
+    await expect(panel.locator(".drawer")).to_be_visible()
+    await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+    await expect(panel.locator(".totals strong").first).to_have_text("30")
+    await expect(panel.locator(".drawer")).to_be_visible()
+    await mobile_page.keyboard.press("Escape")
+    await expect(panel.locator(".face")).to_contain_text("Gamay")
+
+
+@pytest.mark.asyncio
+async def test_undo_manual_photo(wine_server, mobile_page):
+    hass, entry, url = wine_server
+    panel = await open_panel(mobile_page, hass, url)
+    box = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await box.get_by_role("textbox", name="Cuvée").fill("Gamay")
+    await box.locator('input[type="file"]').set_input_files(PHOTO)
+    await box.get_by_role("button", name="Ajouter", exact=True).click()
+    await expect(panel.locator(".face img")).to_be_visible()
+    assert await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
+    await mobile_page.locator("ha-toast").get_by_role("button", name="Annuler").click()
+    await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
+    assert not entry.runtime_data.data["wines"]
+    assert entry.runtime_data.data["history"][-1]["cancelled_at"]
     assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")

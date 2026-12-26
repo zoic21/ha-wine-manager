@@ -60,7 +60,7 @@ async def test_panel(wine_server, width, theme):
         )
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         panel = await open_panel(page, hass, url)
-        dialog = panel.locator("ha-dialog")
+        dialog = panel.locator(".wine-dialog")
 
         def button(label):
             return panel.get_by_role("button", name=label, exact=True)

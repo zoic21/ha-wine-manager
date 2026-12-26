@@ -6,7 +6,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import DOMAIN
-from .cellar import total
+from .cellar import Cellar, total
 
 
 class WineManagerFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -30,11 +30,14 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
         errors = {}
         if user_input is not None:
             capacity = user_input.get("capacity")
-            cellar = getattr(self.config_entry, "runtime_data", None)
             if capacity is not None and not float(capacity).is_integer():
                 errors["capacity"] = "invalid_capacity"
-            elif capacity and cellar:
-                # Wait for any stock change being saved before checking the limit.
+            elif capacity:
+                # The settings form can stay open while the integration is unloaded.
+                cellar = getattr(self.config_entry, "runtime_data", None)
+                if cellar is None:
+                    cellar = Cellar(self.hass, self.config_entry)
+                    await cellar.load()
                 async with cellar.lock:
                     if capacity < total(cellar.data):
                         errors["capacity"] = "capacity_below_stock"
