@@ -1,5 +1,19 @@
 # Versions de Wine Manager
 
+## 0.2.0-dev.2
+
+**J2 · Correctifs de gestion du stock**
+
+- Un double appui sur la dernière bouteille d’un vin ne retire plus de bouteille du vin suivant.
+- Lors d’un réassort, Wine Manager propose la clayette du vin si elle est unique. Si le vin occupe plusieurs clayettes, vous choisissez l’emplacement. Si la clayette est pleine, le panneau propose une autre place disponible.
+- La grille et la liste indiquent les formats différents de 75 cl pour distinguer, par exemple, une bouteille et un magnum de la même cuvée.
+- Annuler pendant l’envoi de l’étiquette laisse la fiche et le stock intacts. Wine Manager demande à Home Assistant de supprimer la photo qui vient d’être envoyée.
+- La vérification de la capacité tient compte des entrées en cours d’enregistrement. Les calculs par clayette et la préparation des mouvements sont allégés.
+
+**Mise à jour depuis la dev.1** — téléchargez la version `0.2.0-dev.2` dans HACS puis redémarrez Home Assistant. Conservez l’intégration existante pour retrouver vos réglages, vos fiches et votre stock.
+
+[Installation et premier essai](https://github.com/zoic21/ha-wine-manager/blob/0.2.0-dev.2/README.md#installation)
+
 ## 0.2.0-dev.1
 
 **J2 · Ma cave et gestion du stock**
