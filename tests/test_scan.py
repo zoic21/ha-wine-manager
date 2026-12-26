@@ -577,7 +577,13 @@ async def test_complete_reference(wine_server, reader, page):
         "aromas": "Cassis, poivre",
     }
     await complete.click()
-    await expect(dialog.locator(".complete-wine")).to_contain_text("À vérifier")
+    review = dialog.locator(".complete-wine details")
+    await expect(review).to_contain_text("À vérifier")
+    await review.locator("summary").click()
+    await expect(review.locator("small")).to_contain_text("Profil gustatif")
+    await expect(review.locator("small")).to_contain_text("Cépages")
+    await check_width(panel)
+    await review.locator("summary").click()
     await expect(dialog.get_by_role("button", name="Pays France")).to_be_visible()
     await expect(
         dialog.get_by_role("button", name="Région Vallée du Rhône")
@@ -780,3 +786,44 @@ async def test_scan_blend_without_cuvee(wine_server, reader, page):
     await expect(dialog.get_by_text("Déjà dans votre cave")).to_have_count(0)
     await page.keyboard.press("Escape")
     assert len(entry.runtime_data.data["history"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_scan_missing_volume(wine_server, reader, page):
+    """The suggested 75 cl must not hide a matching magnum or select a bottle."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    reader.result = {
+        "producer": "Les Vignes",
+        "wine": "Le Clos",
+        "color": "Rouge",
+        "vintage": 2022,
+    }
+    await change(cellar, "rack", name="Haut")
+    (rack,) = cellar.data["racks"]
+    for size in (75, 150):
+        await change(
+            cellar,
+            "create",
+            rack=rack,
+            wine=dict(reader.result, format=size),
+            quantity=1,
+        )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    dialog = panel.locator(".wine-dialog")
+    matches = dialog.locator(".scan-matches")
+    await expect(dialog.get_by_text("Déjà dans votre cave")).to_have_count(0)
+    await expect(matches).to_contain_text("150 cl")
+    await expect(matches).to_contain_text("75 cl")
+    await dialog.get_by_role("button", name="Format * 75 cl").click()
+    await page.get_by_role("option", name="150 cl", exact=True).click()
+    await expect(matches).not_to_contain_text("75 cl")
+    await matches.get_by_role("button", name="Compléter ce stock").click()
+    await expect(dialog.locator(".scan-known")).to_contain_text("150 cl")
+    await dialog.get_by_role("button", name="Ajouter 1 bouteille").click()
+    await expect(panel.locator(".scan-receipt")).to_be_visible()
+    assert {
+        w["format"]: sum(w["stock"].values()) for w in cellar.data["wines"].values()
+    } == {75: 1, 150: 2}

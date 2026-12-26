@@ -106,7 +106,9 @@
 .score-editor small { display: block; min-height: 2lh; margin-top: 12px; line-height: 1.45; color: var(--secondary-text-color); }
 .score-editor ha-form, .score-editor ha-button { margin-top: 12px; }
 
-.complete-wine { display: grid; gap: 8px; margin: 8px 0 16px; }
+.complete-wine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; margin: 8px 0 16px; }
+.complete-wine > :first-child, .complete-wine > small { grid-column: 1 / -1; }
+.complete-wine summary { cursor: pointer; font-size: 13px; font-weight: 500; padding-block: 12px; }
 .complete-wine small { line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; }
 .complete-wine small:empty, .scan-placement ha-form[hidden] { display: none; }
 .scan-placement ha-form:last-child, .attributes .blend, .attributes > div:last-child { grid-column: 1 / -1; }

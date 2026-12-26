@@ -157,9 +157,11 @@ def preview_item(data, key):
 
 def build_plan(data, stream, prices, capacity, user_id):
     """Run parsing, label conversion and validation off the event loop."""
-    existing = {identity(w) for w in data["wines"].values()}
+    references = list(data["wines"].values())
+    references.extend(m["source"] for m in data["history"] if "source" in m)
+    existing = {identity(w) for w in references}
     # Older imports with a single name stored it in the cuvée field.
-    for wine in data["wines"].values():
+    for wine in references:
         if not wine.get("producer") and wine.get("wine"):
             existing.add(identity({**wine, "producer": wine["wine"], "wine": ""}))
     racks = {normalized(r["name"]): k for k, r in data["racks"].items()}

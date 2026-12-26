@@ -232,3 +232,44 @@ def test_import_without_cuvee_and_previously_imported_name():
     added = data["wines"][data["history"][0]["wine"]]
     assert "wine" not in added and added["grapes"] == "Marsanne / Roussanne"
     assert added["format"] == 75
+
+
+@pytest.mark.asyncio
+async def test_reimport_after_edit_and_reload(wine_server):
+    """Completing a reference must not turn a repeated import into a restock."""
+    from custom_components.wine_manager.tracker import build_plan
+
+    hass, entry, _ = wine_server
+    row = dict(ROW, producer="", image="")
+
+    def preview(*rows):
+        cellar = entry.runtime_data
+        data = cellar.draft(cellar.data["revision"])
+        summary, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
+        return data, summary
+
+    initial, _ = preview(row, dict(row, location="Bas"))
+    cellar = entry.runtime_data
+    await cellar.commit(initial)
+    (key,) = cellar.data["wines"]
+    wine = cellar.data["wines"][key].copy()
+    del wine["stock"]
+    original = cellar.data["history"][0]
+    await change(cellar, "edit", id=key, wine=dict(wine, area="Chablis"))
+    assert "source" not in original
+    _, again = preview(row)
+    assert again["duplicates"] == 1 and again["bottles"] == 0
+
+    await change(
+        cellar, "edit", id=key, wine=dict(wine, producer="Les Vignes", wine="Clos")
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    _, again = preview(
+        row,
+        dict(row, location="Bas"),
+        dict(row, year=2020),
+        dict(row, bottle_format=1.5),
+    )
+    assert again["duplicates"] == 2 and again["count"] == 2 and again["bottles"] == 6
+    data = entry.runtime_data.data
+    assert len(data["history"]) == 2 and sum(data["wines"][key]["stock"].values()) == 6

@@ -82,7 +82,7 @@ export function label(w) {
       "span",
       { className: "paper", ariaHidden: "true" },
       icon("fruit-grapes-outline"),
-      el("b", {}, w.producer || w.wine),
+      el("b", {}, w.wine || w.producer),
       el("small", {}, w.vintage || "NM"),
     ),
   );

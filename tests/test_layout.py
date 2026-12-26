@@ -30,7 +30,15 @@ async def test_long_labels_and_large_stock(wine_server):
             viewport={"width": 320, "height": 640}, is_mobile=True, has_touch=True
         )
         panel = await open_panel(page, hass, url)
-        await check_width(panel)
+        for width in (660, 320):
+            await page.set_viewport_size({"width": width, "height": 640})
+            await check_width(panel)
+            assert await panel.locator(".grid .wine").evaluate("""card => {
+                const bottom = card.querySelector(".position").getBoundingClientRect().bottom;
+                return [...card.querySelectorAll(".paper > *")].every(
+                    el => !el.clientWidth || el.getBoundingClientRect().top >= bottom
+                );
+            }""")
         search = panel.get_by_role("searchbox", name="Rechercher un vin")
         await search.fill("Introuvable")
         await expect(panel.locator(".face")).to_have_count(0)

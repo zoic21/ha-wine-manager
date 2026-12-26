@@ -294,6 +294,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const count = Object.keys(values).length;
   // A default bottle size is not evidence that the label matches an existing wine.
   const identified = Boolean(values.producer && values.wine && values.vintage && values.format);
+  let formatKnown = values.format != null;
   values.format ??= 75;
   let existing;
   const pending = new Set(uncertain);
@@ -397,7 +398,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     if (existing || (!producer && !cuvee)) return;
     const likely = entries.filter(([, wine]) => {
       if (values.vintage && !pending.has("vintage") && values.vintage !== wine.vintage) return false;
-      if (values.format && !pending.has("format") && values.format !== wine.format) return false;
+      if (formatKnown && !pending.has("format") && values.format !== wine.format) return false;
       if (producer && wine.producer) {
         return producer === normal(wine.producer) && (!cuvee || !wine.wine || cuvee === normal(wine.wine));
       }
@@ -432,6 +433,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     if (pending.has(key)) wrap.append(warn);
     input.addEventListener("value-changed", () => {
       values[key] = wineValue(key, input.data[key]);
+      if (key === "format") formatKnown = Boolean(values.format);
       if (key === "country") {
         for (const name of ["region", "area"]) inputs[name].schema = [suggest(name, values.country)];
       }
@@ -567,9 +569,10 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   const info = el("small", { ariaLive: "polite" });
   const complete = button("Compléter avec l’IA", () => request(true, info), "outlined", "creation");
   const estimate = button("Estimer avec l’IA", () => request(false, status), "outlined", "creation");
+  const review = el("details", { hidden: true, ariaLive: "polite" });
   let proposed = {};
   const undo = button(
-    "Retirer les suggestions",
+    "Retirer",
     () => {
       const current = read();
       for (const [key, value] of Object.entries(proposed)) {
@@ -578,13 +581,14 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
       fill(current);
       proposed = {};
       info.textContent = "";
-      undo.hidden = true;
+      review.hidden = undo.hidden = true;
     },
     "plain",
     "undo",
   );
+  undo.ariaLabel = "Retirer les suggestions";
   undo.hidden = true;
-  form.before(el("div", { className: "complete-wine" }, complete, info, undo));
+  form.before(el("div", { className: "complete-wine" }, complete, info, review, undo));
   if (p.config.options.label_task) section.append(estimate);
   else {
     complete.disabled = true;
@@ -627,13 +631,17 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
       fill({ ...read(), ...values });
       const applied = read();
       for (const [key] of additions) proposed[key] = applied[key];
-      undo.hidden = false;
       const groups = new Set(
-        additions.map(([k]) =>
+        Object.keys(proposed).map((k) =>
           profileKeys.includes(k) ? "Profil gustatif" : scoreKeys.includes(k) ? "Accords par plat" : fields[k],
         ),
       );
-      message.textContent = "À vérifier avant d’enregistrer · " + [...groups].join(", ");
+      message.textContent = "";
+      review.hidden = undo.hidden = false;
+      review.replaceChildren(
+        el("summary", {}, "À vérifier · " + groups.size + (groups.size === 1 ? " rubrique" : " rubriques")),
+        el("small", {}, [...groups].join(", ")),
+      );
     } catch {
       message.textContent = "Estimation indisponible. Réessayez ou continuez la saisie.";
     } finally {

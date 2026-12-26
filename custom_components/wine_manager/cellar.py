@@ -170,6 +170,18 @@ def move(data, key, rack, delta, capacity):
     data["wines"][key] = {**wine, "stock": stock}
 
 
+def remember_import(history, key, wine):
+    """Keep the original reference on its first movement for repeat imports."""
+    for index, movement in enumerate(history):
+        if movement["wine"] != key:
+            continue
+        if movement["action"] == "import" and "source" not in movement:
+            fields = ("producer", "wine", "vintage", "format", "color", "area")
+            source = {name: wine[name] for name in fields if name in wine}
+            history[index] = {**movement, "source": source}
+        return
+
+
 def apply(data, change, capacity, user_id):
     """Update a private copy. Publish only after all checks and the write succeed."""
     action = change["action"]
@@ -204,6 +216,8 @@ def apply(data, change, capacity, user_id):
         if any(k != key and identity(w) == signature for k, w in wines.items()):
             raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
         if action == "edit":
+            if signature != identity(wines[key]):
+                remember_import(data["history"], key, wines[key])
             wines[key] = {**wine, "stock": wines[key]["stock"]}
             return
         key = uuid4().hex
