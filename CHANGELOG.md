@@ -1,5 +1,24 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.3
+
+**Fiches de vin et assemblages**
+
+- Le domaine passe en premier et devient obligatoire à l’enregistrement. La cuvée reste facultative. Les fiches existantes restent consultables.
+- Choisissez un format ou saisissez une contenance libre. Le formulaire propose 75 cl. Ajoutez les cépages d’un assemblage un par un avec la recherche.
+- Renseignez le pays, la région, le classement et la date d’achat. Les suggestions de régions et d’appellations tiennent compte du pays. La saisie libre reste possible pour ces deux champs.
+- **Compléter avec l’IA** propose les informations manquantes et un profil gustatif en lecture seule. Dépliez **À vérifier** pour consulter les rubriques complétées. **Retirer** conserve vos corrections. Seule la validation enregistre la fiche.
+
+**Stock et affichage**
+
+- Si le scan ne lit pas la contenance, les autres formats présents en cave restent proposés. Choisissez la bonne référence avant d’ajouter une bouteille.
+- Une fiche importée puis complétée avec cette version conserve sa référence Wine Tracker d’origine. Réimporter le même fichier ne rajoute pas les bouteilles de cette référence.
+- Les étiquettes sans photo affichent la cuvée quand elle existe. Les noms longs et les grands compteurs restent lisibles sur écran étroit.
+
+**Pour tester** — Affichez les préversions dans HACS, installez `0.5.0-dev.3` et redémarrez Home Assistant en conservant l’intégration. La complétion utilise la tâche IA du scan. La discussion avec le sommelier utilise l’agent de conversation. Les tests utilisent un export fictif et des réponses IA simulées.
+
+[Guide et captures](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.3/README.md#compléter-une-fiche) · [Import Wine Tracker](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.3/README.md#importer-wine-tracker)
+
 ## 0.5.0-dev.2
 
 **J5 · Import Wine Tracker et accords par plat**
