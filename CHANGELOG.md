@@ -1,5 +1,22 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.4
+
+**Ma cave**
+
+- Dans **Filtrer et trier**, activez **À compléter** pour retrouver les vins en stock auxquels il manque le domaine, le pays, la région, les cépages ou les accords. Les cartes et la fiche indiquent quoi renseigner. Un accord écrit ou un score suffit pour les accords.
+- L’import Wine Tracker, la saisie manuelle et le scan distinguent les couleurs d’une même cuvée. Trois rouges et deux blancs gardent deux stocks distincts. L’aperçu d’import et le réassort indiquent la couleur. Si le scan ne la lit pas, choisissez la référence avant de compléter le stock.
+
+**Sommelier et IA**
+
+- Les suggestions locales distinguent huit accords, même sans IA. Essayez **Viande rouge**, **Viande blanche**, **Poisson**, **Fruits de mer**, **Végétarien**, **Apéro**, **Fromage** et **Dessert**.
+- Renseignez les scores par plat à la main, au scan ou sur demande. **Estimer avec l’IA** et **Compléter avec l’IA** préservent les valeurs saisies, y compris 0 %. Pour réestimer un accord, effacez son score.
+- Quand la question identifie un seul plat, le sommelier écarte les scores inférieurs à 50 % pour ce plat et privilégie les meilleurs accords avant de sélectionner jusqu’à 24 références. Les vins sans score restent éligibles. L’agent de conversation reçoit les scores disponibles.
+
+**Pour tester**
+
+Dans HACS, affichez les préversions de Wine Manager, installez `0.5.0-dev.4` puis redémarrez Home Assistant en conservant l’intégration existante. Aucune migration à effectuer. Les essais automatisés utilisent un export fictif et des réponses IA simulées.
+
 ## 0.5.0-dev.3
 
 **Fiches de vin et assemblages**
