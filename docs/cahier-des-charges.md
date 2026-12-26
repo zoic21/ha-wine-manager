@@ -13,7 +13,7 @@ Cocher chaque jalon après validation de ses critères dans Home Assistant. J0 p
 - [x] J2 · Grille, liste, plan des clayettes, fiche et mouvements de stock
 - [x] J3 · Ajout par photo, vérification de la fiche et détection des doublons
 - [x] J4 · Historique et statistiques reliés aux filtres de la cave
-- [ ] J5 · Accords illustrés et discussion libre avec le sommelier
+- [x] J5 · Accords illustrés et discussion libre avec le sommelier
 - [ ] J6 · Validation des parcours dans Home Assistant avant diffusion
 
 Les scénarios de recette repartent chacun de la même cave fictive. Elle contient **32 bouteilles de 8 références**, réparties sur six clayettes de 8, 10, 6, 4, 6 et 6 places. Ces nombres servent uniquement aux tests.
@@ -111,6 +111,10 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 [Accords sur mobile](maquettes/mobile-sommelier.webp) · [Accords sur ordinateur](maquettes/ordinateur-sommelier.webp) · [Discussion mobile](maquettes/mobile-discussion.webp) · [Discussion sur ordinateur](maquettes/ordinateur-discussion.webp)
 
+**Implémentation J5** — L’onglet calcule les quatre accords localement sur la cave à jour. L’illustration associe le plat de la maquette à l’étiquette de la fiche. Le champ libre utilise un agent de conversation sans contrôle de la maison, réglé séparément de la tâche IA du scan. Home Assistant reçoit une sélection de 24 références au plus et renvoie jusqu’à trois propositions. Wine Manager contrôle les identifiants et affiche le prix, le millésime et les quantités d’après la cave. Les cinq dernières discussions restent en mémoire dans le panneau, avec huit questions par discussion.
+
+**Recette sur Home Assistant Core 2026.12.3** — Le passage de **Viande** à **Poisson** remplace *Les Terrasses* par *Sancerre*. Pour l’agneau, seules les deux références rouges à 18 € et 14 € sont retenues. Après épuisement de la première, il ne reste que le *Gamay*. La recette couvre aussi les prix absents, la borne stricte à 20 €, les droits, la reprise de discussion, les réponses invalides et le changement de stock pendant une demande. Le panneau a été vérifié dans Chromium de 320 à 1 440 px, en clair et sombre. L’agent de test simule la réponse du modèle. La qualité des conseils avec le fournisseur choisi et le rendu sur téléphone physique restent à vérifier.
+
 ## J6 · Validation avant diffusion
 
 - Rejouer les parcours précédents dans Home Assistant sur téléphone et ordinateur, en clair et en sombre. Vérifier le retour, le clavier, les marges, les champs longs et les fenêtres de dialogue. Contrôler qu’aucune commande de stock ni aucun champ du sommelier ne demande un défilement horizontal.
@@ -122,4 +126,3 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 ## Points à préciser avant leur mise en œuvre
 
 - **Reprise de Wine Tracker** — examiner un export anonymisé, les champs disponibles et les photos avant de décider du périmètre de l’import.
-- **IA** — pour J5, choisir l’agent de conversation indépendamment de la tâche de lecture d’étiquette de J3.

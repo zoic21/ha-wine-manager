@@ -19,6 +19,7 @@
           "show_conditions": "Show available readings",
           "capacity": "Bottle capacity",
           "temperature": "Temperature",
+          "sommelier_agent": "Sommelier agent (no home control)",
           "label_task": "AI task for reading wine labels",
           "humidity": "Humidity"
         }

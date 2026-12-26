@@ -2,6 +2,7 @@
 
 import probatio as vol
 from homeassistant import config_entries
+from homeassistant.components.conversation import ConversationEntityFeature
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
@@ -66,6 +67,17 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                 ),
                 vol.Optional("humidity"): selector.EntitySelector(
                     {"domain": "sensor", "device_class": "humidity"}
+                ),
+                vol.Optional("sommelier_agent"): selector.EntitySelector(
+                    {
+                        "domain": "conversation",
+                        "exclude_entities": [
+                            state.entity_id
+                            for state in self.hass.states.async_all("conversation")
+                            if state.attributes.get("supported_features", 0)
+                            & ConversationEntityFeature.CONTROL
+                        ],
+                    }
                 ),
                 vol.Optional("label_task"): selector.EntitySelector(
                     {

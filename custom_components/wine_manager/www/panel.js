@@ -1,4 +1,5 @@
 import { fields, clean, text, number, select, grid, group } from "./forms.js";
+import { sommelier } from "./sommelier.js";
 import { scan } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
 import {
@@ -23,7 +24,7 @@ import {
 // A single Home Assistant toolbar with the tabs just below it on small screens.
 const pages = [
   ["", "Ma cave", "glass-wine"],
-  ["/sommelier", "Sommelier", "creation", "Les accords et la discussion avec le sommelier arriveront en J5."],
+  ["/sommelier", "Sommelier", "creation", sommelier],
   ["/historique", "Historique", "history", historyPage],
   ["/statistiques", "Statistiques", "chart-bar", statistics],
 ];
@@ -65,8 +66,11 @@ class WineManagerPanel extends HTMLElement {
   }
 
   set route(route) {
-    const next = pages.find(([path]) => path === route.path) || pages[0];
-    if (this.page === next) return;
+    const discussing = route.path === "/sommelier/discussion";
+    const path = discussing ? "/sommelier" : route.path;
+    const next = pages.find(([url]) => url === path) || pages[0];
+    if (this.page === next && this.discussing === discussing) return;
+    this.discussing = discussing;
     this.page = next;
     this.shadowRoot.querySelector(".drawer")?.close();
     for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.open = false;
@@ -75,6 +79,12 @@ class WineManagerPanel extends HTMLElement {
 
   set panel(panel) {
     if (this.config === panel.config) return;
+    if (
+      this.config?.entry_id !== panel.config.entry_id ||
+      this.config?.options.sommelier_agent !== panel.config.options.sommelier_agent
+    ) {
+      this.sommelier = undefined;
+    }
     this.config = panel.config;
     this.view = this.config.options.view || "grid";
     if (this.layout) this.renderPage();
@@ -102,11 +112,11 @@ class WineManagerPanel extends HTMLElement {
       const staleReceipt = drawer.querySelector(".scan-receipt") && this.data.revision !== snapshot.revision;
       if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) drawer.close();
     }
-    const searching = this.main.querySelector("ha-input-search:focus-within");
+    const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
     this.data = snapshot;
     this.stock = countStock(snapshot.wines);
     this.renderPage();
-    const input = searching && this.main.querySelector("ha-input-search");
+    const input = searching && this.main.querySelector(searching.localName);
     if (input) input.updateComplete.then(() => input.focus());
   }
 
@@ -150,6 +160,7 @@ class WineManagerPanel extends HTMLElement {
       el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./scan.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./reports.css", import.meta.url).href }),
+      el("link", { rel: "stylesheet", href: new URL("./sommelier.css", import.meta.url).href }),
       this.layout,
     );
     this.resize = new ResizeObserver(([entry]) => {
@@ -179,13 +190,8 @@ class WineManagerPanel extends HTMLElement {
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    const [, title, glyph, content] = this.page;
     this.main.replaceChildren();
-    if (typeof content === "string") {
-      this.main.append(
-        el("ha-card", { className: "empty" }, icon(glyph), el("h2", {}, title), el("p", {}, content)),
-      );
-    } else if (this.data) (content || inventory)(this);
+    if (this.data) (this.page[3] || inventory)(this);
   }
 
   reset() {

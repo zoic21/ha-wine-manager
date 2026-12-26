@@ -4,7 +4,7 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
-**Préversion J4** — consultez l’[historique et les statistiques](#historique-et-statistiques), explorez les mouvements d’un mois et retrouvez les bouteilles à ouvrir en priorité.
+**Sur la branche `main`** — le [sommelier du J5](#utiliser-le-sommelier) propose des accords et répond aux questions sur votre cave. La préversion publiée `0.4.0-dev.1` couvre les jalons jusqu’au J4.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -52,15 +52,29 @@ Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la
 - La répartition se consulte par type, région ou millésime. Le champ facultatif **Région** se renseigne sur la fiche ou lors du scan. Une appellation seule laisse la région **À préciser**. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches.
 - Touchez une catégorie de **Maturité** pour retrouver les bouteilles concernées dans **Ma cave**. Sous **Fin de garde estimée**, **Tout voir** classe les vins par échéance, avec les dates inconnues en dernier.
 
+## Utiliser le sommelier
+
+Ouvrez **Sommelier** et choisissez **Viande**, **Poisson**, **Apéro** ou **Fromage**. Ces accords fonctionnent localement, même sans IA. Ils privilégient les accords renseignés sur vos fiches, puis le type de vin, la maturité et la note. Les références épuisées ou encore à garder sont écartées. Touchez une clayette pour localiser la bouteille. Seul un administrateur peut enregistrer une sortie avec **Ouvrir**.
+
+Pour poser une question libre, choisissez dans **Réglages → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger.
+
+1. Demandez par exemple « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Aucune catégorie n’est obligatoire. Le sommelier propose jusqu’à trois références. Touchez une réponse pour ouvrir la fiche.
+2. Précisez le plat ou le budget. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient aux quatre choix.
+3. Si la cave change pendant la réponse, relancez votre demande. Une discussion ne modifie jamais le stock.
+
+Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
+
 ## Données
 
-À la demande de lecture, Wine Manager transmet à la tâche IA le cadrage affiché en JPEG sans métadonnées d’origine, les consignes et les champs attendus. Selon le fournisseur choisi, le traitement peut avoir lieu hors de votre réseau. La comparaison avec la cave reste locale. Wine Manager ne transmet ni le stock ni les fiches existantes. Vérifiez les informations proposées avant de les enregistrer.
+À la demande de lecture, Wine Manager transmet à la tâche IA le cadrage affiché en JPEG sans métadonnées d’origine, les consignes et les champs attendus. Selon le fournisseur choisi, le traitement peut avoir lieu hors de votre réseau. La comparaison avec la cave reste locale. La lecture d’étiquette ne transmet ni le stock ni les fiches existantes. Vérifiez les informations proposées avant de les enregistrer.
 
 La lecture utilise un fichier temporaire dans le dossier média Home Assistant nommé `local`, qui doit être accessible en écriture. Wine Manager le supprime à la fin de la lecture, y compris si la tâche échoue. La validation d’une nouvelle référence conserve le cadrage comme illustration. Un réassort garde l’étiquette existante.
 
 Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
 
-Les accords du sommelier et la discussion libre sont prévus en J5.
+Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, le prix, les quantités, la note, les accords et les années de garde. Les photos, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
+
+Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 
 ## Maquettes
 

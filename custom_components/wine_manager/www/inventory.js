@@ -67,7 +67,7 @@ function badge(w) {
   return el("span", { className: "badge stage" + m }, maturityIcons[m] ? icon(maturityIcons[m]) : "", periods[m]);
 }
 
-function rating(w) {
+export function rating(w) {
   return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
@@ -105,7 +105,7 @@ export function winePreview(w) {
   );
 }
 
-function dot(color) {
+export function dot(color) {
   const d = el("i", { className: "dot", title: color });
   d.style.background = tint[colors.indexOf(color)];
   return d;
@@ -235,6 +235,14 @@ export function capacity(p) {
   const places =
     racks.length && racks.every((r) => r.capacity) ? racks.reduce((s, r) => s + r.capacity, 0) : Infinity;
   return Math.min(places, p.config.options.capacity || Infinity);
+}
+
+export function openCave(p, filters = {}) {
+  p.search = "";
+  p.index = 0;
+  p.filters = filters;
+  if (p.view === "racks") p.view = "grid";
+  p.navigate("");
 }
 
 export function inventory(p) {

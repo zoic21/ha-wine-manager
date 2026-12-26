@@ -1,0 +1,360 @@
+import {
+  el,
+  icon,
+  iconButton,
+  button,
+  quantity,
+  maturity,
+  norm,
+  shortTitle,
+  label,
+  openCave,
+  rating,
+  dot,
+} from "./inventory.js";
+
+const meals = [
+  {
+    name: "Viande",
+    glyph: "food-steak",
+    image: "viande",
+    match: /viande|agneau|gigot|boeuf|bœuf|canard|grillade|gibier/,
+    types: ["Rouge"],
+    fallback: "Les tanins du rouge équilibrent le gras d’une viande grillée.",
+  },
+  {
+    name: "Poisson",
+    glyph: "fish",
+    image: "poisson",
+    match: /poisson|saumon|truite|cabillaud|fruits de mer|huitre|crustace/,
+    types: ["Blanc", "Bulles"],
+    fallback: "Un vin frais souligne la finesse du poisson sans masquer ses saveurs.",
+  },
+  {
+    name: "Apéro",
+    glyph: "glass-cocktail",
+    image: "apero",
+    match: /aper|tapas|olive|charcuterie/,
+    types: ["Rosé", "Bulles", "Blanc"],
+    fallback: "Servi frais, ce vin apporte du contraste aux bouchées salées de l’apéritif.",
+  },
+  {
+    name: "Fromage",
+    glyph: "cheese",
+    image: "fromage",
+    match: /fromage|chevre|comte|raclette|brie|roquefort/,
+    types: ["Blanc", "Rouge", "Bulles"],
+    fallback: "Avec un fromage à pâte pressée, ce vin équilibre la richesse du lait.",
+  },
+];
+const threadPath = "/sommelier/discussion";
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+
+function pairings(p, meal) {
+  const { match, types, fallback } = meal;
+  const options = [];
+  for (const [id, w] of Object.entries(p.data.wines)) {
+    if (!quantity(w) || maturity(w) === 3) continue;
+    const explicit = match.test(norm(w.pairing || ""));
+    if (!explicit && !types.includes(w.color)) continue;
+    const priority = explicit ? -1 : types.indexOf(w.color);
+    let reason = fallback;
+    if (meal.image === "viande" && norm(w.grapes || "").includes("syrah"))
+      reason = "Les notes poivrées de la syrah soulignent les saveurs de la viande rôtie.";
+    else if (explicit)
+      reason = types.includes(w.color) ? w.pairing + " · " + fallback : "Accord de la fiche · " + w.pairing;
+    options.push({ id, reason, priority, stage: maturity(w), rating: w.rating || 0 });
+  }
+  return options.sort((a, b) => a.priority - b.priority || a.stage - b.stage || b.rating - a.rating);
+}
+
+function facts(w) {
+  return el(
+    "span",
+    { className: "wine-facts" },
+    w.service ? el("span", {}, icon("thermometer"), w.service) : "",
+    el("span", {}, icon("bottle-wine-outline"), quantity(w) + " en cave"),
+  );
+}
+
+function subtitle(w) {
+  return el(
+    "span",
+    { className: "wine-sub" },
+    dot(w.color),
+    [w.color, w.area || w.producer, w.price != null && euros.format(w.price)].filter(Boolean).join(" · "),
+  );
+}
+
+function suggestion(p, { id, reason }, compact = false) {
+  const w = p.data.wines[id];
+  const info = el("span", { className: "details" }, el("strong", {}, shortTitle(w)), subtitle(w));
+  if (!compact) info.append(el("span", {}, reason), facts(w));
+  return el(
+    "button",
+    { className: "identity pick", onclick: () => p.details(id) },
+    label(w),
+    info,
+    icon("chevron-right"),
+  );
+}
+
+function hero(p, meal, choice) {
+  const image = el("img", { alt: "", src: new URL("./" + meal.image + ".webp", import.meta.url).href });
+  if (!choice)
+    return el(
+      "ha-card",
+      { className: "pairing unavailable" },
+      image,
+      el(
+        "div",
+        {},
+        el("h3", {}, p.stock.total ? "Aucun accord pour ce choix" : "Votre cave est vide"),
+        p.stock.total
+          ? "Essayez un autre plat ou précisez votre demande."
+          : "Les accords apparaîtront dès la première bouteille.",
+      ),
+    );
+  const { id, reason } = choice;
+  const w = p.data.wines[id];
+  const places = Object.keys(w.stock);
+  const position = places.map((k) => p.data.racks[k].name).join(", ");
+  const where = el(
+    "button",
+    { onclick: () => p.locate(id, places[0]), ariaLabel: "Localiser sur " + position },
+    icon("layers-outline"),
+    position.replace(/^Clayette (\d+), Clayette (\d+)$/, "Clayettes $1 et $2"),
+  );
+  const serving = facts(w);
+  serving.append(where);
+  const actions = el(
+    "div",
+    { className: "line" },
+    button("Voir la fiche", () => p.details(id), "outlined", "arrow-top-right"),
+  );
+  if (p.admin) actions.append(button("Ouvrir", () => p.quick(id, "drink"), "accent", "glass-wine"));
+  return el(
+    "ha-card",
+    { className: "pairing" },
+    el("div", { className: "illustration" }, image, label(w)),
+    el(
+      "div",
+      { className: "pairing-info" },
+      el(
+        "div",
+        { className: "line" },
+        el(
+          "strong",
+          {},
+          [w.area || w.producer || w.color, w.vintage || "NM", w.format !== 75 && w.format + " cl"]
+            .filter(Boolean)
+            .join(" · "),
+        ),
+        rating(w),
+      ),
+      el("h3", {}, w.wine),
+      el("p", {}, reason),
+      serving,
+      actions,
+    ),
+  );
+}
+
+function accords(p, state) {
+  const meal = meals[state.meal];
+  const choices = pairings(p, meal);
+  const categories = el("div", { className: "types dishes" });
+  for (const [index, { name, glyph }] of meals.entries()) {
+    const choose = () => {
+      state.meal = index;
+      p.renderPage();
+      p.main.querySelector(".dishes [aria-pressed=true]").focus({ preventScroll: true });
+    };
+    categories.append(
+      el("button", { ariaPressed: String(state.meal === index), onclick: choose }, icon(glyph), name),
+    );
+  }
+  const header = el(
+    "div",
+    { className: "line" },
+    el("h2", {}, "Que boire ce soir ?"),
+    iconButton("Discussions récentes", "forum-outline", () => recentDialog(p, state)),
+  );
+  const section = el(
+    "section",
+    { className: "sommelier" },
+    el("div", { className: "meal-title" }, header, categories),
+    hero(p, meal, choices[0]),
+    composer(p, state),
+  );
+  if (choices.length > 1)
+    section.append(
+      el(
+        "div",
+        { className: "line alternatives" },
+        el("h3", {}, "À déguster aussi"),
+        button("Toute la cave", () => openCave(p), "plain", "arrow-right"),
+      ),
+      el("div", { className: "also" }, ...choices.slice(1, 4).map((c) => suggestion(p, c, true))),
+    );
+  p.main.append(section);
+}
+
+function recent(p, state, dialog) {
+  function choose(thread) {
+    if (dialog) dialog.open = false;
+    state.thread = thread;
+    p.navigate(threadPath);
+  }
+  const links = el(
+    "div",
+    { className: "recent" },
+    button("Nouvelle discussion", () => choose({ turns: [] }), "outlined", "plus"),
+  );
+  if (state.recent.length) links.append(el("small", {}, "Discussions récentes"));
+  for (const thread of state.recent) {
+    links.append(
+      el(
+        "button",
+        { onclick: () => choose(thread), ariaPressed: String(thread === state.thread) },
+        icon("message-outline"),
+        el("span", {}, thread.turns[0].question),
+      ),
+    );
+  }
+  return links;
+}
+
+function recentDialog(p, state) {
+  const { dialog, form } = p.dialog("Discussions", "Fermer");
+  form.replaceWith(recent(p, state, dialog));
+}
+
+async function ask(p, state, thread, question) {
+  if (state.pending || !question || !p.config.options.sommelier_agent) return;
+  const previous = thread.turns.at(-1)?.choices?.map((choice) => choice.id) || [];
+  const turn = { question };
+  thread.turns.push(turn);
+  if (thread.turns.length > 8) thread.turns.splice(1, 1); // Keep the original request and the latest refinements.
+  thread.draft = "";
+  state.pending = true;
+  state.thread = thread;
+  state.recent = [thread, ...state.recent.filter((t) => t !== thread)].slice(0, 5);
+  p.navigate(threadPath);
+  try {
+    turn.choices = await p._hass.callWS({
+      type: "wine_manager/sommelier",
+      questions: thread.turns.map((t) => t.question),
+      previous,
+    });
+  } catch (error) {
+    turn.error = error.code === "sommelier" ? error.message : "Connexion interrompue. Réessayez.";
+  } finally {
+    state.pending = false;
+    if (p.isConnected && p.main.querySelector(".sommelier") && state === p.sommelier) p.renderPage();
+  }
+}
+
+function composer(p, state, thread) {
+  const enabled = !!p.config.options.sommelier_agent;
+  const target = thread || state;
+  const submit = () => {
+    if (!input.value.trim() || state.pending || !enabled) return;
+    target.draft = "";
+    ask(p, state, thread || { turns: [] }, input.value.trim());
+  };
+  const send = iconButton("Envoyer", "arrow-up", submit);
+  const input = el("ha-input", {
+    appearance: "outlined",
+    accessibleLabel: "Question au sommelier",
+    placeholder: thread ? "Pose ta question…" : "Demande au sommelier…",
+    value: target.draft || "",
+    maxlength: 500,
+    enterkeyhint: "send",
+    disabled: !enabled || state.pending,
+    oninput: () => {
+      target.draft = input.value;
+      send.disabled = state.pending || !input.value.trim();
+    },
+    onkeydown: (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        submit();
+      }
+    },
+  });
+  send.disabled = !enabled || state.pending || !input.value.trim();
+  const box = el("div", { className: "composer" });
+  if (thread && enabled && !state.pending) {
+    const prompts = el("div", { className: "types prompts" });
+    for (const text of thread.turns.length
+      ? ["Plutôt un rouge", "Moins de 20 €", "Une autre idée"]
+      : ["Que servir avec une raclette ?", "Quel vin ouvrir en priorité ?"]) {
+      prompts.append(el("button", { onclick: () => ask(p, state, thread, text) }, text));
+    }
+    box.append(prompts);
+  }
+  box.append(el("div", { className: "ask" }, icon("creation"), input, send));
+  if (!enabled)
+    box.append(
+      p.admin
+        ? button("Configurer le sommelier", () => p.settings(), "plain", "cog-outline")
+        : el("small", {}, "Aucun agent de conversation configuré."),
+    );
+  return box;
+}
+
+function discussion(p, state) {
+  const thread = state.thread;
+  const header = el(
+    "div",
+    { className: "line chat-head" },
+    button("Accords du jour", () => p.navigate("/sommelier"), "plain", "arrow-left"),
+    iconButton("Discussions récentes", "forum-outline", () => recentDialog(p, state)),
+    iconButton("Nouvelle discussion", "square-edit-outline", () => {
+      state.thread = { turns: [] };
+      p.renderPage();
+    }),
+  );
+  const content = el("div", { className: "conversation", ariaLive: "polite" });
+  if (!thread.turns.length) content.append(el("h2", {}, "Que boire ce soir ?"));
+  for (const { question, choices, error } of thread.turns) {
+    const row = el(
+      "div",
+      { className: "turn" },
+      el("div", { className: "question" }, question),
+      el("strong", { className: "agent" }, icon("creation"), "Sommelier"),
+    );
+    if (error) row.append(el("ha-alert", { alertType: "warning" }, error));
+    else if (!choices) row.append(el("span", {}, "Je regarde les vins en cave…"));
+    else {
+      const current = choices.filter(({ id }) => p.data.wines[id] && quantity(p.data.wines[id]));
+      if (!current.length)
+        row.append(
+          el(
+            "span",
+            {},
+            choices.length ? "Ces vins ne sont plus en cave." : "Aucun vin en cave ne correspond à cette demande.",
+          ),
+        );
+      for (const choice of current) row.append(suggestion(p, choice));
+    }
+    content.append(row);
+  }
+  const input = composer(p, state, thread);
+  p.main.append(
+    el(
+      "div",
+      { className: "sommelier chat" },
+      el("ha-card", {}, recent(p, state)),
+      el("ha-card", { className: "chat-body" }, header, content, input),
+    ),
+  );
+  if (thread.turns.length) requestAnimationFrame(() => content.parentElement?.scrollIntoView({ block: "end" }));
+}
+
+export function sommelier(p) {
+  const state = (p.sommelier ??= { meal: 0, pending: false, recent: [], thread: { turns: [] } });
+  if (p.discussing) discussion(p, state);
+  else accords(p, state);
+}

@@ -12,9 +12,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .cellar import Cellar, whole
+from .cellar import ID, Cellar, whole
 from .reports import report
 from .scan import ScanView
+from .sommelier import QUESTION, SommelierError, ask
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
@@ -27,10 +28,17 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, subscribe)
     websocket_api.async_register_command(hass, write)
     websocket_api.async_register_command(hass, read_report)
+    websocket_api.async_register_command(hass, sommelier)
     hass.http.register_view(ScanView)
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
+        "sommelier.js",
+        "sommelier.css",
+        "viande.webp",
+        "poisson.webp",
+        "apero.webp",
+        "fromage.webp",
         "inventory.js",
         "forms.js",
         "reports.js",
@@ -161,3 +169,29 @@ async def read_report(hass, connection, msg):
         msg["size"],
     )
     connection.send_result(msg["id"], {"revision": data["revision"], **result})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "wine_manager/sommelier",
+        vol.Required("questions"): vol.All([QUESTION], vol.Length(min=1, max=8)),
+        vol.Optional("previous", default=list): vol.All([ID], vol.Length(max=3)),
+    }
+)
+@websocket_api.async_response
+async def sommelier(hass, connection, msg):
+    """Use only the configured agent and the current cellar."""
+    if not (cellar := current(hass, connection, msg)):
+        return
+    try:
+        result = await ask(
+            cellar,
+            connection.user,
+            connection.context(msg),
+            msg["questions"],
+            msg["previous"],
+        )
+    except SommelierError as err:
+        connection.send_error(msg["id"], "sommelier", str(err))
+    else:
+        connection.send_result(msg["id"], result)

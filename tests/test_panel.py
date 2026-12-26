@@ -94,7 +94,7 @@ async def test_panel(wine_server, width, theme):
         await expect(dialog).to_have_count(0)
 
         for name, heading in [
-            ("Sommelier", "Sommelier"),
+            ("Sommelier", "Que boire ce soir ?"),
             ("Historique", "Mouvements"),
             ("Statistiques", "Évolution du stock"),
         ]:

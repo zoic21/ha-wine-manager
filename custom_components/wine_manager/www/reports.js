@@ -12,6 +12,7 @@ import {
   maturity,
   maturityIcons,
   norm,
+  openCave,
   orders,
   periods,
   quantity,
@@ -416,14 +417,6 @@ function maturityCard(p, wines) {
     );
   }
   return card;
-}
-
-function openCave(p, filters) {
-  p.search = "";
-  p.index = 0;
-  p.filters = filters;
-  if (p.view === "racks") p.view = "grid";
-  p.navigate("");
 }
 
 function deadlines(p, wines) {
