@@ -17,6 +17,7 @@ from .cellar import ID, Cellar, whole
 from .reports import report
 from .scan import SCORE_INPUT, ScanView, estimate
 from .sommelier import QUESTION, SommelierError, ask
+from .tracker import TrackerView
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
@@ -32,9 +33,11 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, sommelier)
     websocket_api.async_register_command(hass, estimate_scores)
     hass.http.register_view(ScanView)
+    hass.http.register_view(TrackerView)
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
+        "tracker.js",
         "sommelier.js",
         "sommelier.css",
         "viande.webp",

@@ -126,7 +126,9 @@ def set_rack(data, change):
     capacity = change.get("capacity")
     if key and capacity and total(data, key) > capacity:
         raise ValueError("Cette clayette contient déjà plus de bouteilles.")
-    racks[key or uuid4().hex] = {"name": name, "capacity": capacity}
+    key = key or uuid4().hex
+    racks[key] = {"name": name, "capacity": capacity}
+    return key
 
 
 def move(data, key, rack, delta, capacity):
@@ -161,7 +163,12 @@ def apply(data, change, capacity, user_id):
     now = dt_util.utcnow().isoformat()
     if action == "undo":
         last = data["history"][-1] if data["history"] else None
-        if not last or last["revision"] != data["revision"] or last["user"] != user_id:
+        if (
+            not last
+            or last["action"] == "import"
+            or last["revision"] != data["revision"]
+            or last["user"] != user_id
+        ):
             raise ValueError("Ce mouvement ne peut plus être annulé.")
         move(data, last["wine"], last["rack"], -last["delta"], capacity)
         data["history"][-1] = {**last, "cancelled_at": now}
@@ -231,27 +238,35 @@ class Cellar:
     def snapshot(self):
         return {key: self.data[key] for key in ("revision", "wines", "racks")}
 
+    def check_revision(self, revision):
+        if self.closed or revision != self.data["revision"]:
+            raise ValueError("La cave a changé. Rouvrez la fiche ou le formulaire.")
+
+    def draft(self, revision):
+        self.check_revision(revision)
+        # Only copy the collections. Changed records are replaced, never mutated.
+        return {
+            **self.data,
+            "wines": self.data["wines"].copy(),
+            "racks": self.data["racks"].copy(),
+            "history": self.data["history"].copy(),
+        }
+
     async def update(self, revision, change, user_id):
         change = CHANGE(change)
         async with self.lock:
-            if self.closed or revision != self.data["revision"]:
-                raise ValueError("La cave a changé. Rouvrez la fiche ou le formulaire.")
-            # Only copy the collections. Changed records are replaced, never mutated.
-            candidate = {
-                **self.data,
-                "wines": self.data["wines"].copy(),
-                "racks": self.data["racks"].copy(),
-                "history": self.data["history"].copy(),
-            }
+            candidate = self.draft(revision)
             apply(candidate, change, self.entry.options.get("capacity"), user_id)
-            candidate["revision"] += 1
-            await self.store.async_save(candidate)
-            # Store logs disk errors instead of raising them. Never confirm a lost write.
-            saved = await self.store.async_load()
-            if not saved or saved["revision"] != candidate["revision"]:
-                raise ValueError(
-                    "Impossible d’enregistrer la cave. Vérifiez le stockage."
-                )
-            self.data = candidate
-            async_dispatcher_send(self.hass, self.signal, self.snapshot())
-            return candidate["revision"]
+            return await self.commit(candidate)
+
+    async def commit(self, candidate):
+        """Persist a validated draft while holding the cellar lock."""
+        candidate["revision"] += 1
+        await self.store.async_save(candidate)
+        # Store logs disk errors instead of raising them. Never confirm a lost write.
+        saved = await self.store.async_load()
+        if not saved or saved["revision"] != candidate["revision"]:
+            raise ValueError("Impossible d’enregistrer la cave. Vérifiez le stockage.")
+        self.data = candidate
+        async_dispatcher_send(self.hass, self.signal, self.snapshot())
+        return candidate["revision"]

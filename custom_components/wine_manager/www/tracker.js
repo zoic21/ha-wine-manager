@@ -1,0 +1,125 @@
+import { el, button, bottles, openCave, shortTitle } from "./inventory.js";
+
+function preview(result) {
+  const { count, bottles: total, photos, racks, duplicates, empty, missing, sample } = result;
+  const stats = el("div", { className: "scan-stock" });
+  for (const [label, value] of [
+    ["Bouteilles", total],
+    ["Références", count],
+    ["Étiquettes", photos],
+    ["Nouvelles clayettes", racks],
+  ])
+    stats.append(el("div", {}, label, el("strong", {}, String(value))));
+  const notes = [];
+  if (duplicates) notes.push("Déjà en cave · " + duplicates);
+  if (empty) notes.push("Sans stock · " + empty);
+  if (missing) notes.push("Photos indisponibles · " + missing);
+  if (notes.length) stats.append(el("span", {}, notes.join("   •   ")));
+  if (!count) return [stats, el("p", {}, "Aucune nouvelle référence à importer.")];
+  const rows = el(
+    "details",
+    { className: "scan-suggestions", open: true },
+    el("summary", {}, "Aperçu de l’import"),
+    ...sample.map(({ rack, quantity, ...wine }) =>
+      el(
+        "div",
+        { className: "line" },
+        el("span", {}, shortTitle(wine) + " · " + rack),
+        el("b", {}, "× " + quantity),
+      ),
+    ),
+  );
+  return [stats, rows];
+}
+
+export function importTracker(p) {
+  const { dialog, form, footer } = p.dialog("Importer Wine Tracker", "Annuler", true);
+  const input = el("input", { type: "file", accept: ".zip,.csv", hidden: true });
+  const choose = button("Choisir un fichier", () => input.click(), "outlined", "folder-open-outline");
+  const name = el("small", {}, "100 Mo et 2 000 lignes maximum");
+  const summary = el("div", { ariaLive: "polite" });
+  const close = footer.firstElementChild;
+  const send = button("Importer", () => request(true), "accent");
+  send.slot = "primaryAction";
+  send.disabled = true;
+  footer.append(send);
+  form.schema = [{ name: "importPrices", selector: { boolean: {} } }];
+  form.data = { importPrices: false };
+  form.hidden = true;
+  form.before(
+    el(
+      "div",
+      { className: "tracker" },
+      el(
+        "p",
+        {},
+        "Sélectionnez le ZIP avec les étiquettes ou le CSV sans photos. Seul le stock actuel sera repris. Les fiches existantes restent inchangées.",
+      ),
+      choose,
+      input,
+      name,
+      summary,
+    ),
+  );
+  form.after(
+    el("p", { className: "tracker-note" }, "Activez cette option uniquement si les prix sont déjà en euros."),
+  );
+  let file, revision;
+  input.onchange = () => {
+    if (!input.files.length) return;
+    file = input.files[0];
+    input.value = "";
+    revision = p.data.revision;
+    name.textContent = file.name;
+    form.data = { importPrices: false };
+    request(false);
+  };
+
+  async function request(confirm) {
+    if (choose.disabled || (confirm && send.disabled)) return;
+    choose.disabled = send.disabled = true;
+    form.hidden = true;
+    dialog.querySelector("ha-alert[alert-type=error]")?.remove();
+    if (confirm) close.textContent = "Fermer";
+    summary.replaceChildren(confirm ? "Import en cours…" : "Lecture du fichier…");
+    const query = new URLSearchParams({
+      revision,
+      confirm: confirm ? 1 : 0,
+      prices: form.data.importPrices ? 1 : 0,
+    });
+    try {
+      const response = await p._hass.fetchWithAuth("/api/wine_manager/import?" + query, {
+        method: "POST",
+        body: file,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+      const result = await response.json();
+      if (confirm && response.ok) {
+        if (dialog.open) {
+          dialog.open = false;
+          openCave(p);
+        }
+        p.notify(bottles(result.bottles) + " en plus dans la cave.");
+      } else if (!dialog.open) {
+        if (confirm) p.notify(result.message);
+      } else if (!response.ok) {
+        summary.replaceChildren();
+        p.error(dialog, result.message || "Export illisible.");
+      } else {
+        summary.replaceChildren(...preview(result));
+        form.hidden = send.disabled = !result.count;
+      }
+    } catch {
+      summary.replaceChildren();
+      p.error(
+        dialog,
+        confirm
+          ? "Vérifiez le stock avant de réessayer."
+          : "Lecture impossible. Vérifiez le fichier et la connexion.",
+      );
+    } finally {
+      close.textContent = "Annuler";
+      choose.disabled = false;
+    }
+  }
+}

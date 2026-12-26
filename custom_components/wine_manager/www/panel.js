@@ -1,5 +1,6 @@
 import { fields, clean, text, number, select, grid, group } from "./forms.js";
 import { sommelier } from "./sommelier.js";
+import { importTracker } from "./tracker.js";
 import { scan, scoreEditor } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
 import {
@@ -664,6 +665,20 @@ class WineManagerPanel extends HTMLElement {
     const error = el("ha-alert", { alertType: "error", hidden: true });
     const save = el("ha-button", { appearance: "accent", slot: "primaryAction", disabled: true }, "Enregistrer");
     dialog.prepend(error);
+    const migrate = button(
+      "Importer Wine Tracker",
+      () => {
+        dialog.addEventListener("closed", () => importTracker(this), { once: true });
+        dialog.open = false;
+      },
+      "outlined",
+      "file-import-outline",
+    );
+    form.after(migrate);
+    form.addEventListener("value-changed", () => {
+      migrate.disabled = true;
+      migrate.title = "Enregistrez les réglages avant l’import.";
+    });
     footer.append(save);
     try {
       const step = await this._hass.callApi("POST", endpoint, { handler: this.config.entry_id });

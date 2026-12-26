@@ -123,6 +123,8 @@ En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster*
 
 **Recette** — Sur une installation propre, ajouter une référence manuellement, la retrouver par photo, ouvrir une bouteille depuis le plan puis vérifier la grille, la liste, l’historique et les statistiques après redémarrage. Répéter la gestion manuelle avec les fonctions IA désactivées.
 
-## Points à préciser avant leur mise en œuvre
+## Reprise de Wine Tracker
 
-- **Reprise de Wine Tracker** — examiner un export anonymisé, les champs disponibles et les photos avant de décider du périmètre de l’import.
+Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. Le ZIP permet aussi de récupérer les étiquettes et les accords textuels. Le stock actuel est ventilé par emplacement. Les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
+
+**Recette** — Vérifier l’aperçu sans écriture, l’annulation avant confirmation, le refus aux comptes non administrateurs, les limites des clayettes et l’absence de doublons après un second import. Contrôler le stock et les images après rechargement. Les tests utilisent un export fictif au format Wine Tracker 1.11.0. La vérification sur un export utilisateur reste à faire.

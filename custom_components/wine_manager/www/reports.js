@@ -148,7 +148,7 @@ export function historyPage(p) {
       ),
     );
     count.textContent = total + " au total";
-    const actions = { add: "Entrée", drink: "Dégustation", gift: "Cadeau" };
+    const actions = { add: "Entrée", import: "Import", drink: "Dégustation", gift: "Cadeau" };
     for (const item of items) {
       const caption = [
         actions[item.action],

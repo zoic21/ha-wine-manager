@@ -31,6 +31,18 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Importer Wine Tracker
+
+Cette fonction et les scores par plat sont disponibles sur `main` après la préversion `0.5.0-dev.1`.
+
+1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
+2. Contrôlez les quantités, les nouvelles clayettes et les premières lignes dans l’aperçu. Activez **Reprendre les prix en euros** seulement si vos prix sont déjà en euros. Aucune conversion de devise n’est effectuée.
+3. Validez avec **Importer**. Le stock, les fiches et les mouvements **Import** sont enregistrés ensemble. Les anciennes dégustations et discussions ne sont pas rejouées. Aucun appel à l’IA n’est effectué.
+
+Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, le millésime et le format. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
+
+L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
+
 ## Ajouter un vin par photo
 
 Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sélectionnez une entité [AI Task](https://www.home-assistant.io/integrations/ai_task/) de Home Assistant. Choisissez un modèle capable de lire des images et de fournir des données structurées. Enregistrez. Si la liste est vide, vérifiez que votre intégration IA fournit une entité de génération de données compatible avec les pièces jointes.

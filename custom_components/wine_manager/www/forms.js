@@ -12,6 +12,7 @@ export const fields = {
   capacity: "Capacité en bouteilles",
   temperature: "Température",
   humidity: "Humidité",
+  importPrices: "Reprendre les prix en euros",
   useSuggestions: "Ajouter ces suggestions à la fiche",
   sommelier_agent: "Agent du sommelier (sans contrôle de la maison)",
   label_task: "Tâche IA pour lire les étiquettes",

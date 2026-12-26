@@ -1,0 +1,294 @@
+"""Preview a Wine Tracker stock export, then save the batch in one revision."""
+
+import asyncio
+import csv
+import json
+from contextlib import nullcontext
+from io import BytesIO, TextIOWrapper
+from zipfile import BadZipFile, ZipFile
+from zlib import error as ZlibError
+
+import probatio as vol
+from aiohttp.web_request import FileField
+from homeassistant.components import image_upload
+from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_admin
+from multidict import CIMultiDict, CIMultiDictProxy
+from PIL import Image, ImageOps
+
+from .cellar import COUNT, NAME, WINE, apply, identity, normalized, set_rack
+
+MAX_UPLOAD = 100 * 1024**2
+MAX_ROWS = 2000
+COLORS = {
+    "rotwein": "Rouge",
+    "rouge": "Rouge",
+    "weisswein": "Blanc",
+    "blanc": "Blanc",
+    "rosé": "Rosé",
+    "schaumwein": "Bulles",
+    "bulles": "Bulles",
+    "orange": "Orange",
+}
+VALIDATE = vol.Schema(WINE)
+
+
+def read_rows(stream, archive):
+    if archive:
+        if (
+            len(archive.infolist()) > 5000
+            or archive.getinfo("manifest.json").file_size > 65536
+        ):
+            raise ValueError
+        manifest = json.loads(archive.read("manifest.json"))
+        if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+            raise ValueError
+        if archive.getinfo("wines.json").file_size > 8 * 1024**2:
+            raise ValueError
+        rows = json.loads(archive.read("wines.json"))
+        if not isinstance(rows, list) or len(rows) != manifest.get("wine_count"):
+            raise ValueError
+        return rows
+
+    if stream.getbuffer().nbytes > 8 * 1024**2:
+        raise ValueError
+    csv_file = TextIOWrapper(stream, encoding="utf-8-sig", newline="")
+    delimiter = ";" if ";" in csv_file.readline() else ","
+    csv_file.seek(0)
+    reader = csv.DictReader(csv_file, delimiter=delimiter, strict=True)
+    if not {"name", "quantity"}.issubset(reader.fieldnames or ()):
+        raise ValueError
+    return reader
+
+
+def profile(row, prices):
+    wine = {
+        "wine": row["name"],
+        "color": COLORS.get(normalized(row.get("type") or ""), "Autre"),
+        "format": round(float(row.get("bottle_format") or 0.75) * 100, 2),
+    }
+    for source, field in (
+        ("year", "vintage"),
+        ("drink_from", "start"),
+        ("drink_until", "end"),
+    ):
+        if row.get(source) not in (0, "0", "", None):
+            wine[field] = int(str(row[source]))
+    for field in ("producer", "region", "notes"):
+        if row.get(field):
+            wine[field] = row[field]
+    if row.get("grape"):
+        wine["grapes"] = row["grape"]
+    if rating := float(row.get("rating") or 0):
+        wine["rating"] = rating
+    if prices and row.get("price") not in (None, ""):
+        wine["price"] = float(row["price"])
+    dishes = row.get("food_pairings")
+    if isinstance(dishes, str) and dishes:
+        try:
+            dishes = json.loads(dishes)
+        except ValueError:
+            dishes = None
+    if isinstance(dishes, list) and all(isinstance(dish, str) for dish in dishes):
+        wine["pairing"] = ", ".join(dishes)[:500]
+    return VALIDATE(wine)
+
+
+def label(archive, filename):
+    """Read only a named image, without extracting any archive paths."""
+    if (
+        not archive
+        or not isinstance(filename, str)
+        or "/" in filename
+        or "\\" in filename
+    ):
+        return None
+    try:
+        info = archive.getinfo("images/" + filename)
+        if info.file_size > 12 * 1024**2:
+            return None
+        with (
+            archive.open(info) as source,
+            Image.open(source, formats=["JPEG", "PNG", "WEBP"]) as image,
+        ):
+            if image.width * image.height > 20000000:
+                return None
+            image.thumbnail((1024, 1024))
+            ImageOps.exif_transpose(image, in_place=True)
+            data = BytesIO()
+            image.convert("RGB").save(data, "JPEG", quality=86)
+            data.seek(0)
+            return data
+    except (
+        KeyError,
+        OSError,
+        ValueError,
+        BadZipFile,
+        ZlibError,
+        Image.DecompressionBombError,
+    ):
+        return None
+
+
+def build_plan(data, stream, prices, capacity, user_id):
+    """Run parsing, label conversion and validation off the event loop."""
+    existing = {identity(w) for w in data["wines"].values()}
+    racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
+    created, photos, filenames = {}, {}, {}
+    summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "sample": []}
+    zipped = stream.read(2) == b"PK"
+    stream.seek(0)
+    with ZipFile(stream) if zipped else nullcontext() as archive:
+        try:
+            rows = read_rows(stream, archive)
+        except (KeyError, ValueError, TypeError) as err:
+            raise ValueError(
+                "Format Wine Tracker non reconnu. Utilisez le ZIP original ou wines.csv."
+            ) from err
+        for number, row in enumerate(rows, 1):
+            if number > MAX_ROWS:
+                raise ValueError(
+                    f"L’export dépasse {MAX_ROWS:,} lignes.".replace(",", " ")
+                )
+            try:
+                qty = int(str(row["quantity"]))
+                if qty == 0:
+                    summary["empty"] += 1
+                    continue
+                COUNT(qty)
+                wine = profile(row, prices)
+                name = NAME((row.get("location") or "").strip() or "À ranger")
+            except (
+                KeyError,
+                AttributeError,
+                TypeError,
+                ValueError,
+                vol.Invalid,
+            ) as err:
+                raise ValueError(
+                    f"Fiche {number} invalide. Vérifiez les champs de l’export."
+                ) from err
+            signature = identity(wine)
+            if signature in existing:
+                summary["duplicates"] += 1
+                continue
+            place = normalized(name)
+            if place not in racks:
+                racks[place] = set_rack(data, {"name": name})
+                summary["racks"] += 1
+            if signature in created:
+                change = {"action": "add", "id": created[signature]}
+            else:
+                change = {"action": "create", "wine": wine}
+            change.update(rack=racks[place], quantity=qty)
+            apply(data, change, capacity, user_id)
+            move = data["history"][-1]
+            move["action"] = "import"
+            key = created[signature] = move["wine"]
+            if row.get("image"):
+                filenames.setdefault(key, row["image"])
+            summary["bottles"] += qty
+            if len(summary["sample"]) < 5:
+                summary["sample"].append(
+                    {
+                        "wine": wine["wine"],
+                        "vintage": wine.get("vintage"),
+                        "format": wine["format"],
+                        "rack": name,
+                        "quantity": qty,
+                    }
+                )
+
+        size = 0
+        for key, filename in filenames.items():
+            if image := label(archive, filename):
+                size += image.getbuffer().nbytes
+                if size > 64 * 1024**2:
+                    raise ValueError("Trop d’étiquettes. Importez le CSV sans images.")
+                photos[key] = image
+        summary.update(
+            count=len(created), photos=len(photos), missing=len(filenames) - len(photos)
+        )
+        return summary, photos
+
+
+async def save(cellar, data, photos, capacity):
+    """Keep uploaded images only if their matching inventory is committed."""
+    images = cellar.hass.data[image_upload.DOMAIN]
+    uploaded = []
+    async with cellar.lock:
+        cellar.check_revision(data["revision"])
+        if cellar.entry.options.get("capacity") != capacity:
+            raise ValueError("La capacité a changé. Relancez l’import.")
+        try:
+            for key, photo in photos.items():
+                file = FileField(
+                    "file",
+                    "etiquette.jpg",
+                    photo,
+                    "image/jpeg",
+                    CIMultiDictProxy(CIMultiDict()),
+                )
+                item = await images.async_create_item({"file": file})
+                uploaded.append(item["id"])
+                data["wines"][key]["image"] = item["id"]
+            await cellar.commit(data)
+        finally:
+            if cellar.data is not data:
+                for image_id in uploaded:
+                    await images.async_delete_item(image_id)
+
+
+class TrackerView(HomeAssistantView):
+    url = "/api/wine_manager/import"
+    name = "api:wine_manager:import"
+
+    @require_admin
+    async def post(self, request):
+        hass = request.app[KEY_HASS]
+        entries = hass.config_entries.async_loaded_entries("wine_manager")
+        if not entries:
+            return self.json_message("Cave indisponible.", 503)
+        if not 0 < (request.content_length or 0) <= MAX_UPLOAD:
+            return self.json_message("Choisissez un fichier de 100 Mo maximum.", 400)
+        cellar = entries[0].runtime_data
+        stream = BytesIO()
+        async for chunk in request.content.iter_chunked(262144):
+            if stream.tell() + len(chunk) > MAX_UPLOAD:
+                return self.json_message("Fichier trop volumineux.", 400)
+            stream.write(chunk)
+        stream.seek(0)
+        try:
+            data = cellar.draft(int(request.query.get("revision", "-1")))
+            capacity = cellar.entry.options.get("capacity")
+            summary, photos = await hass.async_add_executor_job(
+                build_plan,
+                data,
+                stream,
+                request.query.get("prices") == "1",
+                capacity,
+                self.context(request).user_id,
+            )
+            cellar.check_revision(data["revision"])
+            if request.query.get("confirm") == "1" and summary["count"]:
+                await asyncio.shield(
+                    hass.async_create_task(save(cellar, data, photos, capacity))
+                )
+            return self.json(summary)
+        except (
+            BadZipFile,
+            csv.Error,
+            UnicodeError,
+            KeyError,
+            RuntimeError,
+            OverflowError,
+            ZlibError,
+        ):
+            return self.json_message(
+                "Export illisible. Choisissez le ZIP ou le CSV de Wine Tracker.", 400
+            )
+        except ValueError as err:
+            return self.json_message(str(err) or "Fichier Wine Tracker invalide.", 400)
+        except (OSError, vol.Invalid):
+            return self.json_message(
+                "Impossible d’enregistrer l’import. Vérifiez le stockage.", 500
+            )

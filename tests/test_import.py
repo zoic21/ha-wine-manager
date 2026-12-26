@@ -1,0 +1,167 @@
+"""Migrate a synthetic Wine Tracker v1 backup through Home Assistant."""
+
+import json
+from io import BytesIO
+from unittest.mock import AsyncMock
+from zipfile import ZipFile
+
+import aiohttp
+import pytest
+from homeassistant.components import image_upload
+from playwright.async_api import expect
+from test_cellar import change
+from test_panel import check_width, open_panel
+from test_scan import photo
+
+ROW = {
+    "name": "La Côte",
+    "year": 2021,
+    "type": "Weisswein",
+    "quantity": 3,
+    "rating": 4,
+    "notes": "Frais",
+    "producer": "Les Vignes",
+    "price": 13.5,
+    "location": "Étage 1",
+    "bottle_format": 0.375,
+    "grape": "Chardonnay",
+    "drink_from": 2024,
+    "drink_until": 2029,
+    "food_pairings": '["Poisson", "Amandes"]',
+    "image": "label.jpg",
+}
+CSV = b"\xef\xbb\xbfname,producer,year,type,quantity,bottle_format,price,location,rating\r\nBrut,Maison,,Schaumwein,4,0.75,10,,0\r\n"
+
+
+def backup(*rows):
+    data = BytesIO()
+    with ZipFile(data, "w") as archive:
+        archive.writestr(
+            "manifest.json", json.dumps({"schema_version": 1, "wine_count": len(rows)})
+        )
+        archive.writestr("wines.json", json.dumps(rows))
+        archive.writestr("timeline.json", '[{"action": "drink", "quantity": 1}]')
+        archive.writestr("images/label.jpg", photo())
+        archive.writestr("wines.csv", CSV)
+    return data.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_import(wine_server, monkeypatch):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    images = hass.data[image_upload.DOMAIN]
+
+    async def auth(group):
+        user = await hass.auth.async_create_user("Test", group_ids=[group])
+        token = await hass.auth.async_create_refresh_token(user, client_id=url + "/")
+        return {"Authorization": "Bearer " + hass.auth.async_create_access_token(token)}
+
+    admin = await auth("system-admin")
+    guest = await auth("system-users")
+    await change(cellar, "rack", name="Étage 1", capacity=4)
+    endpoint = url + "/api/wine_manager/import?revision="
+    batch = backup(
+        ROW,
+        dict(ROW, location="Autre", quantity=1),
+        dict(ROW, bottle_format=1.5, location="Autre", image="../label.jpg"),
+        dict(ROW, quantity=0),
+    )
+    async with aiohttp.ClientSession() as session:
+
+        async def send(payload, query="1&confirm=1", headers=admin):
+            return await session.post(endpoint + query, data=payload, headers=headers)
+
+        assert (await send(batch, headers=guest)).status in (401, 403)
+        for invalid in (
+            b"PKbad",
+            b"unrelated",
+            backup(ROW, dict(ROW, year=2020, quantity=-1)),
+            backup(ROW, ROW),
+        ):
+            assert (await send(invalid)).status == 400
+        preview = await send(batch, "1")
+        assert preview.status == 200, await preview.text()
+        summary = await preview.json()
+        assert summary["count"] == 2 and summary["bottles"] == 7
+        assert summary["photos"] == summary["missing"] == summary["empty"] == 1
+        assert not cellar.data["wines"] and not images.data
+        with monkeypatch.context() as patch:
+            patch.setattr(cellar.store, "async_save", AsyncMock(side_effect=OSError))
+            assert (await send(batch)).status == 500
+            assert not images.data and not cellar.data["wines"]
+        response = await send(batch, "1&confirm=1&prices=1")
+        assert response.status == 200, await response.text()
+        assert len(images.data) == 1
+        assert (await send(batch)).status == 400
+        skipped = await send(batch, "2&confirm=1")
+        assert (await skipped.json())["duplicates"] == 3
+        assert cellar.data["revision"] == 2 and len(images.data) == 1
+        assert len(cellar.data["history"]) == 3
+        move = cellar.data["history"][-1]
+        assert move["action"] == "import"
+        with pytest.raises(ValueError):
+            await cellar.update(2, {"action": "undo"}, move["user"])
+        assert (await send(CSV, "2&confirm=1")).status == 200
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    data = entry.runtime_data.data
+    small, large, brut = data["wines"].values()
+    assert small["format"] == 37.5 and list(small["stock"].values()) == [3, 1]
+    assert small["price"] == 13.5 and small["rating"] == 4
+    assert small["pairing"] == "Poisson, Amandes" and small["color"] == "Blanc"
+    assert small["image"] in images.data and small["end"] == 2029
+    assert large["format"] == 150 and "image" not in large
+    assert brut["color"] == "Bulles" and not {
+        "vintage",
+        "price",
+        "rating",
+    }.intersection(brut)
+    assert data["racks"][next(iter(brut["stock"]))]["name"] == "À ranger"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(360, "dark"), (1440, "light")], indirect=True)
+async def test_import_panel(wine_server, page):
+    hass, entry, url = wine_server
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    source = {
+        "name": "wine-tracker-export-2026-12-26-160045.zip",
+        "mimeType": "application/zip",
+        "buffer": backup(
+            ROW, dict(ROW, name="Les vignes du coteau", location="Étage 2", quantity=2)
+        ),
+    }
+
+    async def preview():
+        await panel.get_by_role("button", name="Réglages").click()
+        await dialog.get_by_role("button", name="Importer Wine Tracker").click()
+        field = dialog.locator("input[type=file]")
+        await field.set_input_files(source)
+
+    await preview()
+    send = dialog.get_by_role("button", name="Importer", exact=True)
+    await expect(send).to_be_enabled()
+    await expect(dialog.locator(".scan-stock strong").first).to_have_text("5")
+    assert not entry.runtime_data.data["wines"]
+    await check_width(panel)
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    assert not entry.runtime_data.data["wines"]
+    await preview()
+    await expect(send).to_be_enabled()
+    await dialog.locator("ha-switch").click()
+    await send.click()
+    await expect(dialog).to_have_count(0)
+    await expect(panel.locator(".totals strong").first).to_have_text("5")
+    assert len(entry.runtime_data.data["wines"]) == 2
+    assert all(w["price"] == 13.5 for w in entry.runtime_data.data["wines"].values())
+    await preview()
+    await expect(
+        dialog.get_by_text("Aucune nouvelle référence à importer.")
+    ).to_be_visible()
+    await expect(send).to_be_disabled()
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
+    await check_width(panel)
