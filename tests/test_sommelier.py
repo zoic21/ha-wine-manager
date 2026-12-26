@@ -284,6 +284,9 @@ def test_shortlist():
     assert keys == ["blanc"]
     keys, _ = shortlist(wines, ["Un rouge", "Jusqu’à 5 €"], [], 2026)
     assert keys == ["0", "1", "2", "3", "4", "5"]
+    for question in ("Pas plus de 1 €", "<= 1 €", "Moins de 2 €"):
+        keys, _ = shortlist(wines, [question], [], 2026)
+        assert keys == ["0", "1"]
     keys, _ = shortlist(wines, ["Tout budget"], [], 2026)
     assert len(keys) == 24
     keys, _ = shortlist(wines, ["Canard à l’orange", "Une autre idée ?"], keys, 2026)
@@ -297,6 +300,7 @@ def test_agent_formats():
 
     for reply in (
         '```JSON\n[{"id":"1","accord":"Frais."}]\n```',
+        'Voici ma sélection.\n```json\n[{"id":1,"accord":"Frais."}]\n```\nBon repas !',
         '{"vins":[{"id":1,"accord":"Frais."}]}',
         '{"id":1,"accord":"Frais."}',
     ):
@@ -305,6 +309,7 @@ def test_agent_formats():
         "{}",
         "null",
         '{"id":true,"accord":"Invalide"}',
+        "```json\n[]\n```\n```json\n[]\n```",
         '{"vins":[{"id":"2","accord":"Inconnu."}]}',
     ):
         with pytest.raises(SommelierError, match="illisible"):

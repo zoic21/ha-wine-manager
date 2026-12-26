@@ -103,6 +103,5 @@
   .scan-placement .quantity, .scan-placement ha-alert { grid-column: 1 / -1; }
   .scan-placement ha-alert { grid-row: 3; }
 }
-.score-editor small { display: block; margin-top: 12px; line-height: 1.45; color: var(--secondary-text-color); }
-.score-editor small:empty { display: none; }
+.score-editor small { display: block; min-height: 2lh; margin-top: 12px; line-height: 1.45; color: var(--secondary-text-color); }
 .score-editor ha-form, .score-editor ha-button { margin-top: 12px; }

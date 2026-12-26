@@ -60,11 +60,17 @@ def read_rows(stream, archive):
     return reader
 
 
+def decimal(value):
+    """Some spreadsheets use decimal commas when saving a French CSV."""
+    return float(str(value).replace(",", "."))
+
+
 def profile(row, prices):
+    volume = row.get("bottle_format")
     wine = {
         "wine": row["name"],
         "color": COLORS.get(normalized(row.get("type") or ""), "Autre"),
-        "format": round(float(row.get("bottle_format") or 0.75) * 100, 2),
+        "format": round(decimal(volume if volume not in (None, "") else 0.75) * 100, 2),
     }
     for source, field in (
         ("year", "vintage"),
@@ -78,10 +84,10 @@ def profile(row, prices):
             wine[field] = row[field]
     if row.get("grape"):
         wine["grapes"] = row["grape"]
-    if rating := float(row.get("rating") or 0):
+    if rating := decimal(row.get("rating") or 0):
         wine["rating"] = rating
     if prices and row.get("price") not in (None, ""):
-        wine["price"] = float(row["price"])
+        wine["price"] = decimal(row["price"])
     dishes = row.get("food_pairings")
     if isinstance(dishes, str) and dishes:
         try:
@@ -129,12 +135,28 @@ def label(archive, filename):
         return None
 
 
+def preview_item(data, key):
+    """Show the same reference and total that will appear in the cellar."""
+    wine = data["wines"][key]
+    stock = wine["stock"]
+    return {
+        "wine": wine["wine"],
+        "vintage": wine.get("vintage"),
+        "producer": wine.get("producer"),
+        "format": wine["format"],
+        "quantity": sum(stock.values()),
+        "rack": data["racks"][next(iter(stock))]["name"]
+        if len(stock) == 1
+        else f"{len(stock)} clayettes",
+    }
+
+
 def build_plan(data, stream, prices, capacity, user_id):
     """Run parsing, label conversion and validation off the event loop."""
     existing = {identity(w) for w in data["wines"].values()}
     racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
     created, photos, filenames = {}, {}, {}
-    summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "sample": []}
+    summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0}
     zipped = stream.read(2) == b"PK"
     stream.seek(0)
     with ZipFile(stream) if zipped else nullcontext() as archive:
@@ -150,6 +172,8 @@ def build_plan(data, stream, prices, capacity, user_id):
                     f"L’export dépasse {MAX_ROWS:,} lignes.".replace(",", " ")
                 )
             try:
+                if not isinstance(row, dict) or None in row:
+                    raise ValueError
                 qty = int(str(row["quantity"]))
                 if qty == 0:
                     summary["empty"] += 1
@@ -180,33 +204,33 @@ def build_plan(data, stream, prices, capacity, user_id):
             else:
                 change = {"action": "create", "wine": wine}
             change.update(rack=racks[place], quantity=qty)
-            apply(data, change, capacity, user_id)
+            try:
+                apply(data, change, capacity, user_id)
+            except ValueError as err:
+                raise ValueError(f"Fiche {number} · {name} · {err}") from err
             move = data["history"][-1]
             move["action"] = "import"
             key = created[signature] = move["wine"]
-            if row.get("image"):
-                filenames.setdefault(key, row["image"])
+            if archive and row.get("image"):
+                filenames.setdefault(key, []).append(row["image"])
             summary["bottles"] += qty
-            if len(summary["sample"]) < 5:
-                summary["sample"].append(
-                    {
-                        "wine": wine["wine"],
-                        "vintage": wine.get("vintage"),
-                        "format": wine["format"],
-                        "rack": name,
-                        "quantity": qty,
-                    }
-                )
 
         size = 0
-        for key, filename in filenames.items():
-            if image := label(archive, filename):
-                size += image.getbuffer().nbytes
-                if size > 64 * 1024**2:
-                    raise ValueError("Trop d’étiquettes. Importez le CSV sans images.")
-                photos[key] = image
+        for key, candidates in filenames.items():
+            for filename in candidates:
+                if image := label(archive, filename):
+                    size += image.getbuffer().nbytes
+                    if size > 64 * 1024**2:
+                        raise ValueError(
+                            "Trop d’étiquettes. Importez le CSV sans images."
+                        )
+                    photos[key] = image
+                    break
         summary.update(
-            count=len(created), photos=len(photos), missing=len(filenames) - len(photos)
+            count=len(created),
+            photos=len(photos),
+            missing=len(filenames) - len(photos),
+            sample=[preview_item(data, key) for key in list(created.values())[:5]],
         )
         return summary, photos
 
@@ -248,7 +272,10 @@ class TrackerView(HomeAssistantView):
         entries = hass.config_entries.async_loaded_entries("wine_manager")
         if not entries:
             return self.json_message("Cave indisponible.", 503)
-        if not 0 < (request.content_length or 0) <= MAX_UPLOAD:
+        if (
+            request.content_length is not None
+            and not 0 < request.content_length <= MAX_UPLOAD
+        ):
             return self.json_message("Choisissez un fichier de 100 Mo maximum.", 400)
         cellar = entries[0].runtime_data
         stream = BytesIO()

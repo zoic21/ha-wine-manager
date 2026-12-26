@@ -465,15 +465,19 @@ export function scoreEditor(p, box, data, extra) {
     delete data[key];
   }
   const form = p.form([grid(...Object.keys(scores).map((key) => number(key, 0, 100)))], values);
+  const status = el(
+    "small",
+    { ariaLive: "polite" },
+    "Sous 50 %, le vin est écarté pour ce plat. Laissez vide pour le choix automatique.",
+  );
   const section = el(
     "details",
     { className: "scan-suggestions score-editor" },
     el("summary", {}, icon("silverware-fork-knife"), "Accords par plat (%)"),
-    el("small", {}, "De 0 à 100. Sous 50, le vin est écarté pour ce plat. Laissez vide pour le choix automatique."),
+    status,
     form,
   );
   if (p.config.options.label_task) {
-    const status = el("small", { ariaLive: "polite" });
     const estimate = button(
       "Estimer avec l’IA",
       async () => {
@@ -507,7 +511,7 @@ export function scoreEditor(p, box, data, extra) {
       "outlined",
       "creation",
     );
-    section.append(estimate, status);
+    section.append(estimate);
   }
   box.dialog.append(section);
   return form;

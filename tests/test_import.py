@@ -3,7 +3,7 @@
 import json
 from io import BytesIO
 from unittest.mock import AsyncMock
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import aiohttp
 import pytest
@@ -35,7 +35,7 @@ CSV = b"\xef\xbb\xbfname,producer,year,type,quantity,bottle_format,price,locatio
 
 def backup(*rows):
     data = BytesIO()
-    with ZipFile(data, "w") as archive:
+    with ZipFile(data, "w", compression=ZIP_DEFLATED) as archive:
         archive.writestr(
             "manifest.json", json.dumps({"schema_version": 1, "wine_count": len(rows)})
         )
@@ -62,7 +62,7 @@ async def test_import(wine_server, monkeypatch):
     await change(cellar, "rack", name="Étage 1", capacity=4)
     endpoint = url + "/api/wine_manager/import?revision="
     batch = backup(
-        ROW,
+        dict(ROW, image="missing.jpg"),
         dict(ROW, location="Autre", quantity=1),
         dict(ROW, bottle_format=1.5, location="Autre", image="../label.jpg"),
         dict(ROW, quantity=0),
@@ -76,6 +76,8 @@ async def test_import(wine_server, monkeypatch):
         for invalid in (
             b"PKbad",
             b"unrelated",
+            b"name,quantity,price\r\nBrut,1,13,5\r\n",
+            backup(dict(ROW, bottle_format=0)),
             backup(ROW, dict(ROW, year=2020, quantity=-1)),
             backup(ROW, ROW),
         ):
@@ -84,6 +86,10 @@ async def test_import(wine_server, monkeypatch):
         assert preview.status == 200, await preview.text()
         summary = await preview.json()
         assert summary["count"] == 2 and summary["bottles"] == 7
+        assert len(summary["sample"]) == 2
+        first = summary["sample"][0]
+        assert first["producer"] == "Les Vignes"
+        assert first["quantity"] == 4 and first["rack"] == "2 clayettes"
         assert summary["photos"] == summary["missing"] == summary["empty"] == 1
         assert not cellar.data["wines"] and not images.data
         with monkeypatch.context() as patch:
@@ -144,6 +150,9 @@ async def test_import_panel(wine_server, page):
     send = dialog.get_by_role("button", name="Importer", exact=True)
     await expect(send).to_be_enabled()
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("5")
+    await expect(dialog.locator(".tracker-sample .line").first).to_contain_text(
+        "Les Vignes · Étage 1"
+    )
     assert not entry.runtime_data.data["wines"]
     await check_width(panel)
     await page.keyboard.press("Escape")
@@ -165,3 +174,29 @@ async def test_import_panel(wine_server, page):
     await dialog.get_by_role("button", name="Annuler").click()
     await expect(dialog).to_have_count(0)
     await check_width(panel)
+
+
+@pytest.mark.asyncio
+async def test_csv_stream(wine_server):
+    """A proxy may forward a French CSV without a Content-Length header."""
+    hass, entry, url = wine_server
+    owner = await hass.auth.async_create_user("Test", group_ids=["system-admin"])
+    token = await hass.auth.async_create_refresh_token(owner, client_id=url + "/")
+
+    async def content():
+        yield b"name;quantity;type;bottle_format;price;image\r\n"
+        yield b"Clos;3;Rotwein;1,5;12,50;label.jpg\r\n"
+
+    async with aiohttp.ClientSession() as session:
+        response = await session.post(
+            url + "/api/wine_manager/import?revision=0&prices=1&confirm=1",
+            data=content(),
+            headers={
+                "Authorization": "Bearer " + hass.auth.async_create_access_token(token)
+            },
+        )
+        assert response.status == 200, await response.text()
+        assert (await response.json())["missing"] == 0
+    (wine,) = entry.runtime_data.data["wines"].values()
+    assert wine["price"] == 12.5 and wine["format"] == 150
+    assert wine["color"] == "Rouge" and sum(wine["stock"].values()) == 3

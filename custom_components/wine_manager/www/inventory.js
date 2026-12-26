@@ -579,11 +579,17 @@ export function detail(p, id, receipt) {
     w.service ? el("span", {}, icon("thermometer"), w.service) : "",
     w.decant ? el("span", {}, icon("timer-outline"), w.decant) : "",
     w.pairing ? el("span", {}, icon("silverware-fork-knife"), w.pairing) : "",
-    w.service || w.decant || w.pairing ? "" : el("small", {}, "Service non renseigné"),
   );
   const affinities = Object.entries(scores).filter(([key]) => w[key] != null);
-  if (affinities.length)
-    serving.append(el("small", {}, affinities.map(([key, name]) => name + " " + w[key] + " %").join(" · ")));
+  if (affinities.length) {
+    const grid = el("div", { className: "meal-scores" });
+    for (const [key, name] of affinities) {
+      grid.append(el("div", { className: "line" }, name, el("b", {}, w[key] + " %")));
+    }
+    serving.append(grid);
+  } else if (!w.service && !w.decant && !w.pairing) {
+    serving.append(el("small", {}, "Service non renseigné"));
+  }
   const note = el(
     "section",
     {},

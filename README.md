@@ -36,12 +36,12 @@ Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capaci
 Cette fonction et les scores par plat sont disponibles sur `main` après la préversion `0.5.0-dev.1`.
 
 1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
-2. Contrôlez les quantités, les nouvelles clayettes et les premières lignes dans l’aperçu. Activez **Reprendre les prix en euros** seulement si vos prix sont déjà en euros. Aucune conversion de devise n’est effectuée.
+2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.
 3. Validez avec **Importer**. Le stock, les fiches et les mouvements **Import** sont enregistrés ensemble. Les anciennes dégustations et discussions ne sont pas rejouées. Aucun appel à l’IA n’est effectué.
 
 Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, le millésime et le format. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
 
-L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
+L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
 
 ## Ajouter un vin par photo
 
@@ -78,7 +78,7 @@ Pour poser une question libre, choisissez dans **Réglages → Agent du sommelie
 2. Précisez le plat ou le budget. **Une autre idée** écarte les vins de la dernière réponse. Si la sélection est vide, élargissez le budget ou le choix de couleurs. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient aux quatre choix.
 3. Si l’agent ne répond pas ou si la cave change pendant la demande, touchez **Réessayer**. Si les réponses restent illisibles, vérifiez que les consignes de votre agent autorisent les réponses JSON. Une discussion ne modifie jamais le stock.
 
-Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
+Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. « Pas plus de 20 € » inclut aussi les vins à 20 €. Si vous avez importé votre cave sans les prix, posez d’abord une question sans budget. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
 
 ## Données
 

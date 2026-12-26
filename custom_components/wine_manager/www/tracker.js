@@ -19,12 +19,16 @@ function preview(result) {
   const rows = el(
     "details",
     { className: "scan-suggestions", open: true },
-    el("summary", {}, "Aperçu de l’import"),
+    el(
+      "summary",
+      {},
+      count > sample.length ? "Aperçu · " + sample.length + " sur " + count + " références" : "Aperçu de l’import",
+    ),
     ...sample.map(({ rack, quantity, ...wine }) =>
       el(
         "div",
         { className: "line" },
-        el("span", {}, shortTitle(wine) + " · " + rack),
+        el("span", {}, shortTitle(wine), el("small", {}, [wine.producer, rack].filter(Boolean).join(" · "))),
         el("b", {}, "× " + quantity),
       ),
     ),
@@ -36,8 +40,9 @@ export function importTracker(p) {
   const { dialog, form, footer } = p.dialog("Importer Wine Tracker", "Annuler", true);
   const input = el("input", { type: "file", accept: ".zip,.csv", hidden: true });
   const choose = button("Choisir un fichier", () => input.click(), "outlined", "folder-open-outline");
-  const name = el("small", {}, "100 Mo et 2 000 lignes maximum");
+  const name = el("small", {}, "ZIP de 100 Mo ou CSV de 8 Mo · 2 000 lignes max.");
   const summary = el("div", { ariaLive: "polite" });
+  const sample = el("div", { className: "tracker-sample" });
   const close = footer.firstElementChild;
   const send = button("Importer", () => request(true), "accent");
   send.slot = "primaryAction";
@@ -53,7 +58,7 @@ export function importTracker(p) {
       el(
         "p",
         {},
-        "Sélectionnez le ZIP avec les étiquettes ou le CSV sans photos. Seul le stock actuel sera repris. Les fiches existantes restent inchangées.",
+        "Choisissez le ZIP avec les étiquettes ou le CSV sans photos. Les vins déjà en cave seront ignorés.",
       ),
       choose,
       input,
@@ -61,9 +66,7 @@ export function importTracker(p) {
       summary,
     ),
   );
-  form.after(
-    el("p", { className: "tracker-note" }, "Activez cette option uniquement si les prix sont déjà en euros."),
-  );
+  form.after(sample);
   let file, revision;
   input.onchange = () => {
     if (!input.files.length) return;
@@ -81,6 +84,7 @@ export function importTracker(p) {
     form.hidden = true;
     dialog.querySelector("ha-alert[alert-type=error]")?.remove();
     if (confirm) close.textContent = "Fermer";
+    sample.replaceChildren();
     summary.replaceChildren(confirm ? "Import en cours…" : "Lecture du fichier…");
     const query = new URLSearchParams({
       revision,
@@ -93,6 +97,11 @@ export function importTracker(p) {
         body: file,
         headers: { "Content-Type": "application/octet-stream" },
       });
+      if (response.status === 413) {
+        summary.replaceChildren();
+        p.error(dialog, "Fichier trop volumineux. Essayez wines.csv sans les photos.");
+        return;
+      }
       const result = await response.json();
       if (confirm && response.ok) {
         if (dialog.open) {
@@ -106,7 +115,9 @@ export function importTracker(p) {
         summary.replaceChildren();
         p.error(dialog, result.message || "Export illisible.");
       } else {
-        summary.replaceChildren(...preview(result));
+        const [stats, items] = preview(result);
+        summary.replaceChildren(stats);
+        sample.replaceChildren(items);
         form.hidden = send.disabled = !result.count;
       }
     } catch {

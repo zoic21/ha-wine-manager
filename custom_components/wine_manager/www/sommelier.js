@@ -244,7 +244,19 @@ function recentDialog(p, state) {
 // A restock can update quantities, but a different wine or price invalidates the advice.
 function wineKey(w) {
   return (
-    w && JSON.stringify([description(w), w.color, w.price, w.area, w.region, w.grapes, w.start, w.end, w.pairing])
+    w &&
+    JSON.stringify([
+      description(w),
+      w.color,
+      w.price,
+      w.area,
+      w.region,
+      w.grapes,
+      w.start,
+      w.end,
+      w.pairing,
+      w.rating,
+    ])
   );
 }
 

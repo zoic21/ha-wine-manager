@@ -25,7 +25,7 @@ COLOR = re.compile(
     r"\b(?:(pas de|sans|sauf|éviter) (?:vin )?)?(rouge|blanc|rosé|bulles|orange)s?\b"
 )
 BUDGET = re.compile(
-    r"(?:(moins de|<)|jusqu[’']à|maximum|max|budget(?: de)?|≤)\s*"
+    r"(?:<=|(moins de|<)|pas plus de|jusqu[’']à|maximum|max|budget(?: de)?|≤)\s*"
     r"(\d+(?:[.,]\d+)?)\s*(?:€|euros?\b|$)"
     r"|(\d+(?:[.,]\d+)?)\s*(?:€|euros?)\s*(?:max|au plus)"
 )
@@ -133,10 +133,12 @@ def parse_reply(text, keys):
     )
     if not isinstance(text, str) or len(text) > 8192:
         raise invalid
-    # Accept a Markdown code block or a single recommendation from the agent.
-    text = re.sub(r"^```(?:json)?\s*", "", text.strip(), flags=re.IGNORECASE)
+    # Accept a single fenced response, even if the agent adds an introduction.
+    parts = text.split("```")
+    if len(parts) == 3:
+        text = re.sub(r"^json\s*", "", parts[1].strip(), flags=re.IGNORECASE)
     try:
-        items = json.loads(text.removesuffix("```"))
+        items = json.loads(text)
     except (ValueError, RecursionError):
         raise invalid from None
     if isinstance(items, dict):
