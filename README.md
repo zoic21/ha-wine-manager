@@ -4,7 +4,7 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
-**Préversion J5** — le [sommelier](#utiliser-le-sommelier) propose des accords à partir des bouteilles disponibles et répond à vos questions avec l’agent de conversation de Home Assistant.
+**Préversion J5** — [importez votre cave Wine Tracker](#importer-wine-tracker), consultez les [accords par plat](#utiliser-le-sommelier) ou posez une question à l’agent de conversation de Home Assistant.
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -12,8 +12,8 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.5.0-dev.1`.
-- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.5.0-dev.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.5.0-dev.2`.
+- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.5.0-dev.2.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 
@@ -32,8 +32,6 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
 ## Importer Wine Tracker
-
-Cette fonction et les scores par plat sont disponibles sur `main` après la préversion `0.5.0-dev.1`.
 
 1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
 2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.

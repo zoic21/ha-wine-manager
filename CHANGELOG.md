@@ -1,5 +1,18 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.2
+
+**J5 · Import Wine Tracker et accords par plat**
+
+- Dans **Réglages → Importer Wine Tracker**, choisissez le ZIP complet pour les étiquettes ou le CSV pour les fiches seules. Vérifiez le nombre de bouteilles, les clayettes et les premières références avant de valider. Seuls les administrateurs peuvent importer.
+- Les quantités d’une même référence sont regroupées par emplacement. Les vins déjà présents et les lignes sans stock sont ignorés. Les anciens mouvements ne sont pas rejoués. Activez la reprise des prix uniquement s’ils sont déjà en euros.
+- La lecture d’une étiquette peut proposer quatre scores d’accord. Sur une fiche importée, ouvrez **Modifier le vin → Accords par plat** pour les saisir à la main ou utiliser **Estimer avec l’IA** avec la tâche IA du scan.
+- Le sommelier classe les accords localement. Un score inférieur à 50 % écarte le vin pour le plat. Un champ vide garde le choix automatique. La discussion libre utilise l’agent de conversation configuré sans contrôle de la maison.
+
+**Pour tester** — affichez les préversions dans HACS, installez `0.5.0-dev.2` et redémarrez Home Assistant sans supprimer l’intégration. Conservez votre export d’origine. L’import ne lance aucun appel à l’IA. Si vous n’avez pas repris les prix, posez d’abord une question sans budget.
+
+[Guide d’import](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.2/README.md#importer-wine-tracker) · [Configurer le sommelier](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.2/README.md#utiliser-le-sommelier)
+
 ## 0.5.0-dev.1
 
 **J5 · Sommelier**
