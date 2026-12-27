@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads_object
 
 from .cellar import (
+    CABINETS,
     COUNT,
     ID,
     NAME,
@@ -21,8 +22,9 @@ from .cellar import (
     TEXT,
     WINE,
     UnconfirmedWrite,
+    cabinets,
+    check_layout,
     check_wine,
-    normalized,
     positive_number,
     total,
     valid_inventory,
@@ -116,7 +118,9 @@ def check_history(history, stock, wines, racks):
 
 def validate(doc, capacity):
     """Check the full inventory and history before export or restore."""
-    if doc.get("format") != "wine_manager" or whole(doc["version"]) != 1:
+    # Older readers must not silently discard a saved layout.
+    version = 2 if "cabinets" in doc else 1
+    if doc.get("format") != "wine_manager" or whole(doc["version"]) != version:
         raise BackupError(
             "Format non reconnu. Choisissez un fichier JSON exporté par Wine Manager."
         )
@@ -124,13 +128,11 @@ def validate(doc, capacity):
     wines, racks, history = doc["wines"], doc["racks"], doc["history"]
     if not isinstance(history, list):
         raise TypeError
-    names, signatures = set(), set()
+    signatures = set()
     for key, rack in racks.items():
         ID(key)
-        name = normalized(RACK(rack)["name"])
-        if name in names:
-            raise ValueError
-        names.add(name)
+        RACK(rack)
+    check_layout(racks, CABINETS(cabinets(doc)), legacy=version == 1)
     stock, occupied = Counter(), Counter()
     for key, wine in wines.items():
         ID(key)
@@ -155,7 +157,8 @@ def manifest(data):
     """Prepare stock and movements for the same checks in both kinds of backup."""
     return {
         "format": "wine_manager",
-        "version": 1,
+        "version": 2 if "cabinets" in data else 1,
+        **({"cabinets": data["cabinets"]} if "cabinets" in data else {}),
         "exported_at": dt_util.utcnow().isoformat(),
         "racks": data["racks"],
         "wines": data["wines"],
@@ -219,6 +222,8 @@ def read_export(raw, revision, capacity):
     for move in doc["history"]:
         move.update(user=None, revision=0)
     data = {k: doc[k] for k in ("wines", "racks", "history")}
+    if "cabinets" in doc:
+        data["cabinets"] = doc["cabinets"]
     data["revision"] = revision
     return data, describe(data, doc["exported_at"])
 
@@ -228,6 +233,7 @@ def describe(data, when):
         "date": when,
         "wines": len(data["wines"]),
         "racks": len(data["racks"]),
+        "cabinets": len(cabinets(data)),
         "bottles": total(data),
         "movements": len(data["history"]),
     }
@@ -244,7 +250,9 @@ async def receive(request):
 
 def confirmed(cellar, revision, summary, action):
     cellar.check_revision(revision)
-    summary["replace"] = any(cellar.data[k] for k in ("wines", "racks", "history"))
+    summary["replace"] = any(
+        cellar.data.get(k) for k in ("wines", "racks", "history", "cabinets")
+    )
     if action == "preview":
         return False
     if action != ("replace" if summary["replace"] else "restore"):

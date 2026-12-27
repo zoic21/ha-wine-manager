@@ -56,6 +56,7 @@ export const fields = {
   price: "Prix unitaire (€)",
   id: "Vin",
   rack: "Emplacement",
+  cabinet: "Rack",
   name: "Nom de la clayette",
   query: "Domaine, cuvée ou année",
   incomplete: "À compléter",

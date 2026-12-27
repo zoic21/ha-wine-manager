@@ -63,6 +63,14 @@ Dans **Filtrer et trier**, proposer **À compléter** pour les références en s
 
 Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](captures/filtre-mobile.webp) · [Résultats sur ordinateur](captures/a-completer-ordinateur.webp)
 
+### Organisation des clayettes
+
+- Dans **Clayettes → Organiser**, permettre à un administrateur de nommer, ajouter et ordonner les racks, puis de supprimer un rack vide. Conserver au moins un rack. Reprendre les anciennes clayettes dans leur ordre d’origine.
+- Déplacer une clayette avec les flèches ou trier les noms dans l’ordre naturel (0, 2, 10). Autoriser le transfert d’une clayette entière entre racks. Enregistrer en une fois, sans modifier les références, les quantités, les capacités ni le journal. Refuser un plan périmé, incomplet ou contenant deux fois la même clayette.
+- Distinguer les clayettes homonymes par leur rack dans les sélecteurs et les fiches. Afficher les racks côte à côte quand la place le permet et les empiler sur téléphone. Préserver la localisation d’un vin et son déplacement entre racks.
+
+Captures de Home Assistant avec une cave fictive · [Organisation sur mobile](captures/organiser-mobile.webp) · [Plan sur ordinateur](captures/clayettes-ordinateur.webp)
+
 ### Fiche et mouvements
 
 - Sur [mobile](captures/volet-mobile.webp), ouvrir la fiche dans le volet inférieur de Home Assistant en position haute. Sur [ordinateur](captures/volet-ordinateur.webp), ouvrir le volet à droite. Afficher le stock par clayette, la valeur d’achat connue, la garde estimée, le service, les accords et la dégustation personnelle. Chaque clayette ouvre le plan sur le vin sélectionné.
@@ -185,7 +193,7 @@ Captures de Home Assistant avec une cave fictive · [Viande blanche sur mobile](
 
 ### Transfert de la cave Wine Manager
 
-Depuis les réglages, un administrateur peut exporter un unique fichier JSON daté de 32 Mo maximum et le restaurer sur une autre installation. Le fichier contient le format `wine_manager`, la version 1, la date d’export, les fiches, les clayettes et le journal. Les références épuisées, les annulations, les dégustations et les prix sont conservés. Les utilisateurs, les révisions techniques, les conversations et les réglages Home Assistant restent locaux.
+Depuis les réglages, un administrateur peut exporter un unique fichier JSON daté de 32 Mo maximum et le restaurer sur une autre installation. Le fichier contient le format `wine_manager`, sa version, la date d’export, les fiches, les clayettes et le journal. La version 1 reste valable pour les caves sans plan personnalisé. La version 2 inclut les racks et la liste ordonnée de leurs clayettes. Les références épuisées, les annulations, les dégustations et les prix sont conservés. Les utilisateurs, les révisions techniques, les conversations et les réglages Home Assistant restent locaux.
 
 **Recette** — Vérifier l’aperçu sans écriture sur une cave vide et une cave remplie. Exiger une confirmation explicite pour remplacer cette dernière. Refuser les comptes non administrateurs, les données incohérentes, une capacité insuffisante et une confirmation devenue obsolète. Comparer les stocks par clayette, l’historique et les statistiques après rechargement. Accepter le fichier `cave.json` extrait d’un ancien ZIP sans reprendre les photos. Une erreur de stockage ne doit pas effacer l’ancienne cave.
 

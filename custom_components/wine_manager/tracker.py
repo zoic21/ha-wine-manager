@@ -19,7 +19,9 @@ from .cellar import (
     apply,
     identity,
     normalized,
+    ordered_racks,
     set_rack,
+    shelf_label,
 )
 
 MAX_UPLOAD = 100 * 1024**2
@@ -113,10 +115,16 @@ def food_pairings(dishes):
     return None
 
 
-def preview_item(data, key):
+def preview_item(data, key, locations):
     """Show the same reference and total that will appear in the cellar."""
     wine = data["wines"][key]
     stock = wine["stock"]
+    location = f"{len(stock)} clayettes"
+    if len(stock) == 1:
+        shelf = locations[next(iter(stock))]
+        location = " · ".join(
+            filter(None, (shelf["cabinet"], shelf_label(shelf["name"])))
+        )
     return {
         "wine": wine.get("wine"),
         "vintage": wine.get("vintage"),
@@ -124,9 +132,7 @@ def preview_item(data, key):
         "color": wine["color"],
         "format": wine["format"],
         "quantity": sum(stock.values()),
-        "rack": data["racks"][next(iter(stock))]["name"]
-        if len(stock) == 1
-        else f"{len(stock)} clayettes",
+        "rack": location,
     }
 
 
@@ -170,7 +176,10 @@ def validated_rows(rows, prices, summary):
 
 def prepare_stock(data, rows, prices, capacity, user_id):
     signatures = known_signatures(data)
-    racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
+    racks = {}
+    for key, shelf in data["racks"].items():
+        place = normalized(shelf["name"])
+        racks[place] = None if place in racks else key
     created = {}
     summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "name_only": 0}
     for number, row, qty, wine, name in validated_rows(rows, prices, summary):
@@ -182,6 +191,10 @@ def prepare_stock(data, rows, prices, capacity, user_id):
         if place not in racks:
             racks[place] = set_rack(data, {"name": name})
             summary["racks"] += 1
+        elif racks[place] is None:
+            raise ValueError(
+                f"Fiche {number} · {name} existe dans plusieurs racks. Précisez un nom de clayette unique."
+            )
         if signature in created:
             change = {"action": "add", "id": created[signature]}
         else:
@@ -200,7 +213,10 @@ def prepare_stock(data, rows, prices, capacity, user_id):
         summary["bottles"] += qty
 
     summary["count"] = len(created)
-    summary["sample"] = [preview_item(data, key) for key in list(created.values())[:5]]
+    locations = ordered_racks(data)
+    summary["sample"] = [
+        preview_item(data, key, locations) for key in list(created.values())[:5]
+    ]
     return summary
 
 

@@ -79,6 +79,7 @@ def valid_inventory(data):
             isinstance(r, dict) and isinstance(r.get("name"), str)
             for r in racks.values()
         )
+        and valid_layout(data)
         and all(
             isinstance(w, dict)
             and isinstance(w.get("color"), str)
@@ -113,6 +114,12 @@ def whole(value):
 
 COUNT = vol.All(whole, vol.Range(min=1, max=100000))
 YEAR = vol.All(whole, vol.Range(min=1000, max=9999))
+CABINETS = vol.Schema(
+    vol.All(
+        [{vol.Required("name"): NAME, vol.Required("shelves"): [ID]}],
+        vol.Length(min=1),
+    )
+)
 
 
 def positive_number(value):
@@ -204,9 +211,11 @@ CHANGE = vol.Schema(
         {
             vol.Required("action"): "rack",
             vol.Optional("id"): ID,
+            vol.Optional("cabinet"): vol.All(whole, vol.Range(min=0)),
             vol.Required("name"): NAME,
             vol.Optional("capacity"): COUNT,
         },
+        {vol.Required("action"): "layout", vol.Required("cabinets"): CABINETS},
         {
             vol.Required("action"): "create",
             vol.Required("wine"): WINE,
@@ -274,19 +283,97 @@ def identity(wine):
     )
 
 
+def cabinets(data):
+    """Keep the original shelf IDs ('racks') and order in unorganised cellars."""
+    if "cabinets" in data:
+        return data["cabinets"]
+    return [{"name": "Rack 1", "shelves": list(data["racks"])}]
+
+
+def ordered_racks(data):
+    """Present shelves in plan order and qualify ambiguous locations."""
+    layout = cabinets(data)
+    return {
+        key: {
+            **data["racks"][key],
+            "cabinet": cabinet["name"] if len(layout) > 1 else "",
+        }
+        for cabinet in layout
+        for key in cabinet["shelves"]
+    }
+
+
+def shelf_label(name):
+    """A number alone displays as 'Clayette N' in the panel."""
+    return f"Clayette {name}" if name.isascii() and name.isdecimal() else name
+
+
+def check_layout(racks, layout, *, legacy=False):
+    """Each existing shelf must appear exactly once, including empty shelves."""
+    remaining = set(racks)
+    names = set()
+    for cabinet in layout:
+        name = normalized(cabinet["name"])
+        if name in names:
+            raise ValueError("Chaque rack doit avoir un nom différent.")
+        names.add(name)
+        shelves = set()
+        for key in cabinet["shelves"]:
+            if key not in remaining:
+                raise ValueError("Clayette inconnue ou déjà placée.")
+            remaining.remove(key)
+            raw = racks[key]["name"].strip()
+            label = normalized(raw if legacy else shelf_label(raw))
+            if label in shelves:
+                raise ValueError(
+                    f"Deux clayettes portent le même nom dans {cabinet['name']}. "
+                    "Renommez-en une sur le plan."
+                )
+            shelves.add(label)
+    if remaining:
+        raise ValueError("Chaque clayette doit appartenir à un rack.")
+
+
+def valid_layout(data):
+    if "cabinets" not in data:
+        return True
+    try:
+        check_layout(data["racks"], CABINETS(data["cabinets"]))
+    except (ValueError, vol.Invalid):
+        return False
+    return True
+
+
 def set_rack(data, change):
     racks = data["racks"]
     key = change.get("id")
     if key and key not in racks:
         raise ValueError("Clayette introuvable.")
+    layout = cabinets(data)
+    if key:
+        index = next(i for i, c in enumerate(layout) if key in c["shelves"])
+    else:
+        index = change.get("cabinet", 0)
+    if index >= len(layout) or change.get("cabinet", index) != index:
+        raise ValueError("Vérifiez le rack de la clayette.")
+    cabinet = layout[index]
     name = change["name"]
-    signature = normalized(name)
-    if any(k != key and normalized(r["name"]) == signature for k, r in racks.items()):
-        raise ValueError("Ce nom de clayette existe déjà.")
+    signature = normalized(shelf_label(name))
+    if any(
+        k != key and normalized(shelf_label(racks[k]["name"])) == signature
+        for k in cabinet["shelves"]
+    ):
+        raise ValueError("Ce nom de clayette existe déjà dans ce rack.")
     capacity = change.get("capacity")
     if key and capacity and total(data, key) > capacity:
         raise ValueError("Cette clayette contient déjà plus de bouteilles.")
-    key = key or uuid4().hex
+    if not key:
+        key = uuid4().hex
+        if "cabinets" in data:
+            # Never mutate a list shared with the last committed snapshot.
+            updated = layout.copy()
+            updated[index] = {**cabinet, "shelves": [*cabinet["shelves"], key]}
+            data["cabinets"] = updated
     racks[key] = {"name": name, "capacity": capacity}
     return key
 
@@ -382,6 +469,10 @@ def apply(data, change, capacity, user_id, *, signatures=None):
     key, rack = change.get("id"), change.get("rack")
     if action == "rack":
         set_rack(data, change)
+        return
+    if action == "layout":
+        check_layout(data["racks"], change["cabinets"])
+        data["cabinets"] = change["cabinets"]
         return
     if action == "undo":
         return undo(data, capacity, user_id)
@@ -530,7 +621,8 @@ class Cellar:
         return {
             "revision": self.data["revision"],
             "wines": wines,
-            "racks": self.data["racks"],
+            "cabinets": cabinets(self.data),
+            "racks": ordered_racks(self.data),
             "movements": len(self.data["history"]),
         }
 

@@ -49,6 +49,16 @@ La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs b
 
 Captures de Home Assistant avec une cave fictive · [Dégustation sur mobile](docs/captures/degustation-mobile.png) · [Dégustation sur ordinateur](docs/captures/degustation-ordinateur.png) · [Historique](docs/captures/avis-mobile.png)
 
+## Organiser les racks et les clayettes
+
+Dans **Ma cave → Clayettes → Organiser**, les flèches **↑** et **↓** changent la position d’une clayette. Pour remettre toute une série dans l’ordre, ouvrez le menu **⋮** du rack et choisissez **Trier les clayettes par nom**. La clayette 2 passe avant la 10. Ajustez ensuite l’ordre à la main si besoin.
+
+Utilisez **Ajouter un rack**, donnez-lui un nom puis touchez **↔** sur une clayette pour la transférer avec ses bouteilles. Le menu **⋮** permet aussi de réordonner les racks et de supprimer un rack vide. Validez le plan avec **Enregistrer**. Les quantités, les capacités et l’historique restent inchangés.
+
+Les anciennes caves gardent leur ordre dans un premier rack. Avec plusieurs racks, **Ajouter une clayette** permet de choisir le rack. Deux racks peuvent avoir chacun une « Clayette 1 ». Le nom du rack précise alors l’emplacement, par exemple « Gauche · Clayette 1 ».
+
+Captures de Home Assistant avec une cave fictive · [Organisation sur mobile](docs/captures/organiser-mobile.webp) · [Plan sur ordinateur](docs/captures/clayettes-ordinateur.webp)
+
 ## Ranger et déplacer des bouteilles
 
 Chaque rangée indique son nom et son stock. « 7 / 8 bouteilles » signifie qu’il reste une place. Le bouchon affiche le millésime en entier ou un tiret si l’année manque. Au-delà de 24 bouteilles sur une clayette, Wine Manager regroupe les bouteilles d’un même vin. « ×3 » représente alors trois bouteilles.
@@ -139,7 +149,9 @@ Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Rég
 2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes et les mouvements. Vous pouvez encore annuler sans modifier la cave.
 3. Dans une cave vide, appuyez sur **Importer**. Pour une cave existante, exportez-la au préalable si vous souhaitez la conserver. Activez **Remplacer ma cave et son historique**, puis appuyez sur **Remplacer**. **Cette opération remplace toute la cave et ne peut pas être annulée.**
 
-Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, les profils gustatifs, les quantités par clayette et l’historique. Les capteurs, la capacité globale et les réglages des agents IA restent ceux de la destination. Si la cave change pendant l’aperçu, sélectionnez à nouveau le fichier pour vérifier les données avant de confirmer.
+Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, les profils gustatifs, les racks, l’ordre des clayettes, les quantités et l’historique. Les capteurs, la capacité globale et les réglages des agents IA restent ceux de la destination. Si la cave change pendant l’aperçu, sélectionnez à nouveau le fichier pour vérifier les données avant de confirmer.
+
+Après personnalisation du plan, le JSON passe en version 2. Sa restauration nécessite une version de Wine Manager qui gère les racks. Les anciens exports JSON restent importables.
 
 Conservez le fichier en lieu sûr. Il contient les données de dégustation. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
 
@@ -158,6 +170,8 @@ Pour vous protéger aussi d’une panne du disque, gardez un export JSON ou une 
 Captures de Home Assistant avec une cave fictive · [Réglages sur mobile](docs/captures/sauvegarde-mobile.png) · [Aperçu sur mobile](docs/captures/restauration-mobile.png) · [Aperçu sur ordinateur](docs/captures/restauration-ordinateur.png)
 
 ## Importer Wine Tracker
+
+Si une clayette existe dans plusieurs racks, l’import s’arrête pour éviter d’attribuer les bouteilles au mauvais endroit. Donnez-lui un nom unique avant de relancer l’import. Les nouveaux emplacements sont créés dans le premier rack.
 
 1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre aussi les accords textuels ou le fichier `wines.csv` seul. Les images du ZIP sont ignorées. L’import est réservé aux administrateurs.
 2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.

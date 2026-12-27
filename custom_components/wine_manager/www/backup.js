@@ -39,7 +39,7 @@ function preview(data) {
   for (const [label, value] of [
     ["Bouteilles", data.bottles],
     ["Références", data.wines],
-    ["Clayettes", data.racks],
+    [data.cabinets > 1 ? "Clayettes (" + data.cabinets + " racks)" : "Clayettes", data.racks],
     ["Mouvements", data.movements],
   ])
     stats.append(el("div", {}, label, el("strong", {}, String(value))));

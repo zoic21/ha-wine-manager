@@ -7,6 +7,7 @@ import {
   iconButton,
   button,
   quantity,
+  rackName,
   maturity,
   norm,
   shortTitle,
@@ -154,7 +155,7 @@ function hero(p, meal, choice) {
   const { id, reason, score } = choice;
   const w = p.data.wines[id];
   const places = Object.keys(w.stock);
-  const position = places.map((k) => p.data.racks[k].name).join(", ");
+  const position = places.map((k) => rackName(p.data.racks[k])).join(", ");
   const where = el(
     "button",
     { onclick: () => p.locate(id, places[0]), ariaLabel: "Localiser sur " + position },

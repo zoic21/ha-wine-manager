@@ -62,6 +62,7 @@ async def async_setup(hass, config):
         "apero.webp",
         "fromage.webp",
         "inventory.js",
+        "organize.js",
         "labels.css",
         "estate.woff",
         "cuvee.woff",

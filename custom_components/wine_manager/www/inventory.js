@@ -191,7 +191,7 @@ function card(p, [id, w]) {
   const size = w.format === 75 ? "" : volume(w);
   const name = join(shortTitle(w), w.color);
   const locations = Object.keys(w.stock);
-  const position = locations.map((k) => p.data.racks[k].name).join(", ");
+  const position = locations.map((k) => rackName(p.data.racks[k])).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
   const cover = label(w);
@@ -226,7 +226,7 @@ function card(p, [id, w]) {
       onclick: () => p.locate(id, locations[0]),
     },
     icon("layers-outline"),
-    el("span", {}, locations.map((k) => p.data.racks[k].name.replace(/^Clayette /i, "")).join(" · ")),
+    el("span", {}, locations.map((k) => rackName(p.data.racks[k], true)).join(" · ")),
   );
   const step = el("div", { className: "step" });
   if (p.admin) step.append(iconButton("Ouvrir une bouteille de " + name, "minus", () => p.quick(id, "drink")));
@@ -526,7 +526,11 @@ export function inventory(p) {
   results(p);
 }
 
-export const rackName = (rack) => /^\d+$/.test(rack.name) ? "Clayette " + rack.name : rack.name;
+export const shelfName = (name) => /^\d+$/.test(name) ? "Clayette " + name : name;
+export function rackName({ name, cabinet }, compact = false) {
+  const shelf = shelfName(name);
+  return join(cabinet, compact ? shelf.replace(/^Clayette /i, "") : shelf);
+}
 
 // Keep the drag local to this snapshot. Ignore external drops and stale plans.
 function enableRackDrag(p, cabinet) {
@@ -569,28 +573,47 @@ function enableRackDrag(p, cabinet) {
 }
 
 function rackPlan(p) {
-  const { wines, racks } = p.data;
-  if (!Object.keys(racks).length) {
+  const { racks, cabinets } = p.data;
+  const organize = button("Organiser", () => p.organize(), "plain", "sort-variant");
+  if (!Object.keys(racks).length && cabinets.length === 1 && cabinets[0].name === "Rack 1") {
     const empty = el("ha-card", { className: "empty" }, icon("layers-outline"), el("h2", {}, "Aucune clayette"));
-    if (p.admin) empty.append(button("Ajouter une clayette", () => p.rackDialog(), "accent", "plus"));
+    if (p.admin) empty.append(button("Ajouter une clayette", () => p.rackDialog(), "accent", "plus"), organize);
     p.main.append(empty);
     return;
   }
-  const cabinet = el("div", { className: "cabinet" });
-  if (p.admin) enableRackDrag(p, cabinet);
+  const plan = el("div", { className: "cabinets" });
+  if (p.admin) {
+    enableRackDrag(p, plan);
+    p.main.append(el("div", { className: "line plan-actions" }, organize,
+      button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus")));
+  }
   const detail = el("ha-card", { className: "where" });
   const select = (id, rack) => {
     p.selection = [id, rack];
-    rackDetail(p, cabinet, detail);
+    rackDetail(p, plan, detail);
   };
+  for (const group of cabinets) plan.append(cabinetView(p, group, select));
+  p.main.append(el("div", { className: "plan" }, plan, detail));
+  rackDetail(p, plan, detail);
+}
+
+function cabinetView(p, group, select) {
+  const { wines, racks, cabinets } = p.data;
+  const cabinet = el("section", { className: "cabinet", ariaLabel: group.name });
+  if (cabinets.length > 1 || group.name !== "Rack 1") {
+    const count = group.shelves.reduce((n, k) => n + (p.stock.byRack[k]?.count || 0), 0);
+    cabinet.append(el("div", { className: "line cabinet-title" }, el("strong", {}, group.name), bottles(count)));
+  }
+  if (!group.shelves.length) cabinet.append(el("div", { className: "rack-legend" }, "Aucune clayette"));
   let hasGroups = false;
   let hasUnknown = false;
-  for (const [rack, r] of Object.entries(racks)) {
+  for (const rack of group.shelves) {
+    const r = racks[rack];
     const { count: n, ids } = p.stock.byRack[rack] || { count: 0, ids: [] };
     const row = el("div", { className: "shelf" });
     row.dataset.rack = rack;
     const name = rackName(r);
-    const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: name }, name);
+    const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: name }, shelfName(r.name));
     if (p.admin) {
       number.ariaLabel = "Modifier " + name;
       number.onclick = () => p.rackDialog(rack);
@@ -644,10 +667,12 @@ function rackPlan(p) {
     cabinet.append(row);
   }
   const legend = join(hasUnknown && "— Millésime non renseigné", hasGroups && "× Quantité du même vin");
-  if (legend) cabinet.prepend(el("div", { className: "rack-legend" }, legend));
-  p.main.append(el("div", { className: "plan" }, cabinet, detail));
-  rackDetail(p, cabinet, detail);
-  if (p.admin) p.main.append(button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus"));
+  if (legend) {
+    const note = el("div", { className: "rack-legend" }, legend);
+    if (cabinets.length > 1) cabinet.append(note);
+    else cabinet.querySelector(".shelf").before(note);
+  }
+  return cabinet;
 }
 
 function rackDetail(p, cabinet, detail) {
@@ -874,7 +899,7 @@ export function detail(p, id, receipt) {
   for (const [rack, n] of Object.entries(w.stock)) {
     places.append(
       button(
-        el("span", {}, p.data.racks[rack].name + " × " + n),
+        el("span", {}, rackName(p.data.racks[rack]) + " × " + n),
         () => {
           close();
           p.locate(id, rack);
@@ -954,7 +979,7 @@ export function detail(p, id, receipt) {
     el("div", { className: "scroll" }, content, holding, range, tasteProfile(w), serving, note),
   );
   if (receipt) {
-    const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
+    const where = rackName(p.data.racks[receipt.rack || Object.keys(w.stock)[0]]);
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;
     const undo = button("Annuler", () => p.undo(receipt.revision));
     card.append(

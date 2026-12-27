@@ -7,6 +7,7 @@ import { wineEditor } from "./editor.js";
 import { scan } from "./scan.js";
 import { historyPage, statistics, tastingDialog } from "./reports.js";
 import { correctAll } from "./corrections.js";
+import { organize } from "./organize.js";
 import {
   el,
   icon,
@@ -16,6 +17,7 @@ import {
   listItem,
   inventory,
   rackName,
+  shelfName,
   pageSize,
   results,
   detail,
@@ -139,7 +141,8 @@ class WineManagerPanel extends HTMLElement {
       const { id, card, close } = this.drawer;
       const wine = this.data.wines[id];
       const renamed = Object.keys(wine.stock).some(
-        (key) => this.data.racks[key].name !== snapshot.racks[key]?.name,
+        (key) => this.data.racks[key].name !== snapshot.racks[key]?.name ||
+          this.data.racks[key].cabinet !== snapshot.racks[key]?.cabinet,
       );
       const staleReceipt = card.querySelector(".scan-receipt") && this.data.revision !== snapshot.revision;
       if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) close();
@@ -339,6 +342,7 @@ class WineManagerPanel extends HTMLElement {
       }
       if (dialog) dialog.open = false;
       if (action === "undo") this.notify("Mouvement annulé");
+      else if (action === "layout") this.notify("Plan enregistré");
       else if (action === "taste") this.notify("Dégustation enregistrée");
       else if (action === "correct") {
         const count = Object.keys(change.changes).length;
@@ -347,7 +351,7 @@ class WineManagerPanel extends HTMLElement {
         this.notify(action === "rack" ? "Clayette enregistrée" : "Fiche enregistrée");
       else {
         const verb = action === "move" ? "déplacée" : "ajoutée";
-        const target = this.data.racks[change.destination || rack];
+        const target = this.data.racks[change.destination || rack || Object.keys(this.data.racks)[0]];
         const location = target ? rackName(target) : "Clayette 1";
         this.notify(
           bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + location,
@@ -427,15 +431,44 @@ class WineManagerPanel extends HTMLElement {
     });
   }
 
+  organize() {
+    organize(this);
+  }
+
   rackDialog(id) {
-    const revision = this.data.revision;
-    const r = this.data.racks[id];
+    const { revision, racks, cabinets } = this.data;
+    const r = racks[id];
     const box = this.dialog(id ? "Modifier la clayette" : "Ajouter une clayette", "Annuler");
-    box.form.schema = [{ ...text("name"), required: true }, number("capacity", 1, 100000)];
-    box.form.data = r ? clean(r) : { name: "Clayette " + (Object.keys(this.data.racks).length + 1) };
-    this.submit(box, "Enregistrer", (data) =>
-      this.save(clean({ action: "rack", id, ...data }), revision, box.dialog),
-    );
+    const { form } = box;
+    const choose = !r && cabinets.length > 1;
+    const options = cabinets.map(({ name }, i) => ({ value: String(i), label: name }));
+    form.schema = [
+      ...(choose ? [select("cabinet", options)] : []),
+      { ...text("name"), required: true },
+      number("capacity", 1, 100000),
+    ];
+    const nextName = (index) => {
+      const { shelves } = cabinets[index];
+      const names = new Set(shelves.map((k) => shelfName(racks[k].name).toLowerCase()));
+      let n = shelves.length + 1;
+      while (names.has("clayette " + n)) n++;
+      return "Clayette " + n;
+    };
+    if (r) form.data = clean({ name: r.name, capacity: r.capacity });
+    else {
+      let suggested = nextName(0);
+      form.data = { name: suggested, cabinet: "0" };
+      if (choose) form.addEventListener("value-changed", () => {
+        if (form.data.name !== suggested || !form.data.cabinet) return;
+        suggested = nextName(form.data.cabinet);
+        form.data = { ...form.data, name: suggested };
+      });
+    }
+    this.submit(box, "Enregistrer", ({ name, capacity, cabinet }) => {
+      const change = clean({ action: "rack", id, name, capacity });
+      if (choose) change.cabinet = Number(cabinet);
+      return this.save(change, revision, box.dialog);
+    });
   }
 
   wineOptions(entries) {
@@ -618,7 +651,7 @@ class WineManagerPanel extends HTMLElement {
         note.textContent = stock
           ? "Stock insuffisant sur cette clayette."
           : alt
-            ? "Place insuffisante. Essayez " + this.data.racks[alt.value].name + "."
+            ? "Place insuffisante. Essayez " + rackName(this.data.racks[alt.value]) + "."
             : "Place insuffisante. Réduisez la quantité ou vérifiez les capacités.";
       }
       return enough;
@@ -639,7 +672,9 @@ class WineManagerPanel extends HTMLElement {
     const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), amount);
     container.append(
       step,
-      choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
+      choices.length ? place : el("p", {}, this.data.cabinets.length > 1
+        ? "La première bouteille créera la clayette 1 dans le rack « " + this.data.cabinets[0].name + " »."
+        : "La première bouteille créera la clayette 1."),
       note,
     );
     selectWine(id);

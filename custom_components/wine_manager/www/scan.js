@@ -9,6 +9,7 @@ import {
   description,
   title,
   quantity,
+  rackName,
   detail,
   tasteProfile,
 } from "./inventory.js";
@@ -471,7 +472,7 @@ function review(p, rack, { fields: values, uncertain, suggestions }) {
           "span",
           {},
           Object.entries(w.stock)
-            .map(([key, n]) => racks[key].name + " × " + n)
+            .map(([key, n]) => rackName(racks[key]) + " × " + n)
             .join(" · "),
         ),
       );
