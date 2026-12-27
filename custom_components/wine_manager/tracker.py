@@ -15,7 +15,16 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_a
 from multidict import CIMultiDict, CIMultiDictProxy
 from PIL import Image, ImageOps
 
-from .cellar import COUNT, NAME, WINE, apply, identity, normalized, set_rack
+from .cellar import (
+    COUNT,
+    NAME,
+    WINE,
+    UnconfirmedWrite,
+    apply,
+    identity,
+    normalized,
+    set_rack,
+)
 
 MAX_UPLOAD = 100 * 1024**2
 MAX_ROWS = 2000
@@ -92,15 +101,20 @@ def profile(row, prices):
         wine["rating"] = rating
     if prices and row.get("price") not in (None, ""):
         wine["price"] = decimal(row["price"])
-    dishes = row.get("food_pairings")
+    if pairing := food_pairings(row.get("food_pairings")):
+        wine["pairing"] = pairing
+    return VALIDATE(wine)
+
+
+def food_pairings(dishes):
     if isinstance(dishes, str) and dishes:
         try:
             dishes = json.loads(dishes)
         except ValueError:
             dishes = None
     if isinstance(dishes, list) and all(isinstance(dish, str) for dish in dishes):
-        wine["pairing"] = ", ".join(dishes)[:500]
-    return VALIDATE(wine)
+        return ", ".join(dishes)[:500]
+    return None
 
 
 def label(archive, filename):
@@ -156,18 +170,98 @@ def preview_item(data, key):
     }
 
 
-def build_plan(data, stream, prices, capacity, user_id):
-    """Run parsing, label conversion and validation off the event loop."""
+def known_signatures(data):
     references = list(data["wines"].values())
     references.extend(m["source"] for m in data["history"] if "source" in m)
-    existing = {identity(w) for w in references}
+    signatures = {identity(w) for w in references}
     # Older imports with a single name stored it in the cuvée field.
     for wine in references:
         if not wine.get("producer") and wine.get("wine"):
-            existing.add(identity({**wine, "producer": wine["wine"], "wine": ""}))
+            signatures.add(identity({**wine, "producer": wine["wine"], "wine": ""}))
+    return signatures
+
+
+def validated_rows(rows, prices, summary):
+    for number, row in enumerate(rows, 1):
+        if number > MAX_ROWS:
+            raise ValueError(f"L’export dépasse {MAX_ROWS:,} lignes.".replace(",", " "))
+        try:
+            if not isinstance(row, dict) or None in row:
+                raise ValueError
+            qty = int(str(row["quantity"]))
+            if qty == 0:
+                summary["empty"] += 1
+                continue
+            COUNT(qty)
+            wine = profile(row, prices)
+            name = NAME((row.get("location") or "").strip() or "À ranger")
+        except (
+            KeyError,
+            AttributeError,
+            TypeError,
+            ValueError,
+            vol.Invalid,
+        ) as err:
+            raise ValueError(
+                f"Fiche {number} invalide. Vérifiez les champs de l’export."
+            ) from err
+        yield number, row, qty, wine, name
+
+
+def prepare_stock(data, rows, prices, capacity, user_id):
+    signatures = known_signatures(data)
     racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
-    created, photos, filenames = {}, {}, {}
+    created, filenames = {}, {}
     summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "name_only": 0}
+    for number, row, qty, wine, name in validated_rows(rows, prices, summary):
+        signature = identity(wine)
+        if signature in signatures and signature not in created:
+            summary["duplicates"] += 1
+            continue
+        place = normalized(name)
+        if place not in racks:
+            racks[place] = set_rack(data, {"name": name})
+            summary["racks"] += 1
+        if signature in created:
+            change = {"action": "add", "id": created[signature]}
+        else:
+            if not (row.get("producer") or "").strip():
+                summary["name_only"] += 1
+            change = {"action": "create", "wine": wine}
+        change.update(rack=racks[place], quantity=qty)
+        try:
+            apply(data, change, capacity, user_id, signatures=signatures)
+        except ValueError as err:
+            raise ValueError(f"Fiche {number} · {name} · {err}") from err
+        move = data["history"][-1]
+        move["action"] = "import"
+        key = created[signature] = move["wine"]
+        signatures.add(signature)
+        if row.get("image"):
+            filenames.setdefault(key, []).append(row["image"])
+        summary["bottles"] += qty
+
+    summary["count"] = len(created)
+    summary["sample"] = [preview_item(data, key) for key in list(created.values())[:5]]
+    return summary, filenames
+
+
+def read_labels(archive, filenames):
+    photos = {}
+    size = 0
+    for key, candidates in filenames.items():
+        for filename in candidates:
+            if image := label(archive, filename):
+                size += image.getbuffer().nbytes
+                if size > 64 * 1024**2:
+                    raise ValueError("Trop d’étiquettes. Importez le CSV sans images.")
+                photos[key] = image
+                break
+    return photos
+
+
+def build_plan(data, stream, prices, capacity, user_id):
+    """Run parsing, label conversion and validation off the event loop."""
     zipped = stream.read(2) == b"PK"
     stream.seek(0)
     with ZipFile(stream) if zipped else nullcontext() as archive:
@@ -177,74 +271,10 @@ def build_plan(data, stream, prices, capacity, user_id):
             raise ValueError(
                 "Format Wine Tracker non reconnu. Utilisez le ZIP original ou wines.csv."
             ) from err
-        for number, row in enumerate(rows, 1):
-            if number > MAX_ROWS:
-                raise ValueError(
-                    f"L’export dépasse {MAX_ROWS:,} lignes.".replace(",", " ")
-                )
-            try:
-                if not isinstance(row, dict) or None in row:
-                    raise ValueError
-                qty = int(str(row["quantity"]))
-                if qty == 0:
-                    summary["empty"] += 1
-                    continue
-                COUNT(qty)
-                wine = profile(row, prices)
-                name = NAME((row.get("location") or "").strip() or "À ranger")
-            except (
-                KeyError,
-                AttributeError,
-                TypeError,
-                ValueError,
-                vol.Invalid,
-            ) as err:
-                raise ValueError(
-                    f"Fiche {number} invalide. Vérifiez les champs de l’export."
-                ) from err
-            signature = identity(wine)
-            if signature in existing:
-                summary["duplicates"] += 1
-                continue
-            place = normalized(name)
-            if place not in racks:
-                racks[place] = set_rack(data, {"name": name})
-                summary["racks"] += 1
-            if signature in created:
-                change = {"action": "add", "id": created[signature]}
-            else:
-                if not (row.get("producer") or "").strip():
-                    summary["name_only"] += 1
-                change = {"action": "create", "wine": wine}
-            change.update(rack=racks[place], quantity=qty)
-            try:
-                apply(data, change, capacity, user_id)
-            except ValueError as err:
-                raise ValueError(f"Fiche {number} · {name} · {err}") from err
-            move = data["history"][-1]
-            move["action"] = "import"
-            key = created[signature] = move["wine"]
-            if archive and row.get("image"):
-                filenames.setdefault(key, []).append(row["image"])
-            summary["bottles"] += qty
-
-        size = 0
-        for key, candidates in filenames.items():
-            for filename in candidates:
-                if image := label(archive, filename):
-                    size += image.getbuffer().nbytes
-                    if size > 64 * 1024**2:
-                        raise ValueError(
-                            "Trop d’étiquettes. Importez le CSV sans images."
-                        )
-                    photos[key] = image
-                    break
-        summary.update(
-            count=len(created),
-            photos=len(photos),
-            missing=len(filenames) - len(photos),
-            sample=[preview_item(data, key) for key in list(created.values())[:5]],
-        )
+        summary, filenames = prepare_stock(data, rows, prices, capacity, user_id)
+        photos = read_labels(archive, filenames) if archive else {}
+        summary["photos"] = len(photos)
+        summary["missing"] = len(filenames) - len(photos) if archive else 0
         return summary, photos
 
 
@@ -260,7 +290,7 @@ async def save(cellar, data, photos, capacity):
             for key, photo in photos.items():
                 file = FileField(
                     "file",
-                    "etiquette.jpg",
+                    cellar.label_name + ".jpg",
                     photo,
                     "image/jpeg",
                     CIMultiDictProxy(CIMultiDict()),
@@ -270,7 +300,7 @@ async def save(cellar, data, photos, capacity):
                 data["wines"][key]["image"] = item["id"]
             await cellar.commit(data)
         finally:
-            if cellar.data is not data:
+            if cellar.data is not data and not cellar.uncertain:
                 for image_id in uploaded:
                     await images.async_delete_item(image_id)
 
@@ -314,6 +344,8 @@ class TrackerView(HomeAssistantView):
                     hass.async_create_task(save(cellar, data, photos, capacity))
                 )
             return self.json(summary)
+        except UnconfirmedWrite as err:
+            return self.json_message(str(err), 500)
         except (
             BadZipFile,
             csv.Error,

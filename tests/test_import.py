@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import aiohttp
 import pytest
 from homeassistant.components import image_upload
+from homeassistant.exceptions import HomeAssistantError
 from playwright.async_api import expect
 from test_cellar import change
 from test_panel import check_width, open_panel
@@ -44,6 +45,65 @@ def backup(*rows):
         archive.writestr("images/label.jpg", photo())
         archive.writestr("wines.csv", CSV)
     return data.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_import_uncertain_write_preserves_photo(wine_server, monkeypatch):
+    from custom_components.wine_manager.cellar import UnconfirmedWrite
+    from custom_components.wine_manager.tracker import build_plan, save
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    data = cellar.draft(0)
+    _, photos = build_plan(data, BytesIO(backup(ROW)), False, None, "admin")
+    monkeypatch.setattr(
+        cellar.store, "async_load", AsyncMock(side_effect=HomeAssistantError)
+    )
+    with pytest.raises(UnconfirmedWrite):
+        await save(cellar, data, photos, None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    (wine,) = entry.runtime_data.data["wines"].values()
+    assert wine["image"] in hass.data[image_upload.DOMAIN].data
+    assert sum(wine["stock"].values()) == 3
+
+
+@pytest.mark.asyncio
+async def test_edit_preserves_shared_and_unmanaged_images(wine_server):
+    from custom_components.wine_manager.tracker import build_plan, save
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    images = hass.data[image_upload.DOMAIN]
+    data = cellar.draft(0)
+    _, photos = build_plan(data, BytesIO(backup(ROW)), False, None, "admin")
+    await save(cellar, data, photos, None)
+    (first,) = cellar.data["wines"]
+    wine = cellar.data["wines"][first].copy()
+    (rack,) = wine.pop("stock")
+    await change(cellar, "create", wine=dict(wine, vintage=2020), rack=rack, quantity=1)
+    image = wine.pop("image")
+    await change(cellar, "edit", id=first, wine=wine)
+    assert image in images.data
+    # Images uploaded before the ownership marker must also be kept.
+    images.data[image]["name"] = "etiquette.jpg"
+    _, second = cellar.data["wines"]
+    await change(cellar, "edit", id=second, wine=dict(wine, vintage=2020))
+    assert image in images.data
+
+
+def test_large_csv_groups_locations_and_skips_reimport():
+    from custom_components.wine_manager.tracker import build_plan
+
+    data = {"racks": {}, "wines": {}, "history": [], "revision": 0}
+    csv = "name,quantity,location\n" + "".join(
+        f"Clos {i},1,Haut\nClos {i},2,Bas\n" for i in range(1000)
+    )
+    summary, _ = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
+    assert summary["count"] == 1000 and summary["bottles"] == 3000
+    assert all(sorted(w["stock"].values()) == [1, 2] for w in data["wines"].values())
+    again, _ = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
+    assert again["duplicates"] == 2000 and again["bottles"] == 0
+    assert len(data["history"]) == 2000
 
 
 @pytest.mark.asyncio

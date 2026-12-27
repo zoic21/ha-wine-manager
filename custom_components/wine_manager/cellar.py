@@ -1,17 +1,76 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
+import logging
 from collections import deque
 from datetime import date
+from operator import eq
+from pathlib import Path
 from unicodedata import normalize
 from uuid import uuid4
 
 import probatio as vol
+from homeassistant.components import image_upload
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 from homeassistant.generated.countries import COUNTRIES
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class UnconfirmedWrite(HomeAssistantError):
+    """The last inventory may be on disk. Never retry against our old snapshot."""
+
+    def __init__(self):
+        super().__init__(
+            "Enregistrement non vérifié. Rechargez l’intégration Wine Manager "
+            "et contrôlez le stock avant de réessayer."
+        )
+
+
+def has_storage(path):
+    """Before the first upgrade, even a quarantined file indicates an existing cellar."""
+    return path.exists() or any(path.parent.glob(path.name + ".corrupt.*"))
+
+
+def valid_inventory(data):
+    """Check the stored structure without imposing today's form fields on older wines."""
+    if not isinstance(data, dict):
+        return False
+    revision = data.get("revision")
+    wines, racks, history = data.get("wines"), data.get("racks"), data.get("history")
+    return (
+        type(revision) is int
+        and revision >= 0
+        and isinstance(wines, dict)
+        and isinstance(racks, dict)
+        and isinstance(history, list)
+        and all(
+            isinstance(r, dict) and isinstance(r.get("name"), str)
+            for r in racks.values()
+        )
+        and all(
+            isinstance(w, dict)
+            and isinstance(w.get("color"), str)
+            and type(w.get("format")) in (int, float)
+            and isinstance(w.get("stock"), dict)
+            and all(
+                k in racks and type(n) is int and n > 0 for k, n in w["stock"].items()
+            )
+            for w in wines.values()
+        )
+        and all(
+            isinstance(m, dict)
+            and {"wine", "rack", "action", "revision", "user", "created"} <= m.keys()
+            and isinstance(m.get("date"), str)
+            and type(m.get("delta")) is int
+            for m in history
+        )
+    )
+
 
 ID = vol.Match(r"^[0-9a-f]{32}\Z")
 NAME = vol.All(str, str.strip, vol.Length(min=1, max=160))
@@ -192,7 +251,34 @@ def remember_import(history, key, wine):
         return
 
 
-def apply(data, change, capacity, user_id):
+def undo(data, capacity, user_id):
+    last = data["history"][-1] if data["history"] else None
+    if (
+        not last
+        or last["action"] == "import"
+        or last["revision"] != data["revision"]
+        or last["user"] != user_id
+    ):
+        raise ValueError("Ce mouvement ne peut plus être annulé.")
+    move(data, last["wine"], last["rack"], -last["delta"], capacity)
+    data["history"][-1] = {**last, "cancelled_at": dt_util.utcnow().isoformat()}
+    if last["created"]:
+        del data["wines"][last["wine"]]
+
+
+def check_wine(wines, key, wine, signatures):
+    """For a batch of new wines, reuse the importer's index."""
+    if wine.get("start", 0) > wine.get("end", 9999):
+        raise ValueError("La fin de garde doit suivre le début de garde.")
+    signature = identity(wine)
+    if signatures is None:
+        signatures = (identity(w) for k, w in wines.items() if k != key)
+    if signature in signatures:
+        raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
+    return signature
+
+
+def apply(data, change, capacity, user_id, *, signatures=None):
     """Update a private copy. Publish only after all checks and the write succeed."""
     action = change["action"]
     wines = data["wines"]
@@ -200,31 +286,14 @@ def apply(data, change, capacity, user_id):
     if action == "rack":
         set_rack(data, change)
         return
-    now = dt_util.utcnow().isoformat()
     if action == "undo":
-        last = data["history"][-1] if data["history"] else None
-        if (
-            not last
-            or last["action"] == "import"
-            or last["revision"] != data["revision"]
-            or last["user"] != user_id
-        ):
-            raise ValueError("Ce mouvement ne peut plus être annulé.")
-        move(data, last["wine"], last["rack"], -last["delta"], capacity)
-        data["history"][-1] = {**last, "cancelled_at": now}
-        if last["created"]:
-            del wines[last["wine"]]
-        return
+        return undo(data, capacity, user_id)
 
     if key and key not in wines:
         raise ValueError("Référence introuvable.")
     if action in ("create", "edit"):
         wine = change["wine"]
-        if wine.get("start", 0) > wine.get("end", 9999):
-            raise ValueError("La fin de garde doit suivre le début de garde.")
-        signature = identity(wine)
-        if any(k != key and identity(w) == signature for k, w in wines.items()):
-            raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
+        signature = check_wine(wines, key, wine, signatures)
         if action == "edit":
             if signature != identity(wines[key]):
                 remember_import(data["history"], key, wines[key])
@@ -241,7 +310,7 @@ def apply(data, change, capacity, user_id):
     data["history"].append(
         {
             "revision": data["revision"] + 1,
-            "date": now,
+            "date": dt_util.utcnow().isoformat(),
             "user": user_id,
             "action": "add" if action == "create" else action,
             "created": action == "create",
@@ -258,6 +327,7 @@ class Cellar:
         self.hass = hass
         self.entry = entry
         self.signal = f"wine_manager.{entry.entry_id}"
+        self.label_name = f"wine-manager-{entry.entry_id}"
         self.store = Store(
             hass,
             1,
@@ -268,20 +338,39 @@ class Cellar:
         )
         self.lock = asyncio.Lock()
         self.closed = False
+        self.uncertain = False
         self._profiles = deque(maxlen=32)
 
     async def load(self):
-        self.data = await self.store.async_load() or {
-            "revision": 0,
-            "wines": {},
-            "racks": {},
-            "history": [],
-        }
+        initialized = self.entry.data.get("initialized")
+        data = await self.store.async_load()
+        if (
+            data is None
+            and not initialized
+            and not await self.hass.async_add_executor_job(
+                has_storage, Path(self.store.path)
+            )
+        ):
+            data = {"revision": 0, "wines": {}, "racks": {}, "history": []}
+            await self._persist(data, None)
+        if not await self.hass.async_add_executor_job(valid_inventory, data):
+            raise ConfigEntryError(
+                "Stockage de la cave absent ou invalide. Restaurez une sauvegarde "
+                "de Home Assistant avant de recharger Wine Manager."
+            )
+        if not initialized:
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**self.entry.data, "initialized": True}
+            )
+        self.data = data
+        self.uncertain = False
 
     def snapshot(self):
         return {key: self.data[key] for key in ("revision", "wines", "racks")}
 
     def check_revision(self, revision):
+        if self.uncertain:
+            raise UnconfirmedWrite
         if self.closed or revision != self.data["revision"]:
             raise ValueError("La cave a changé. Rouvrez la fiche ou le formulaire.")
 
@@ -325,16 +414,59 @@ class Cellar:
             if change["action"] in ("create", "edit"):
                 self.check_profile(change, user_id)
             apply(candidate, change, self.entry.options.get("capacity"), user_id)
-            return await self.commit(candidate)
+            previous = self.data
+            result = await self.commit(candidate)
+            if change["action"] in ("edit", "undo"):
+                key = change.get("id") or previous["history"][-1]["wine"]
+                old = previous["wines"][key].get("image")
+                if old and old != candidate["wines"].get(key, {}).get("image"):
+                    await self._discard_label(old)
+            return result
+
+    async def _discard_label(self, image_id):
+        """Only remove our own, now unused labels after a confirmed change."""
+        images = self.hass.data[image_upload.DOMAIN]
+        item = images.data.get(image_id)
+        if not item or item.get("name") not in (
+            self.label_name + ".jpg",
+            self.label_name + ".png",
+        ):
+            return
+        if any(w.get("image") == image_id for w in self.data["wines"].values()):
+            return
+        try:
+            await images.async_delete_item(image_id)
+        except (HomeAssistantError, OSError, ValueError):
+            # Cleanup cannot turn a committed edit into a rejection.
+            _LOGGER.warning("Impossible de supprimer l’ancienne étiquette de la cave")
+
+    async def _persist(self, candidate, previous):
+        # HA Store can log a failed write without raising. A cancelled or unreadable
+        # write must block subsequent edits until a reload resolves the outcome.
+        self.uncertain = True
+        failure = None
+        try:
+            await self.store.async_save(candidate)
+        except (HomeAssistantError, OSError, ValueError, TypeError) as err:
+            failure = err
+        try:
+            saved = await self.store.async_load()
+        except (HomeAssistantError, OSError, ValueError, KeyError, TypeError) as err:
+            raise UnconfirmedWrite from err
+        if await self.hass.async_add_executor_job(eq, saved, candidate):
+            self.uncertain = False
+            return
+        if not await self.hass.async_add_executor_job(eq, saved, previous):
+            raise UnconfirmedWrite
+        self.uncertain = False
+        if failure:
+            raise OSError("Écriture refusée.") from failure
+        raise ValueError("Impossible d’enregistrer la cave. Vérifiez le stockage.")
 
     async def commit(self, candidate):
         """Persist a validated draft while holding the cellar lock."""
         candidate["revision"] += 1
-        await self.store.async_save(candidate)
-        # Store logs disk errors instead of raising them. Never confirm a lost write.
-        saved = await self.store.async_load()
-        if not saved or saved["revision"] != candidate["revision"]:
-            raise ValueError("Impossible d’enregistrer la cave. Vérifiez le stockage.")
+        await self._persist(candidate, self.data)
         self.data = candidate
         async_dispatcher_send(self.hass, self.signal, self.snapshot())
         return candidate["revision"]

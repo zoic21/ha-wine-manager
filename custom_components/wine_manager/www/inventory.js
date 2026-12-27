@@ -27,6 +27,14 @@ export function iconButton(label, glyph, onclick) {
   return el("ha-icon-button", { label, title: label, onclick }, icon(glyph));
 }
 
+export function pageButtons(page, pages, select) {
+  const prev = iconButton("Page précédente", "chevron-left", () => select(page - 1));
+  const next = iconButton("Page suivante", "chevron-right", () => select(page + 1));
+  prev.disabled = page === 0;
+  next.disabled = page === pages - 1;
+  return [prev, page + 1 + " / " + pages, next];
+}
+
 export function button(text, onclick, appearance = "plain", glyph) {
   const btn = el("ha-button", { onclick, appearance, type: "button" }, text);
   if (glyph) btn.prepend(icon(glyph, "start"));
@@ -250,16 +258,12 @@ export function results(p) {
     el("span", {}, bottles(count) + " · " + items.length + (items.length === 1 ? " référence" : " références")),
   );
   if (pages > 1) {
-    const go = (delta) => {
-      p.index += delta;
+    const go = (page) => {
+      p.index = page;
       results(p);
       p.main.scrollIntoView({ block: "start", behavior: "instant" });
     };
-    const prev = iconButton("Page précédente", "chevron-left", () => go(-1));
-    const next = iconButton("Page suivante", "chevron-right", () => go(1));
-    prev.disabled = p.index === 0;
-    next.disabled = p.index === pages - 1;
-    footer.append(prev, p.index + 1 + " / " + pages, next);
+    footer.append(...pageButtons(p.index, pages, go));
   }
   p.results.replaceChildren(box, footer);
   if (!items.length)
@@ -742,7 +746,7 @@ export function detail(p, id, receipt) {
   if (receipt) {
     const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;
-    const undo = button("Annuler", () => p.undo(receipt.revision, receipt.uploaded));
+    const undo = button("Annuler", () => p.undo(receipt.revision));
     card.append(
       el("div", { className: "scan-receipt" }, icon("check-circle-outline"), el("span", {}, text), undo),
       el(

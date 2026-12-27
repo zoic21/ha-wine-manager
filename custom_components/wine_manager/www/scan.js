@@ -274,7 +274,11 @@ export function scan(p, rack) {
 }
 
 // Missing or uncertain identity fields never imply a restock.
-const normal = (value) => (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+// Match Python's caseless comparison (ß = SS, ς = σ), keeping dotless ı distinct.
+function normal(value) {
+  const text = (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  return text.replace(/[^ı]+/gu, (word) => word.toUpperCase());
+}
 function same(a, b) {
   return (
     normal(a.producer) === normal(b.producer) &&
@@ -387,7 +391,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const id = existing || Object.keys(p.data.wines).find((key) => !wines[key]);
     if (id) {
       p.notify("");
-      detail(p, id, { revision: updated, quantity: args.quantity, rack: args.rack, uploaded: change.wine?.image });
+      detail(p, id, { revision: updated, quantity: args.quantity, rack: args.rack });
     }
   });
 

@@ -1,5 +1,6 @@
 """Check the panel inside the Home Assistant frontend."""
 
+import asyncio
 import json
 import os
 
@@ -181,6 +182,38 @@ async def test_panel(wine_server, width, theme):
 
 
 @pytest.mark.asyncio
+async def test_panel_during_slow_reload(wine_server, page, monkeypatch):
+    """Keep the URL available, but don't publish an empty snapshot during reload."""
+    from test_cellar import WINE, change
+
+    from custom_components.wine_manager.cellar import Cellar
+
+    hass, entry, url = wine_server
+    await change(entry.runtime_data, "create", wine=WINE, quantity=6)
+    panel = await open_panel(page, hass, url)
+    started, release = asyncio.Event(), asyncio.Event()
+    load = Cellar.load
+
+    async def delayed_load(cellar):
+        started.set()
+        await release.wait()
+        await load(cellar)
+
+    monkeypatch.setattr(Cellar, "load", delayed_load)
+    reload_task = asyncio.create_task(hass.config_entries.async_reload(entry.entry_id))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        assert "wine-manager" in hass.data[frontend.DATA_PANELS]
+        await page.reload(wait_until="domcontentloaded")
+        await expect(panel.locator("hass-tabs-subpage")).to_be_visible()
+        await expect(panel.get_by_text("Votre cave est vide")).to_have_count(0)
+    finally:
+        release.set()
+        assert await reload_task
+    await expect(panel.locator(".totals strong").first).to_have_text("6")
+
+
+@pytest.mark.asyncio
 async def test_readings_and_access(wine_server):
     hass, entry, url = wine_server
     opts = {
@@ -202,6 +235,8 @@ async def test_readings_and_access(wine_server):
         page = await browser.new_page(
             viewport={"width": 320, "height": 640}, is_mobile=True
         )
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
         panel = await open_panel(page, hass, url, group="system-users")
         await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
         shell = panel.locator("hass-tabs-subpage")
@@ -223,4 +258,7 @@ async def test_readings_and_access(wine_server):
         hass.states.async_set("sensor.cave", "unknown")
         hass.states.async_remove("sensor.humidity")
         await expect(measures).to_be_empty()
+        await shell.locator("ha-icon-button-arrow-prev").click()
+        await page.wait_for_url("**/home/**")
+        assert not errors
         await browser.close()

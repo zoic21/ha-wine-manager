@@ -89,9 +89,8 @@ def requested_meal(questions):
     return None
 
 
-def shortlist(wines, questions, previous, year):
-    """Apply explicit French constraints before sharing a small selection."""
-    alternative = questions[-1].casefold().rstrip(" ?!.") == "une autre idée"
+def preferences(questions):
+    """Later questions may refine or clear the requested colours and price."""
     colors = set()
     excluded = set()
     budget = None
@@ -119,6 +118,13 @@ def shortlist(wines, questions, previous, year):
             strict = bool(match[1])
             budget = float((match[2] or match[3]).replace(",", "."))
 
+    return colors, excluded, budget, strict
+
+
+def shortlist(wines, questions, previous, year):
+    """Apply explicit French constraints before sharing a small selection."""
+    alternative = questions[-1].casefold().rstrip(" ?!.") == "une autre idée"
+    colors, excluded, budget, strict = preferences(questions)
     meal = requested_meal(questions)
     words = set(re.findall(r"\w{4,}", " ".join(questions).lower()))
 
@@ -152,6 +158,10 @@ def shortlist(wines, questions, previous, year):
                 continue
         eligible.append(key)
     keys = nlargest(24, eligible, key=rank)
+    return keys, build_prompt(wines, keys, year, questions, previous)
+
+
+def build_prompt(wines, keys, year, questions, previous):
     items = []
     for index, key in enumerate(keys, 1):
         wine = wines[key]
@@ -161,7 +171,7 @@ def shortlist(wines, questions, previous, year):
             if (value := wine.get(field)) is not None
         }
         items.append({"id": index, "quantity": sum(wine["stock"].values()), **item})
-    return keys, json.dumps(
+    return json.dumps(
         {
             "année": year,
             "questions": questions,
@@ -173,11 +183,7 @@ def shortlist(wines, questions, previous, year):
     )
 
 
-def parse_reply(text, keys):
-    """Only accept known references. All facts on a card come from the cellar."""
-    invalid = SommelierError(
-        "Réponse illisible. Reformulez la question ou changez d’agent."
-    )
+def decode_reply(text, invalid):
     if not isinstance(text, str) or len(text) > 8192:
         raise invalid
     # Accept a single fenced response, even if the agent adds an introduction.
@@ -192,6 +198,15 @@ def parse_reply(text, keys):
         items = items.get("vins", [items])
     if not isinstance(items, list):
         raise invalid
+    return items
+
+
+def parse_reply(text, keys):
+    """Only accept known references. All facts on a card come from the cellar."""
+    invalid = SommelierError(
+        "Réponse illisible. Reformulez la question ou changez d’agent."
+    )
+    items = decode_reply(text, invalid)
     choices = {}
     for item in items:
         if not isinstance(item, dict):

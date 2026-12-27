@@ -50,7 +50,7 @@ Le pays, la région, l’appellation, le classement et la date d’achat sont fa
 | --- | --- | --- |
 | Grille | Deux tuiles par ligne sur téléphone et jusqu’à quatre sur grand écran. Afficher l’étiquette, le domaine, la cuvée éventuelle, le millésime, l’appellation, la couleur, la maturité, la note connue et la quantité. La pastille sur l’image ouvre le plan à l’emplacement du vin. | [Mobile](maquettes/mobile-cave.webp) · [Ordinateur](maquettes/ordinateur-cave.webp) |
 | Liste | Une ligne par référence. Garder les quantités et les boutons de stock accessibles sur téléphone. Afficher les colonnes de clayette, maturité et note quand la largeur le permet. | [Mobile](maquettes/mobile-liste.webp) · [Ordinateur](maquettes/ordinateur-liste.webp) |
-| Clayettes | Afficher les rangées, leur occupation et les places libres si la capacité est connue. **Localiser** recherche un vin. La sélection distingue la clayette active et les autres emplacements de la même référence. Un appui sur une place libre prépare l’ajout sur cette clayette. | [Mobile](maquettes/mobile-plan.webp) · [Ordinateur](maquettes/ordinateur-plan.webp) |
+| Clayettes | Afficher les rangées, leur occupation et les places libres si la capacité est connue. **Localiser** recherche dans tout le stock et présente 20 résultats par page. Une nouvelle saisie revient à la première page. La sélection distingue la clayette active et les autres emplacements de la même référence. Un appui sur une place libre prépare l’ajout sur cette clayette. | [Mobile](maquettes/mobile-plan.webp) · [Ordinateur](maquettes/ordinateur-plan.webp) |
 
 En grille et en liste, les compteurs **En cave**, **Priorité**, **À déguster** et **À garder** indiquent des nombres de bouteilles. Un appui filtre les résultats. Ajouter la recherche par vin, domaine, année, origine, classement, cépage ou arôme, les filtres par type et maturité et le tri par nom, note, fin de garde ou quantité. Conserver la recherche, les filtres et la page au retour d’une fiche.
 
@@ -143,6 +143,12 @@ Captures de Home Assistant avec une cave fictive · [Viande blanche sur mobile](
 - Documenter l’installation, les fonctions facultatives, les données transmises aux agents IA et les limites constatées. Remplacer progressivement les maquettes par des captures de la version testée, en indiquant leur origine.
 
 **Recette** — Sur une installation propre, ajouter une référence manuellement, la retrouver par photo, ouvrir une bouteille depuis le plan puis vérifier la grille, la liste, l’historique et les statistiques après redémarrage. Répéter la gestion manuelle avec les fonctions IA désactivées.
+
+**Contrôles de récupération sur une instance de test**
+
+- Partir de six bouteilles, en ouvrir une et interrompre la vérification de l’écriture. Refuser les modifications jusqu’au rechargement. Retrouver cinq bouteilles, en ajouter deux et vérifier les sept bouteilles et les trois mouvements.
+- Recharger une cave dont le stockage est endommagé, puis absent. Éviter la création d’une cave vide. Après restauration, retrouver l’entrée d’intégration, les fiches, les quantités, le journal et les photos.
+- Vérifier qu’un import à l’issue incertaine conserve ses photos. Remplacer une étiquette et contrôler que les images partagées ou d’origine inconnue restent disponibles.
 
 ## Reprise de Wine Tracker
 

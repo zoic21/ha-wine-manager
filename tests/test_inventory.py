@@ -1,11 +1,14 @@
 """J2 acceptance paths through the real frontend."""
 
+import asyncio
 import base64
 import os
 from datetime import UTC, datetime
+from io import BytesIO
 
 import pytest
 import pytest_asyncio
+from homeassistant.components import image_upload
 from playwright.async_api import async_playwright, expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
@@ -154,13 +157,17 @@ async def test_create(wine_server):
         )
         await expect(box).to_have_count(0)
         assert next(iter(entry.runtime_data.data["wines"].values()))["price"] == 12.5
+        old_image = wine["image"]
         await panel.locator(".face").click()
         await panel.get_by_role("button", name="Modifier le vin").click()
+        await box.locator('input[type="file"]').set_input_files(PHOTO)
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
         await box.get_by_role("button", name="Enregistrer").click()
         await expect(box).to_have_count(0)
         wine = next(iter(entry.runtime_data.data["wines"].values()))
         assert wine["price"] == 15 and wine["rating"] == 4.5
+        assert wine["image"] != old_image
+        assert set(hass.data[image_upload.DOMAIN].data) == {wine["image"]}
         await panel.locator(".face").click()
         await panel.get_by_role("button", name="Offrir").click()
         await box.get_by_role("button", name="Offrir").click()
@@ -244,6 +251,43 @@ async def test_filters_and_read_only(wine_server):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1280, "light")], indirect=True)
+async def test_locate_pages_and_search(wine_server, page):
+    from custom_components.wine_manager.tracker import build_plan
+
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    rows = "name,quantity\n" + "".join(f"Clos {i:03d},2\n" for i in range(41))
+    data = cellar.draft(0)
+    build_plan(data, BytesIO(rows.encode()), False, None, "admin")
+    async with cellar.lock:
+        await cellar.commit(data)
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    await panel.get_by_role("button", name="Localiser", exact=True).click()
+    box = panel.locator(".wine-dialog")
+    items = box.locator(".matches ha-list-item-button")
+    next_page = box.get_by_role("button", name="Page suivante")
+    await expect(items).to_have_count(20)
+    await next_page.press("Enter")
+    await expect(items.first).to_contain_text("Clos 020")
+    await next_page.click()
+    await expect(items).to_have_count(1)
+    await expect(next_page).to_be_disabled()
+    await box.get_by_role("button", name="Page précédente").click()
+    query = box.get_by_role("textbox")
+    await query.fill("inconnu")
+    await expect(box.get_by_text("Aucun résultat")).to_be_visible()
+    await query.fill("Clos 040")
+    await expect(items).to_have_count(1)
+    await expect(next_page).to_have_count(0)
+    await check_width(panel)
+    await items.first.click()
+    await expect(panel.locator(".where")).to_contain_text("Clos 040")
+    await expect(panel.locator(".current")).to_have_text("×2")
+
+
+@pytest.mark.asyncio
 async def test_rack_capacity(wine_server):
     hass, entry, url = wine_server
     cellar = entry.runtime_data
@@ -300,7 +344,8 @@ async def mobile_page():
 
 
 @pytest.mark.asyncio
-async def test_double_tap_last_bottle(wine_server, mobile_page):
+@pytest.mark.parametrize("slow", [False, True])
+async def test_double_tap_last_bottle(wine_server, mobile_page, monkeypatch, slow):
     """The next wine slides into the same spot when the first one runs out."""
     hass, entry, url = wine_server
     page = mobile_page
@@ -308,6 +353,15 @@ async def test_double_tap_last_bottle(wine_server, mobile_page):
     await change(cellar, "create", wine=WINE, quantity=1)
     rack = next(iter(cellar.data["racks"]))
     await change(cellar, "create", wine={**WINE, "format": 150}, rack=rack, quantity=1)
+    if slow:
+        save = cellar.store.async_save
+
+        async def delayed_save(data):
+            await asyncio.sleep(0.65)
+            await save(data)
+
+        monkeypatch.setattr(cellar.store, "async_save", delayed_save)
+
     panel = await open_panel(page, hass, url)
     await expect(panel.locator(".area").last).to_contain_text("150 cl")
     minus = panel.locator(".step ha-icon-button").first

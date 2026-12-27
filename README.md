@@ -24,7 +24,7 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par **Ajouter**, la première saisie crée la clayette 1.
 2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
-4. Appuyez sur la pastille de la tuile pour localiser le vin. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
+4. Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
 5. Le bouton **−** enregistre une dégustation. **Offrir** est disponible depuis la fiche. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
 
 Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
@@ -112,6 +112,14 @@ Le stock et les mouvements datés sont enregistrés ensemble dans le stockage lo
 Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords écrits, les scores par plat renseignés et les années de garde. Les photos, les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
 
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
+
+### Sauvegarde et récupération
+
+Wine Manager conserve les fiches, les clayettes et le journal dans un même fichier JSON. Pour retrouver aussi vos étiquettes, conservez une sauvegarde de Home Assistant qui inclut la configuration et les images. Gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
+
+Si un enregistrement ne peut pas être vérifié, les nouvelles écritures sont bloquées. Dans **Paramètres → Appareils et services → Wine Manager**, rechargez l’intégration. Vérifiez le dernier mouvement et le stock avant de répéter l’opération. Si le stockage est absent ou endommagé, restaurez une sauvegarde valide avant de recharger la cave.
+
+Lors d’un remplacement ou d’une annulation, Wine Manager supprime l’ancienne étiquette après confirmation de l’enregistrement, uniquement si elle est identifiée comme appartenant à cette cave et qu’aucune autre fiche ne l’utilise. Les anciennes images sans cette identification sont conservées.
 
 ## Navigation
 

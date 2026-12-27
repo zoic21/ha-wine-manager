@@ -9,11 +9,14 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .cellar import ID, Cellar, whole
+from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate
 from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
@@ -71,8 +74,8 @@ async def async_setup(hass, config):
 
 async def async_setup_entry(hass, entry):
     cellar = Cellar(hass, entry)
-    await cellar.load()
-    entry.runtime_data = cellar
+    # Re-register the route before disk I/O. Otherwise HA can redirect an open
+    # panel to the dashboard during a reload. Unregister it even if loading fails.
     name = hass.data[_PANEL_NAME]
     await panel_custom.async_register_panel(
         hass,
@@ -83,19 +86,23 @@ async def async_setup_entry(hass, entry):
         module_url=f"/{DOMAIN}/{name}/panel.js",
         config={
             "entry_id": entry.entry_id,
+            "label_name": cellar.label_name,
             "options": dict(entry.options),
             "meal_patterns": MEAL_PATTERNS,
         },
         require_admin=False,
         handle_safe_area=True,
     )
+    entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL))
+    await cellar.load()
+    entry.runtime_data = cellar
+    async_dispatcher_send(hass, cellar.signal, cellar.snapshot())
     return True
 
 
 async def async_unload_entry(hass, entry):
     async with entry.runtime_data.lock:
         entry.runtime_data.closed = True
-        frontend.async_remove_panel(hass, PANEL)
     return True
 
 
@@ -114,8 +121,13 @@ def current(hass, connection, msg):
 
 
 @websocket_api.websocket_command({vol.Required("type"): "wine_manager/subscribe"})
-@callback
-def subscribe(hass, connection, msg):
+@websocket_api.async_response
+async def subscribe(hass, connection, msg):
+    # A newly opened tab can subscribe while the first snapshot is still loading.
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if entries and entries[0].setup_lock.locked():
+        async with entries[0].setup_lock:
+            pass
     if not (cellar := current(hass, connection, msg)):
         return
 
@@ -143,8 +155,17 @@ async def write(hass, connection, msg):
     if not (cellar := current(hass, connection, msg)):
         return
     try:
-        version = await cellar.update(
-            msg["revision"], msg["change"], connection.user.id
+        # A dropped websocket must not interrupt a write or release its lock early.
+        version = await asyncio.shield(
+            hass.async_create_task(
+                cellar.update(msg["revision"], msg["change"], connection.user.id)
+            )
+        )
+    except UnconfirmedWrite as err:
+        connection.send_error(msg["id"], "unconfirmed", str(err))
+    except OSError:
+        connection.send_error(
+            msg["id"], "invalid", "Écriture refusée. Vérifiez le stockage."
         )
     except vol.Invalid:
         connection.send_error(

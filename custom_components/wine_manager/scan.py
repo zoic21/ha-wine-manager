@@ -67,6 +67,27 @@ Sépare les suggestions des mentions lues. """
 )
 
 
+def field_value(key, value):
+    if key == "grapes" and isinstance(value, list):
+        value = ", ".join(value)
+    if isinstance(value, str):
+        value = value.strip()
+        # Python's numeric conversions also accept separators such as 2_023.
+        if key in RATINGS and re.fullmatch(r"[0-9]{1,3}\s*%?", value):
+            value = int(value.rstrip("% "))
+        elif key in YEARS and re.fullmatch(r"\d{4}", value):
+            value = int(value)
+        elif key == "format" and re.fullmatch(r"\d+(?:[.,]\d+)?", value):
+            value = float(value.replace(",", "."))
+    elif (
+        (key in YEARS or key in RATINGS)
+        and isinstance(value, float)
+        and value.is_integer()
+    ):
+        value = int(value)
+    return WINE[key](value)
+
+
 def validated_values(data, keys):
     """Keep only valid individual fields. Never accept stock or personal data."""
     if not isinstance(data, dict):
@@ -77,24 +98,7 @@ def validated_values(data, keys):
         if value is None or isinstance(value, bool):
             continue
         try:
-            if key == "grapes" and isinstance(value, list):
-                value = ", ".join(value)
-            if isinstance(value, str):
-                value = value.strip()
-                # Python's numeric conversions also accept separators such as 2_023.
-                if key in RATINGS and re.fullmatch(r"[0-9]{1,3}\s*%?", value):
-                    value = int(value.rstrip("% "))
-                elif key in YEARS and re.fullmatch(r"\d{4}", value):
-                    value = int(value)
-                elif key == "format" and re.fullmatch(r"\d+(?:[.,]\d+)?", value):
-                    value = float(value.replace(",", "."))
-            elif (
-                (key in YEARS or key in RATINGS)
-                and isinstance(value, float)
-                and value.is_integer()
-            ):
-                value = int(value)
-            value = WINE[key](value)
+            value = field_value(key, value)
         except (ValueError, vol.Invalid, TypeError):
             continue
         if value or key in RATINGS:

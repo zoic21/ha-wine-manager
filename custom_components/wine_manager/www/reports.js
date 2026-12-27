@@ -7,7 +7,7 @@ import {
   description,
   el,
   icon,
-  iconButton,
+  pageButtons,
   label,
   listItem,
   maturity,
@@ -171,11 +171,8 @@ export function historyPage(p) {
     else list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));
     const pages = Math.ceil(total / size);
     if (pages > 1) {
-      const prev = iconButton("Page précédente", "chevron-left", () => filter({ page: page - 1 }));
-      const next = iconButton("Page suivante", "chevron-right", () => filter({ page: page + 1 }));
-      prev.disabled = page === 0;
-      next.disabled = page === pages - 1;
-      list.append(el("div", { className: "report-pages" }, prev, page + 1 + " / " + pages, next));
+      const buttons = pageButtons(page, pages, (page) => filter({ page }));
+      list.append(el("div", { className: "report-pages" }, ...buttons));
     }
   }
   filter({ page: query.page });

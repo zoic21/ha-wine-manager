@@ -13,7 +13,7 @@ from homeassistant.components.ai_task.const import DATA_COMPONENT
 from homeassistant.setup import async_setup_component
 from PIL import Image
 from playwright.async_api import expect
-from test_cellar import change, example
+from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
 
 ROCHES = {
@@ -250,6 +250,27 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert len(cellar.data["wines"]) == 8 and cellar.data["history"][-1]["cancelled_at"]
     await expect(panel.locator("ha-card.drawer")).to_have_count(0)
     assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
+
+
+@pytest.mark.asyncio
+async def test_scan_and_server_agree_on_case(wine_server, reader, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    wine = dict(WINE, producer="Weingut Groß", wine="Clos de l’Été")
+    await change(cellar, "create", wine=wine, quantity=1)
+    label = dict(wine, producer=" WEINGUT   GROSS ", wine="Clos de l’E\u0301te\u0301")
+    with pytest.raises(ValueError, match="existe déjà"):
+        await change(cellar, "create", wine=label, quantity=1)
+    reader.result = dict(
+        ROCHES, producer=label["producer"], wine=label["wine"], vintage="2022"
+    )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    await expect(panel.get_by_text("Déjà dans votre cave")).to_be_visible()
+    await expect(panel.locator(".scan-stock strong")).to_have_text(
+        ["1 bouteille", "2 bouteilles"]
+    )
 
 
 @pytest.mark.asyncio

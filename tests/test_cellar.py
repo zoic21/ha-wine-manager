@@ -1,11 +1,13 @@
 """Exercise the stock rules against real HA storage."""
 
 import asyncio
+from pathlib import Path
 from unicodedata import normalize
 from unittest.mock import AsyncMock
 
 import probatio as vol
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 WINE = {
     "wine": "Les Terrasses",
@@ -173,6 +175,72 @@ async def test_failed_undo_preserves_stock_and_history(wine_server, monkeypatch)
     with pytest.raises(ValueError, match="enregistrer"):
         await change(cellar, "undo")
     assert cellar.data == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [HomeAssistantError, asyncio.CancelledError])
+async def test_interrupted_verification(wine_server, monkeypatch, error):
+    """A committed drink cannot disappear when the next delivery arrives."""
+    from custom_components.wine_manager.cellar import UnconfirmedWrite
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=6)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    with monkeypatch.context() as patch:
+        patch.setattr(cellar.store, "async_load", AsyncMock(side_effect=error))
+        with pytest.raises(
+            asyncio.CancelledError
+            if error is asyncio.CancelledError
+            else UnconfirmedWrite
+        ):
+            await change(cellar, "drink", id=key, rack=rack, quantity=1)
+    with pytest.raises(UnconfirmedWrite, match="Rechargez"):
+        await change(cellar, "add", id=key, rack=rack, quantity=2)
+    assert (await cellar.store.async_load())["wines"][key]["stock"] == {rack: 5}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    await change(cellar, "add", id=key, rack=rack, quantity=2)
+    assert cellar.data["wines"][key]["stock"] == {rack: 7}
+    assert [m["delta"] for m in cellar.data["history"]] == [6, -1, 2]
+    assert await cellar.store.async_load() == cellar.data
+
+
+@pytest.mark.asyncio
+async def test_corrupt_storage_on_upgrade(wine_server):
+    """A failed first upgrade and a second reload must both preserve the backup."""
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    path = Path(cellar.store.path)
+    saved = await hass.async_add_executor_job(path.read_bytes)
+    hass.config_entries.async_update_entry(entry, data={})
+    await hass.async_add_executor_job(path.write_bytes, saved[:20])
+    for _ in range(2):
+        assert not await hass.config_entries.async_reload(entry.entry_id)
+        assert not hass.config_entries.async_loaded_entries("wine_manager")
+        assert not path.exists()
+    await hass.async_add_executor_job(path.write_bytes, saved)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.runtime_data.data == cellar.data
+    assert entry.data["initialized"]
+    await hass.async_add_executor_job(path.unlink)
+    assert not await hass.config_entries.async_reload(entry.entry_id)
+    assert not path.exists()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "damage", [{"history": None}, {"wines": {"incomplete": {"stock": {}}}}]
+)
+async def test_invalid_inventory_is_not_replaced(wine_server, damage):
+    hass, entry, _ = wine_server
+    store = entry.runtime_data.store
+    broken = {"revision": 8, "wines": {}, "racks": {}, "history": [], **damage}
+    await store.async_save(broken)
+    assert not await hass.config_entries.async_reload(entry.entry_id)
+    assert await store.async_load() == broken
 
 
 @pytest.mark.asyncio

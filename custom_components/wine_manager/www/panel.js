@@ -8,6 +8,7 @@ import {
   el,
   icon,
   iconButton,
+  pageButtons,
   button,
   listItem,
   inventory,
@@ -36,6 +37,16 @@ const views = {
   list: ["Liste", "format-list-bulleted"],
   racks: ["Clayettes", "layers-outline"],
 };
+
+// For a direct link, keep HA's native Back button but avoid the intermediate "/" panel.
+function dashboardPath(hass) {
+  if (history.state?.root || history.state?.from) return;
+  const dashboard = hass.userData?.default_panel || hass.systemData?.default_panel;
+  if (!dashboard && localStorage.getItem("defaultPanel")) return; // HA handles legacy preferences.
+  const path = dashboard || "home";
+  if (path !== "wine-manager" && hass.panels[path]) return "/" + path;
+}
+
 class WineManagerPanel extends HTMLElement {
   constructor() {
     super();
@@ -50,7 +61,7 @@ class WineManagerPanel extends HTMLElement {
     this.months = 12;
     this.groupBy = "color";
     this.busy = false;
-    this.lastTap = -Infinity;
+    this.lastQuickSave = -Infinity;
   }
 
   get admin() {
@@ -156,7 +167,7 @@ class WineManagerPanel extends HTMLElement {
     this.main = el("main");
     this.layout = el(
       "hass-tabs-subpage",
-      { hass: this._hass, mainPage: this.admin, tabs },
+      { hass: this._hass, mainPage: this.admin, backPath: dashboardPath(this._hass), tabs },
       title,
       actions,
       this.main,
@@ -284,13 +295,12 @@ class WineManagerPanel extends HTMLElement {
     return { dialog, form, footer };
   }
 
-  async undo(revision, uploaded) {
-    const saved = await this.save({ action: "undo" }, revision);
-    if (saved && uploaded) await this.discardPhoto(uploaded);
+  undo(revision) {
+    return this.save({ action: "undo" }, revision);
   }
 
-  notify(message, revision, uploaded) {
-    const action = revision ? { text: "Annuler", action: () => this.undo(revision, uploaded) } : undefined;
+  notify(message, revision) {
+    const action = revision ? { text: "Annuler", action: () => this.undo(revision) } : undefined;
     this.dispatchEvent(
       new CustomEvent("hass-notification", {
         bubbles: true,
@@ -315,7 +325,8 @@ class WineManagerPanel extends HTMLElement {
     try {
       if (photo) {
         const body = new FormData();
-        body.append("file", photo);
+        const extension = photo.type === "image/png" ? ".png" : ".jpg";
+        body.append("file", photo, this.config.label_name + extension);
         const res = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
         if (!res.ok) return this.error(dialog, "Image refusée. Choisissez un fichier JPEG ou PNG.");
         uploaded = (await res.json()).id;
@@ -333,7 +344,6 @@ class WineManagerPanel extends HTMLElement {
         this.notify(
           bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + (this.data.racks[rack]?.name || "Clayette 1"),
           updated,
-          uploaded,
         );
       }
       return updated;
@@ -423,21 +433,28 @@ class WineManagerPanel extends HTMLElement {
     );
   }
 
-  wineOptions(query) {
-    return Object.entries(this.data.wines)
-      .filter(([, w]) => query == null || (quantity(w) && matches(w, query)))
-      .map(([value, w]) => ({ value, label: description(w) + " · " + bottles(quantity(w)) }));
+  wineOptions(entries) {
+    return entries.map(([value, w]) => ({ value, label: description(w) + " · " + bottles(quantity(w)) }));
   }
 
   findWine() {
     const { dialog, form } = this.dialog("Localiser un vin", "Fermer");
     form.schema = [text("query")];
+    const limit = 20;
+    const pager = el("div", { className: "report-pages" });
     const list = el("ha-list-nav", { className: "matches", ariaLabel: "Vins en cave" });
     dialog.append(list);
-    const refresh = () => {
-      const wines = this.wineOptions(form.data.query || "");
+    const refresh = (page = 0) => {
+      const wines = Object.entries(this.data.wines).filter(([, w]) => quantity(w) && matches(w, form.data.query));
+      const pages = Math.ceil(wines.length / limit);
+      page = Math.min(page, Math.max(0, pages - 1));
+      if (pages > 1) {
+        pager.replaceChildren(...pageButtons(page, pages, refresh));
+        list.before(pager);
+      } else pager.remove();
+      const visible = wines.slice(page * limit, (page + 1) * limit);
       list.replaceChildren(
-        ...wines.map(({ value, label }) => {
+        ...this.wineOptions(visible).map(({ value, label }) => {
           const onclick = () => {
             dialog.open = false;
             const wine = this.data.wines[value];
@@ -449,18 +466,17 @@ class WineManagerPanel extends HTMLElement {
       );
       if (!wines.length) list.textContent = "Aucun résultat";
     };
-    form.addEventListener("value-changed", refresh);
+    form.addEventListener("value-changed", () => refresh());
     refresh();
   }
 
-  quick(id, action, here) {
-    // A second tap can land on a different wine after the list reflows.
-    const now = performance.now();
-    if (this.busy || now - this.lastTap < 450) return;
+  async quick(id, action, here) {
+    // Keep guarding the next card for a double tap even after a slow save.
+    if (this.busy || performance.now() - this.lastQuickSave < 450) return;
     const rack = here || singleRack(this.data.wines[id]);
     if (!rack || (action === "add" && this.remaining(rack) < 1)) return this.movement(id, action);
-    this.lastTap = now;
-    this.save({ action, id, rack, quantity: 1 }, this.data.revision);
+    const saved = await this.save({ action, id, rack, quantity: 1 }, this.data.revision);
+    if (saved) this.lastQuickSave = performance.now();
   }
 
   remaining(id) {
@@ -504,7 +520,7 @@ class WineManagerPanel extends HTMLElement {
     const position = this.position(box.dialog, { rack, id: selected, removing: !adding });
     if (id) box.form.remove();
     else {
-      box.form.schema = [select("id", this.wineOptions())];
+      box.form.schema = [select("id", this.wineOptions(Object.entries(this.data.wines)))];
       box.form.data = { id: selected };
       box.form.addEventListener("value-changed", () => {
         const key = box.form.data.id;
