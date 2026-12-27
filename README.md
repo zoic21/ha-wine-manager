@@ -81,7 +81,9 @@ Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/claye
 
 Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
 
-La grille, la liste, les fiches et le sommelier affichent uniquement les étiquettes générées par Wine Manager. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le rendu est local, sans IA ni création de fichier par vin.
+La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le monogramme ignore les articles en début de nom. Le rendu est local, sans IA ni création de fichier par vin.
+
+Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages et le lien vers la fiche technique se trouvent juste en dessous. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. Les boutons d’ouverture et de déplacement restent à portée de main.
 
 **Au premier démarrage après la mise à jour, Wine Manager supprime définitivement les anciennes photos de la cave et leurs miniatures dans Home Assistant.** Pour conserver une copie des photos des fiches, exportez la cave au format ZIP avec la version 1.0.0 avant de la mettre à jour.
 
@@ -119,7 +121,7 @@ Avant d’enregistrer, vérifiez le site affiché sous **Source** puis ouvrez **
 
 La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
 
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Service et carafage sur mobile](docs/captures/service-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Fiche complète sur ordinateur](docs/captures/source-ordinateur.webp) · [Service et carafage sur mobile](docs/captures/service-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Profil et accords sur mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
 
 ### Compléter tous les vins avec l’IA
 
@@ -260,7 +262,7 @@ Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut s
 
 Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
 
-Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/gravure-mobile.png) · [Fiche sur mobile](docs/captures/volet-mobile.webp) · [Fiche sur ordinateur](docs/captures/volet-ordinateur.webp)
+Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/gravure-mobile.png) · [Fiche en Gravure sur mobile](docs/captures/volet-mobile.webp) · [Fiche en Monogramme sur ordinateur](docs/captures/volet-ordinateur.webp)
 
 ## Maquettes
 

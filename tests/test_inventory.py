@@ -11,6 +11,8 @@ from playwright.async_api import async_playwright, expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
 
+from custom_components.wine_manager.cellar import SCORES
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("width,scheme", [(390, "light"), (1440, "dark")])
@@ -75,6 +77,11 @@ async def test_inventory(wine_server, width, scheme):
             }""")
             label = await drawer.locator(".cover").element_handle()
             label_size = await label.bounding_box()
+            ornament = """el => {
+                const art = getComputedStyle(el.querySelector(".paper"), "::before");
+                return [art.width, art.height];
+            }"""
+            art_size = await label.evaluate(ornament)
             tile = await panel.locator(".grid .cover").first.element_handle()
             pos = await grip.bounding_box()
             await page.mouse.move(pos["x"] + 12, pos["y"] + 80)
@@ -98,7 +105,8 @@ async def test_inventory(wine_server, width, scheme):
             assert (await drawer.bounding_box())["width"] == initial
             await grip.press("ArrowLeft")
             assert (await drawer.bounding_box())["width"] == initial + 16
-            assert (await label.bounding_box())["width"] == label_size["width"]
+            assert (await label.bounding_box())["width"] == label_size["width"] + 16
+            assert await label.evaluate(ornament) == art_size
             assert await tile.evaluate("el => el.isConnected")
         await page.keyboard.press("Escape")
         await expect(drawer).to_have_count(0)
@@ -177,7 +185,7 @@ async def test_label_styles(wine_server, page):
     settings = panel.get_by_role("button", name="Réglages")
     picker = dialog.get_by_role("button", name="Style des étiquettes")
 
-    async def verify():
+    async def verify(monogram=False):
         await expect(labels.locator("b")).to_have_text(
             [WINE["producer"], other["producer"]]
         )
@@ -192,6 +200,23 @@ async def test_label_styles(wine_server, page):
               (!cuvee || (box.bottom <= cuvee.getBoundingClientRect().top &&
                parseFloat(getComputedStyle(name).fontSize) > parseFloat(getComputedStyle(cuvee).fontSize)));
         })""")
+        await panel.locator(".face").first.click()
+        drawer = panel.locator("ha-card.drawer")
+        heading = drawer.locator("header .paper")
+        await expect(heading.get_by_role("heading")).to_have_text(WINE["producer"])
+        await expect(heading.locator("em")).to_have_text(WINE["wine"])
+        await expect(heading.locator("small")).to_have_text("2022")
+        await expect(heading).to_have_attribute("data-initial", "M")
+        assert await heading.evaluate(
+            """(paper, monogram) => {
+            const art = getComputedStyle(paper, "::before");
+            return monogram ? art.backgroundImage.includes("seal.svg") :
+                art.maskImage.includes("estates.png");
+        }""",
+            monogram,
+        )
+        await drawer.get_by_role("button", name="Retour à la cave").click()
+        await expect(drawer).to_have_count(0)
 
     await verify()
     await expect(labels.first).to_have_attribute("data-initial", "M")
@@ -207,10 +232,10 @@ async def test_label_styles(wine_server, page):
     await page.get_by_role("menuitem", name="Monogramme").click()
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(panel).to_have_attribute("monogram", "")
-    await verify()
+    await verify(monogram=True)
     await page.reload(wait_until="domcontentloaded")
     await expect(panel).to_have_attribute("monogram", "")
-    await verify()
+    await verify(monogram=True)
     assert entry.options["label_style"] == "monogram"
     await panel.get_by_role("radio", name="Liste", exact=True).click()
     await expect(panel.locator(".list .paper").first).to_be_visible()
@@ -222,6 +247,64 @@ async def test_label_styles(wine_server, page):
     await verify()
     assert entry.options["label_style"] == "engraving"
     assert await entry.runtime_data.store.async_load() == saved
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "light"), (1440, "dark")], indirect=True)
+async def test_complete_wine_sheet(wine_server, page):
+    """Keep the full profile and the last tasting reachable below the label."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    wine = dict(
+        WINE,
+        producer="La Serine",
+        region="Vallée du Rhône",
+        country="FR",
+        source_url="https://laserine.example/fiche.pdf",
+        classification="Cru",
+        price=6.6,
+        power=70,
+        tannins=60,
+        acidity=60,
+        sweetness=0,
+        aromas="Cerise noire, cassis, chocolat, épices",
+        **dict.fromkeys(SCORES, 80),
+    )
+    del wine["wine"]
+    cellar.remember_profile("owner", wine)
+    await change(cellar, "create", wine=wine, quantity=1)
+    await page.clock.set_fixed_time(datetime(2026, 12, 27, tzinfo=UTC))
+    panel = await open_panel(page, hass, url)
+    await panel.locator(".face").click()
+    drawer = panel.locator("ha-card.drawer")
+    await expect(drawer.locator("header .paper")).to_have_attribute("data-initial", "S")
+    await expect(drawer.locator("header em")).to_have_count(0)
+    await expect(drawer.locator(".appellation")).to_have_text("Crozes-Hermitage · Cru")
+    await expect(drawer.locator(".origin")).to_have_text(
+        "Rouge · 75 cl · Vallée du Rhône, France"
+    )
+    await expect(drawer.locator(".grapes")).to_have_text("Syrah")
+    await expect(drawer.get_by_role("link", name="Fiche technique")).to_have_attribute(
+        "href", wine["source_url"]
+    )
+    await expect(drawer.locator(".value strong")).to_have_text("6,60 €")
+    dates = drawer.locator(".scale time")
+    await expect(dates).to_have_text(["2025", "2031"])
+    assert await dates.evaluate_all("""years => years.every(el =>
+        el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))
+    )""")
+    await expect(drawer.locator(".taste progress")).to_have_count(4)
+    await expect(drawer.locator(".taste progress").last).to_have_js_property("value", 0)
+    await expect(drawer.locator(".aromas")).to_contain_text(wine["aromas"])
+    for field in ("service", "decant", "pairing"):
+        await expect(drawer.locator(".serving")).to_contain_text(wine[field])
+    await expect(drawer.locator(".meal-scores b")).to_have_count(8)
+    scroll = drawer.locator(".scroll")
+    assert await scroll.evaluate("""el => el.scrollWidth <= el.clientWidth &&
+        parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0""")
+    await scroll.evaluate("el => el.scrollTop = el.scrollHeight")
+    await expect(drawer.get_by_text(wine["notes"])).to_be_in_viewport(ratio=1)
+    await expect(drawer.locator("footer")).to_be_in_viewport(ratio=1)
 
 
 @pytest.mark.asyncio
@@ -1018,6 +1101,13 @@ async def test_edit_long_domain(wine_server, page):
     await change(cellar, "create", wine=wine, quantity=1)
     panel = await open_panel(page, hass, url)
     await panel.locator(".face").click()
+    if page.viewport_size["width"] >= 600:
+        await expect(panel.locator(".drawer-frame")).to_be_focused()
+        await page.keyboard.press("Tab")
+        await expect(
+            panel.get_by_role("separator", name="Largeur de la fiche")
+        ).to_be_focused()
+    await expect(panel.locator(".drawer header")).to_be_in_viewport(ratio=1)
     await panel.get_by_role("button", name="Modifier le vin").click()
     dialog = panel.locator(".wine-editor")
     domain = dialog.get_by_role("textbox", name="Domaine")

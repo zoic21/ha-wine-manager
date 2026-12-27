@@ -12,6 +12,7 @@ export const periods = ["En cave", "Priorité", "À déguster", "À garder", "No
 export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
 export const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
+const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", trailingZeroDisplay: "stripIfInteger" });
 const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
 const year = () => new Date().getFullYear();
@@ -153,19 +154,27 @@ export function rating(w) {
   return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
-export function label(w) {
-  const cover = el("span", { className: "cover" });
+export function label(w, full = false) {
+  const cover = el(full ? "header" : "span", { className: "cover" });
   const domain = w.producer || w.wine || "";
   const cuvee = w.producer && w.wine;
   const normalized = norm(domain);
-  const name = normalized.replace(/^(domaine|chateau|maison|clos) (de la |du |de |des |d['’])?/, "");
+  const name = normalized
+    .replace(/^(domaine|chateau|maison|clos) (de la |du |de |des |d['’])?/, "")
+    .replace(/^(la |le |les |l['’])/, "");
   const paper = el(
     "span",
-    { className: "paper", ariaHidden: "true" },
-    el("b", {}, domain),
+    { className: "paper", ariaHidden: full ? null : "true" },
+    el("b", full ? { role: "heading", ariaLevel: "2" } : {}, domain),
     cuvee ? el("em", {}, cuvee) : "",
-    el("small", {}, String(w.vintage || "NM")),
+    el("small", w.vintage ? {} : { title: "Sans millésime" }, String(w.vintage || "NM")),
   );
+  if (full) {
+    const origin = [w.region, countryName(w.country)].filter(Boolean).join(", ");
+    const area = join(w.area, w.classification);
+    if (area) paper.append(el("span", { className: "appellation" }, area));
+    paper.append(el("span", { className: "origin" }, dot(w.color), join(w.color, volume(w), origin)));
+  }
   // Fold a stable hash of the domain alone, independent of cuvée and vintage.
   let hash = 2166136261;
   for (const ch of normalized) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
@@ -776,7 +785,8 @@ function identity(w) {
 export function tasteProfile(w) {
   const values = Object.entries(taste).filter(([key]) => w[key] != null);
   if (!values.length && !w.aromas) return "";
-  const section = el("section", { className: "taste" }, el("strong", {}, "Profil gustatif · IA"));
+  const ai = el("span", { className: "ai" }, icon("creation"), "IA");
+  const section = el("section", { className: "taste" }, el("strong", {}, "Profil gustatif ", ai));
   for (const [key, name] of values) {
     section.append(
       el(
@@ -788,7 +798,7 @@ export function tasteProfile(w) {
       ),
     );
   }
-  if (w.aromas) section.append(el("span", {}, "Arômes · " + w.aromas));
+  if (w.aromas) section.append(el("div", { className: "aromas" }, el("b", {}, "Arômes"), w.aromas));
   return section;
 }
 
@@ -860,7 +870,8 @@ function showDrawer(p, id, card) {
       });
       p.shadowRoot.append(host);
     } else {
-      host = el("dialog", { className: "drawer-frame", ariaLabel: title }, card);
+      // Focusing the first link can scroll a long label out of view in WebKit.
+      host = el("dialog", { className: "drawer-frame", ariaLabel: title, autofocus: true }, card);
       host.oncancel = close;
       host.onclick = (event) => {
         if (event.target === host) close();
@@ -878,30 +889,34 @@ function showDrawer(p, id, card) {
   place();
 }
 
-export function detail(p, id, receipt) {
-  const w = p.data.wines[id];
-  const count = quantity(w);
-  const close = () => p.drawer?.close();
-  const back = iconButton(p.page.render === inventory ? "Retour à la cave" : "Retour aux résultats", "arrow-left", close);
-  back.slot = "navigationIcon";
-  const header = el("ha-dialog-header", {}, back, el("span", { slot: "title" }, "Fiche du vin"));
-  header.setAttribute("show-border", "");
+function detailHeader(p, id, close) {
+  const header = label(p.data.wines[id], true);
+  const back = p.page.render === inventory ? "Retour à la cave" : "Retour aux résultats";
+  header.prepend(iconButton(back, "arrow-left", close));
   if (p.admin) {
-    const edit = iconButton("Modifier le vin", "pencil-outline", () => {
+    header.append(iconButton("Modifier le vin", "pencil-outline", () => {
       close();
       p.editor(id);
-    });
-    edit.slot = "actionItems";
-    header.append(edit);
+    }));
   }
-  const info = identity(w);
-  if (w.source_url) info.append(sourceLink(w.source_url));
+  return header;
+}
+
+function wineInfo(p, w) {
+  const info = el("section", { className: "wine-info" });
+  if (w.grapes) info.append(el("span", { className: "grapes" }, icon("fruit-grapes-outline"), w.grapes));
+  const source = sourceLink(w.source_url);
+  if (source) info.append(source);
   if (p.filters.incomplete && p.page.render === inventory && p.view !== "racks") {
     const missing = missingFields(w);
     if (missing.length)
       info.append(el("small", { className: "missing" }, [fields.incomplete, ...missing].join(" · ")));
   }
-  const content = el("section", { className: "identity" }, label(w), info);
+  return info.childElementCount ? info : "";
+}
+
+function wineStock(p, id, count, close) {
+  const w = p.data.wines[id];
   const stock = el("div", { className: "line" }, el("strong", {}, bottles(count) + " en cave"));
   if (p.admin)
     stock.append(
@@ -929,16 +944,11 @@ export function detail(p, id, receipt) {
       ),
     );
   }
-  const holding = el("section", {}, stock, places);
-  if (w.price != null)
-    holding.append(
-      el(
-        "div",
-        { className: "line" },
-        "Valeur en cave",
-        el("strong", {}, format.format(Math.round(w.price * count * 100) / 100) + " €"),
-      ),
-    );
+  const holding = el("section", { className: "stock" }, stock);
+  if (w.price != null) {
+    places.append(el("span", { className: "value" }, "Valeur en cave", el("strong", {}, euro.format(w.price * count))));
+  }
+  if (places.childElementCount) holding.append(places);
   if (w.purchase_date)
     holding.append(
       el(
@@ -948,28 +958,45 @@ export function detail(p, id, receipt) {
         el("strong", {}, w.purchase_date.split("-").reverse().join("/")),
       ),
     );
-  const range = el("section", {}, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w)));
+  return holding;
+}
+
+function drinkingWindow(w) {
+  const range = el("section", { className: "aging" }, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w)));
   if (w.start && w.end) {
     const first = Math.min(w.vintage || w.start - 1, w.start - 1, year());
     const last = Math.max(w.end + 1, year());
     const pct = (y) => (100 * (y - first)) / (last - first) + "%";
-    const scale = el("div", { className: "scale" }, el("span"), el("i"));
-    scale.firstChild.style.left = pct(w.start);
-    scale.firstChild.style.width = (100 * (w.end - w.start)) / (last - first) + "%";
-    scale.lastChild.dataset.year = year();
-    scale.lastChild.style.left = pct(year());
-    range.append(scale);
-  }
-  if (w.start || w.end) {
-    const dates =
-      w.start && w.end ? w.start + " – " + w.end : w.start ? "À partir de " + w.start : "Jusqu’en " + w.end;
+    const fraction = (w.end - w.start) / (last - first);
+    const band = el("span");
+    band.style.left = pct(w.start);
+    band.style.width = 100 * fraction + "%";
+    const now = el("i");
+    now.dataset.year = year();
+    now.style.left = pct(year());
+    const scale = el("div", { className: "scale" }, band, now);
+    // Keep both years readable when the drinking window is very short.
+    if (fraction < 0.2) {
+      range.append(scale, el("span", { className: "dates" }, w.start === w.end ? w.start : w.start + " – " + w.end));
+    } else {
+      band.append(el("time", {}, w.start), el("time", {}, w.end));
+      range.append(scale);
+    }
+  } else if (w.start || w.end) {
+    const dates = w.start ? "À partir de " + w.start : "Jusqu’en " + w.end;
     range.append(el("span", { className: "dates" }, dates));
   }
+  return range;
+}
+
+function wineService(w) {
   const serving = el(
     "section",
     { className: "serving" },
-    el("strong", {}, "Service et accords"),
-    w.service ? el("span", {}, icon("thermometer"), w.service) : "",
+    el("div", { className: "line" },
+      el("strong", {}, "Service et accords"),
+      w.service ? el("span", {}, icon("thermometer"), w.service) : "",
+    ),
     w.decant ? el("span", {}, icon("timer-outline"), w.decant) : "",
     w.pairing ? el("span", {}, icon("silverware-fork-knife"), w.pairing) : "",
   );
@@ -983,6 +1010,13 @@ export function detail(p, id, receipt) {
   } else if (!w.service && !w.decant && !w.pairing) {
     serving.append(el("small", {}, "Service non renseigné"));
   }
+  return serving;
+}
+
+export function detail(p, id, receipt) {
+  const w = p.data.wines[id];
+  const count = quantity(w);
+  const close = () => p.drawer?.close();
   const note = el(
     "section",
     {},
@@ -995,8 +1029,11 @@ export function detail(p, id, receipt) {
     w.notes ? el("span", {}, w.notes) : w.rating == null ? el("small", {}, "Aucune note de dégustation") : "",
   );
   const card = el(
-    "ha-card", { className: "drawer" }, header,
-    el("div", { className: "scroll" }, content, holding, range, tasteProfile(w), serving, note),
+    "ha-card", { className: "drawer" },
+    el("div", { className: "scroll" },
+      detailHeader(p, id, close), wineInfo(p, w), wineStock(p, id, count, close),
+      drinkingWindow(w), tasteProfile(w), wineService(w), note,
+    ),
   );
   if (receipt) {
     const where = rackName(p.data.racks[receipt.rack || Object.keys(w.stock)[0]]);
