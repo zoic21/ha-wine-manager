@@ -1,5 +1,24 @@
 # Versions de Wine Manager
 
+## 1.1.0
+
+**Avant la mise à jour depuis la version 1.0.0, exportez la cave au format ZIP si vous souhaitez conserver les photos des fiches.** Au premier redémarrage, Wine Manager supprime définitivement les anciennes photos identifiées comme appartenant à la cave et leurs miniatures. Les fiches, les stocks, les emplacements et l’historique sont conservés.
+
+**Ma cave et rangement**
+
+- Les compteurs **En cave**, **Priorité**, **À déguster** et **À garder** suivent la recherche et les filtres sur toutes les pages. En liste, vous pouvez choisir le nombre de vins par page.
+- **Déplacer** présélectionne toutes les bouteilles du vin sur la clayette de départ et limite la quantité au stock disponible. Changer de destination conserve votre choix.
+- Créez plusieurs racks, réordonnez les clayettes et déplacez vos bouteilles depuis le plan ou la fiche. Sur ordinateur, le glisser-déposer permet de déplacer une bouteille ou un groupe.
+- La fiche se redimensionne sur ordinateur. Les étiquettes restent visibles lors de l’ouverture des menus.
+
+**Fiches et sauvegardes**
+
+- Notez une dégustation à l’ouverture d’une bouteille ou plus tard dans l’historique.
+- Dans **Réglages**, vérifiez les corrections de domaine, de cuvée et de région pour toute la cave. Avec une tâche IA, complétez les fiches ou recalculez les champs de votre choix et consultez les sources proposées.
+- Le scanner conserve la photo en mémoire le temps de la lecture. Les étiquettes sont générées localement. L’export tient dans un seul fichier JSON. Pour importer un ancien ZIP, extrayez et sélectionnez `cave.json`.
+
+Dans HACS, installez la version stable `1.1.0`, puis redémarrez Home Assistant en conservant l’entrée Wine Manager existante.
+
 ## 1.1.0-dev.1
 
 **Attention, au premier redémarrage après la mise à jour, Wine Manager supprime définitivement les anciennes photos identifiées comme appartenant à la cave et leurs miniatures dans Home Assistant.** Si vous souhaitez garder une copie des photos des fiches, exportez la cave au format ZIP avec la version 1.0.0 avant la mise à jour. Les stocks, les clayettes, les dégustations et l’historique sont conservés.
