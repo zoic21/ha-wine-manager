@@ -8,9 +8,6 @@
 .cover[data-color="Bulles"],.cover[data-color="Autre"] { --ink:#282439;--accent:#5b4359;--paper:#fffcf2;--velvet:#252138; }
 .cover[data-color="Orange"] { --ink:#4c2814;--accent:#8f4a16;--velvet:#85401d; }
 .cover[data-color="Rouge"][data-estate="1"] { --velvet:#252138; }
-.cover[data-estate="2"] { --row:33.333%; }
-.cover[data-estate="0"] { --row:66.667%; }
-.cover[data-estate="1"] { --row:100%; }
 .cover img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
 .paper {
   position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
@@ -20,7 +17,7 @@
 }
 .paper::before {
   content:"";width:85%;aspect-ratio:304/88;flex:none;background:var(--accent);
-  mask:url(./estates.png) center var(--row,0%) / 100% 400% no-repeat;
+  mask:url(./estates.png) center var(--row,0%) / 100% 800% no-repeat;
 }
 .paper b,.paper em {
   max-width:100%;overflow:hidden;overflow-wrap:anywhere;white-space:normal;

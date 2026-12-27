@@ -10,7 +10,10 @@ def movements(history, tz):
     for move in reversed(history):
         if "cancelled_at" not in move:
             local = datetime.fromisoformat(move["date"]).astimezone(tz)
-            yield local.date().isoformat(), "in" if move["delta"] > 0 else "out", move
+            sense = "in" if move["delta"] > 0 else "out"
+            if move["action"] == "move":
+                sense = "move"
+            yield local.date().isoformat(), sense, move
 
 
 def monthly_balances(data, now):
@@ -22,7 +25,7 @@ def monthly_balances(data, now):
         first = (first - timedelta(days=1)).replace(day=1)
     for day, sense, move in movements(data["history"], now.tzinfo):
         month = day[:7]
-        if month in months:
+        if month in months and sense != "move":
             months[month][sense] += abs(move["delta"])
     # Work back from the live stock, including stock that predates the chart.
     stock = total(data)
@@ -70,6 +73,11 @@ def report(data, now, period=None, direction="all", page=0, size=8):
                 "rack": move["rack"],
                 "action": move["action"],
                 "delta": move["delta"],
+                **(
+                    {"destination": move["destination"]}
+                    if "destination" in move
+                    else {}
+                ),
                 **({"price": move["price"]} if "price" in move else {}),
             }
             for day, move in rows

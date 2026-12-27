@@ -109,7 +109,8 @@ export function label(w, { photo = true } = {}) {
   const cover = el("span", { className: "cover" });
   const domain = w.producer || w.wine || "";
   const cuvee = w.producer && w.wine;
-  const name = norm(domain).replace(/^(domaine|chateau|maison|clos) (de la |du |de |des |d['’])?/, "");
+  const normalized = norm(domain);
+  const name = normalized.replace(/^(domaine|chateau|maison|clos) (de la |du |de |des |d['’])?/, "");
   const paper = el(
     "span",
     { className: "paper", ariaHidden: "true" },
@@ -117,10 +118,13 @@ export function label(w, { photo = true } = {}) {
     cuvee ? el("em", {}, cuvee) : "",
     el("small", {}, String(w.vintage || "NM")),
   );
-  // Use the same initial and one of the four engravings for every vintage.
+  // Fold a stable hash of the domain alone, independent of cuvée and vintage.
+  let hash = 2166136261;
+  for (const ch of normalized) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
   paper.dataset.initial = name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() || "";
   cover.dataset.color = w.color;
-  cover.dataset.estate = Array.from(name).reduce((sum, ch) => sum + ch.codePointAt(0), 0) % 4;
+  cover.dataset.estate = (hash ^ (hash >>> 16)) & 7;
+  cover.style.setProperty("--row", (100 * cover.dataset.estate) / 7 + "%");
   cover.classList.toggle("long-name", domain.length > 20);
   cover.append(paper);
   if (photo && w.image) {
@@ -233,6 +237,11 @@ function missingFields(w) {
   return keys.map((key) => fields[key]);
 }
 
+export function pageSize(p) {
+  if (p.view === "list") return p.clientWidth < 650 ? 5 : 10;
+  return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+}
+
 export function results(p) {
   const f = p.filters;
   const items = Object.entries(p.data.wines).filter(
@@ -251,8 +260,8 @@ export function results(p) {
       if (order === 3) return (a.end || Infinity) - (b.end || Infinity);
       return quantity(b) - quantity(a);
     });
-  const limit =
-    p.view === "list" ? (p.clientWidth < 650 ? 5 : 10) : p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+  const limit = pageSize(p);
+  p.limit = limit;
   const pages = Math.ceil(items.length / limit);
   p.index = Math.min(p.index, Math.max(0, pages - 1));
   const box = el("div", { className: p.view });
@@ -441,6 +450,48 @@ export function inventory(p) {
   results(p);
 }
 
+export const rackName = (rack) => /^\d+$/.test(rack.name) ? "Clayette " + rack.name : rack.name;
+
+// Keep the drag local to this snapshot. Ignore external drops and stale plans.
+function enableRackDrag(p, cabinet) {
+  let source;
+  const clear = () => {
+    source = undefined;
+    cabinet.querySelector(".drop-target")?.classList.remove("drop-target");
+  };
+  cabinet.ondragstart = (event) => {
+    const cork = event.target.closest("[data-wine]");
+    if (!cork) return;
+    source = cork;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-wine-manager", "bottle");
+  };
+  cabinet.ondragend = clear;
+  cabinet.ondragover = (event) => {
+    const row = event.target.closest(".shelf");
+    if (!source || !row || row.contains(source)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    row.classList.add("drop-target");
+  };
+  cabinet.ondragleave = (event) => {
+    const row = event.target.closest(".shelf");
+    if (row && !row.contains(event.relatedTarget)) row.classList.remove("drop-target");
+  };
+  cabinet.ondrop = (event) => {
+    const row = event.target.closest(".shelf");
+    if (!source || !row || row.contains(source)) return;
+    event.preventDefault();
+    const from = source.closest(".shelf");
+    const id = source.dataset.wine;
+    const rack = from.dataset.rack;
+    const destination = row.dataset.rack;
+    clear();
+    if (from.hasAttribute("data-grouped")) p.moveWine(id, rack, destination);
+    else p.save({ action: "move", id, rack, destination, quantity: 1 }, p.data.revision);
+  };
+}
+
 function rackPlan(p) {
   const { wines, racks } = p.data;
   if (!Object.keys(racks).length) {
@@ -450,33 +501,49 @@ function rackPlan(p) {
     return;
   }
   const cabinet = el("div", { className: "cabinet" });
-  const [id, here] = p.selection;
+  if (p.admin) enableRackDrag(p, cabinet);
+  const detail = el("ha-card", { className: "where" });
+  const select = (id, rack) => {
+    p.selection = [id, rack];
+    rackDetail(p, cabinet, detail);
+  };
+  let hasGroups = false;
+  let hasUnknown = false;
   for (const [rack, r] of Object.entries(racks)) {
     const { count: n, ids } = p.stock.byRack[rack] || { count: 0, ids: [] };
-    const row = el("div", { className: "shelf" + (here === rack ? " active" : "") });
-    const short = r.name.replace(/^Clayette /i, "");
-    const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: r.name }, short);
+    const row = el("div", { className: "shelf" });
+    row.dataset.rack = rack;
+    const name = rackName(r);
+    const number = el(p.admin ? "button" : "span", { className: "shelf-title", title: name }, name);
     if (p.admin) {
-      number.ariaLabel = "Modifier " + r.name;
+      number.ariaLabel = "Modifier " + name;
       number.onclick = () => p.rackDialog(rack);
     }
     const cells = el("div", { className: "cells" });
     const grouped = n > 24;
+    row.toggleAttribute("data-grouped", grouped);
+    hasGroups ||= grouped;
     for (const key of ids) {
       const w = wines[key];
       const amount = w.stock[rack];
+      hasUnknown ||= !grouped && !w.vintage;
+      const text = join(
+        wineName(w), w.vintage || "Millésime non renseigné", volume(w), w.color,
+        !w.wine && w.area, name, grouped && bottles(amount),
+      );
       for (let i = 0; i < (grouped ? 1 : amount); i++) {
-        const text = join(description(w), r.name);
         const cork = el(
           "button",
           {
-            className: "cork" + (id === key ? (here === rack ? " current" : " other") : ""),
+            className: "cork",
+            draggable: p.admin,
             title: text,
             ariaLabel: text,
-            onclick: () => p.locate(key, rack),
+            onclick: () => select(key, rack),
           },
-          grouped ? "×" + amount : String(w.vintage || "NM").slice(-2),
+          grouped ? "×" + amount : String(w.vintage || "—"),
         );
+        cork.dataset.wine = key;
         cork.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
         cells.append(cork);
       }
@@ -488,7 +555,7 @@ function rackPlan(p) {
         "button",
         {
           className: "cork slot",
-          ariaLabel: "Ajouter sur " + r.name,
+          ariaLabel: "Ajouter sur " + name,
           disabled: !p.admin,
           onclick: () => p.addWine(false, rack),
         },
@@ -496,41 +563,67 @@ function rackPlan(p) {
       );
       if (p.admin || r.capacity) cells.append(slot);
     }
-    row.append(number, cells, el("span", {}, r.capacity ? n + "/" + r.capacity : String(n)));
+    const stock = r.capacity ? n + " / " + bottles(r.capacity) : bottles(n);
+    row.append(el("div", { className: "line" }, number, el("span", {}, stock)), cells);
     cabinet.append(row);
   }
-  const detail = el("ha-card", { className: "where" });
+  const legend = join(hasUnknown && "— Millésime non renseigné", hasGroups && "× Quantité du même vin");
+  if (legend) cabinet.prepend(el("div", { className: "rack-legend" }, legend));
+  p.main.append(el("div", { className: "plan" }, cabinet, detail));
+  rackDetail(p, cabinet, detail);
+  if (p.admin) p.main.append(button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus"));
+}
+
+function rackDetail(p, cabinet, detail) {
+  const { wines, racks } = p.data;
+  const [id, here] = p.selection;
   const w = wines[id];
+  // Keep the focused cork and the scroll position, even on very long plans.
+  cabinet.querySelector(".active")?.classList.remove("active");
+  for (const cork of cabinet.querySelectorAll(".current,.other")) cork.classList.remove("current", "other");
+  detail.replaceChildren();
   if (w?.stock[here]) {
+    const active = cabinet.querySelector(`[data-rack="${here}"]`);
+    active.classList.add("active");
+    for (const cork of cabinet.querySelectorAll(`[data-wine="${id}"]`))
+      cork.classList.add(active.contains(cork) ? "current" : "other");
     detail.append(
       el(
         "div",
         { className: "rack-name" },
         icon("layers-outline"),
-        el("strong", {}, racks[here].name),
+        el("strong", {}, rackName(racks[here])),
         el("span", {}, bottles(w.stock[here])),
+        iconButton("Fermer le résumé", "close", () => {
+          p.selection = [];
+          rackDetail(p, cabinet, detail);
+        }),
       ),
-      el("button", { className: "identity", onclick: () => p.details(id) }, label(w), identity(w)),
+      el(
+        "button", { className: "identity", title: "Voir la fiche", onclick: () => p.details(id) },
+        label(w), identity(w), icon("chevron-right"),
+      ),
       el("div", { className: "line meta" }, badge(w), rating(w)),
     );
     for (const [rack, n] of Object.entries(w.stock)) {
       if (rack !== here)
         detail.append(
           button(
-            el("span", {}, bottles(n) + " sur " + racks[rack].name),
+            el("span", {}, bottles(n) + " sur " + rackName(racks[rack])),
             () => p.locate(id, rack),
             "filled",
             "layers-outline",
           ),
         );
     }
-    const actions = el(
-      "div",
-      { className: "line" },
-      button("Voir la fiche", () => p.details(id), "outlined"),
-    );
-    if (p.admin) actions.append(button("Ouvrir ici", () => p.quick(id, "drink", here), "accent"));
-    detail.append(actions);
+    if (p.admin) {
+      const actions = el("div", { className: "line" });
+      if (Object.keys(racks).length > 1)
+        actions.append(button("Déplacer", () => p.moveWine(id, here), "outlined", "swap-vertical"));
+      actions.append(button("Ouvrir ici", () => p.quick(id, "drink", here), "accent"));
+      detail.append(actions);
+    }
+    detail.scrollTop = 0;
   } else {
     detail.append(
       icon("layers-outline"),
@@ -538,21 +631,19 @@ function rackPlan(p) {
       el(
         "span",
         {},
-        p.admin
-          ? "Sélectionnez une bouteille, une place libre ou le nom d’une clayette."
+        p.admin && Object.keys(racks).length > 1
+          ? "Sélectionnez une bouteille pour la déplacer ou faites-la glisser vers une autre clayette."
           : "Sélectionnez une bouteille pour retrouver sa fiche.",
       ),
     );
   }
-  p.main.append(el("div", { className: "plan" }, cabinet, detail));
-  if (p.admin) p.main.append(button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus"));
 }
 
 function identity(w) {
   return el(
     "span",
     { className: "details" },
-    el("small", {}, dot(w.color), join(w.color, w.vintage || "NM", volume(w))),
+    el("small", {}, dot(w.color), join(w.color, w.vintage || "Sans millésime", volume(w))),
     el("b", {}, w.producer || w.wine),
     w.producer && w.wine ? el("span", {}, w.wine) : "",
     w.area || w.classification ? el("span", {}, join(w.area, w.classification)) : "",
@@ -587,13 +678,17 @@ function resizeHandle(p, drawer) {
   const resize = (width) => {
     const max = Math.max(360, p.clientWidth - 300);
     const value = Math.max(360, Math.min(Math.round(width), max));
-    p.style.setProperty("--wine-width", value + "px");
+    // Keep resize invalidation inside the dialog, away from the label grid.
+    p.drawerWidth = value;
+    drawer.style.setProperty("--wine-width", value + "px");
     grip.ariaValueMin = "360";
     grip.ariaValueMax = String(max);
     grip.ariaValueNow = String(value);
   };
   grip.onpointerdown = (event) => {
     if (event.button !== 0) return;
+    event.preventDefault();
+    grip.focus({ preventScroll: true });
     grip.setPointerCapture(event.pointerId);
     const start = drawer.offsetWidth + event.clientX;
     grip.onpointermove = (move) => resize(start - move.clientX);
@@ -605,7 +700,7 @@ function resizeHandle(p, drawer) {
     resize(drawer.offsetWidth + (event.key === "ArrowLeft" ? 24 : -24));
   };
   grip.ondblclick = () => resize(460);
-  resize(drawer.offsetWidth);
+  resize(p.drawerWidth ?? drawer.offsetWidth);
   return grip;
 }
 
@@ -636,7 +731,7 @@ function showDrawer(p, id, card) {
       };
       p.shadowRoot.append(host);
       host.showModal();
-      card.prepend(resizeHandle(p, card));
+      card.prepend(resizeHandle(p, host));
     }
   };
   p.drawer = { id, card, place, close };
@@ -779,30 +874,28 @@ export function detail(p, id, receipt) {
       ),
     );
   } else if (p.admin && count) {
-    card.append(
-      el(
-        "footer",
-        {},
-        button(
-          "Ouvrir une bouteille",
-          () => {
-            close();
-            p.quick(id, "drink");
-          },
-          "accent",
-          "glass-wine",
-        ),
-        button(
-          "Offrir",
-          () => {
-            close();
-            p.movement(id, "gift");
-          },
-          "plain",
-          "gift-outline",
-        ),
+    const actions = el(
+      "footer",
+      {},
+      button(
+        "Ouvrir une bouteille",
+        () => {
+          close();
+          p.quick(id, "drink");
+        },
+        "accent",
+        "glass-wine",
       ),
     );
+    if (Object.keys(p.data.racks).length > 1) {
+      const [selected, rack] = p.selection;
+      const here = p.page.render === inventory && p.view === "racks" && selected === id && w.stock[rack];
+      actions.append(button("Déplacer", () => {
+        close();
+        p.moveWine(id, here ? rack : undefined);
+      }, "plain", "swap-vertical"));
+    }
+    card.append(actions);
   }
   showDrawer(p, id, card);
 }

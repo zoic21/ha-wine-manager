@@ -13,6 +13,8 @@ import {
   button,
   listItem,
   inventory,
+  rackName,
+  pageSize,
   results,
   detail,
   colors,
@@ -164,7 +166,7 @@ class WineManagerPanel extends HTMLElement {
       actions.append(
         iconButton("Réglages", "cog-outline", () => this.settings()),
         iconButton("Scanner une étiquette", "camera-outline", () => this.addWine(true)),
-        el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), el("span", {}, "Ajouter")),
+        iconButton("Ajouter", "plus", () => this.addWine()),
       );
     this.main = el("main");
     this.layout = el(
@@ -192,7 +194,7 @@ class WineManagerPanel extends HTMLElement {
       this.layout,
     );
     this.resize = new ResizeObserver(() => {
-      if (this.results?.isConnected) results(this);
+      if (this.results?.isConnected && this.limit !== pageSize(this)) results(this);
     });
     this.renderPage();
   }
@@ -223,6 +225,7 @@ class WineManagerPanel extends HTMLElement {
     this.view = "racks";
     this.selection = [id, rack];
     this.navigate("");
+    requestAnimationFrame(() => this.main.querySelector(".shelf.active")?.scrollIntoView({ block: "center" }));
   }
 
   details(id) {
@@ -343,9 +346,11 @@ class WineManagerPanel extends HTMLElement {
       else if (action === "edit" || action === "rack")
         this.notify(action === "rack" ? "Clayette enregistrée" : "Fiche enregistrée");
       else {
-        const verb = action === "gift" ? "offerte" : action === "drink" ? "ouverte" : "ajoutée";
+        const verb = action === "move" ? "déplacée" : action === "drink" ? "ouverte" : "ajoutée";
+        const target = this.data.racks[change.destination || rack];
+        const location = target ? rackName(target) : "Clayette 1";
         this.notify(
-          bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + (this.data.racks[rack]?.name || "Clayette 1"),
+          bottles(n) + " " + verb + (n > 1 ? "s" : "") + " · " + location,
           updated,
         );
       }
@@ -482,10 +487,14 @@ class WineManagerPanel extends HTMLElement {
     if (saved) this.lastQuickSave = performance.now();
   }
 
+  rackSpace(id) {
+    const capacity = this.data.racks[id]?.capacity || Infinity;
+    return capacity - (this.stock.byRack[id]?.count || 0);
+  }
+
   remaining(id) {
     const max = this.config.options.capacity || Infinity;
-    const capacity = this.data.racks[id]?.capacity || Infinity;
-    return Math.min(max - this.stock.total, capacity - (this.stock.byRack[id]?.count || 0));
+    return Math.min(max - this.stock.total, this.rackSpace(id));
   }
 
   addWine(camera = false, rack) {
@@ -509,11 +518,7 @@ class WineManagerPanel extends HTMLElement {
 
   movement(id, action, rack) {
     const adding = action === "add";
-    const heading = adding
-      ? "Ajouter des bouteilles"
-      : action === "gift"
-        ? "Offrir des bouteilles"
-        : "Choisir la clayette";
+    const heading = adding ? "Ajouter des bouteilles" : "Choisir la clayette";
     const box = this.dialog(heading, "Annuler");
     const { revision, wines } = this.data;
     const selected = id || Object.keys(wines)[0];
@@ -543,30 +548,63 @@ class WineManagerPanel extends HTMLElement {
         ),
       );
     }
-    this.submit(box, adding ? "Ajouter" : action === "gift" ? "Offrir" : "Ouvrir", (data) => {
+    this.submit(box, adding ? "Ajouter" : "Ouvrir", (data) => {
       const args = position.read();
       if (args) return this.save({ action, id: id || data.id, ...args }, revision, box.dialog);
     });
   }
 
-  position(container, { rack, id, removing = false, onQuantity }) {
-    const stock = removing ? this.data.wines[id].stock : null;
-    const choices = Object.entries(this.data.racks)
-      .filter(([id]) => !stock || stock[id])
-      .map(([value, r]) => {
-        const n = stock ? stock[value] : this.remaining(value);
-        return {
-          value,
-          label:
-            r.name +
-            (stock ? " · " + bottles(n) : Number.isFinite(n) ? " · " + n + " libre" + (n === 1 ? "" : "s") : ""),
-        };
-      });
-    const place = this.form(choices.length ? [select("rack", choices)] : []);
-    let chosen = rack || (choices.length === 1 ? choices[0].value : undefined);
-    const amount = el("ha-control-number-buttons", {
+  quantityControl() {
+    return el("ha-control-number-buttons", {
       label: "Quantité", value: 1, step: 1, min: 1, max: 100000, locale: this._hass.locale,
     });
+  }
+
+  rackOptions({ stock, moving = false, from } = {}) {
+    return Object.entries(this.data.racks)
+      .filter(([id]) => id !== from && (!stock || stock[id]))
+      .map(([value, r]) => {
+        let label = rackName(r);
+        if (stock) label += " · " + bottles(stock[value]);
+        else {
+          const n = moving ? this.rackSpace(value) : this.remaining(value);
+          if (Number.isFinite(n)) label += " · " + n + (n === 1 ? " place libre" : " places libres");
+        }
+        return { value, label };
+      });
+  }
+
+  moveWine(id, rack, destination) {
+    const { revision, wines } = this.data;
+    const wine = wines[id];
+    const sources = this.rackOptions({ stock: wine.stock });
+    const box = this.dialog("Déplacer des bouteilles", "Annuler");
+    const { form, dialog } = box;
+    const amount = this.quantityControl();
+    form.before(winePreview(wine));
+    form.after(el("div", { className: "quantity" }, el("span", {}, "Quantité"), amount));
+    form.data = clean({ rack: rack || singleRack(wine), destination });
+    form.computeLabel = ({ name }) => name === "rack" ? "Départ" : "Destination";
+    const refresh = () => {
+      const { rack, destination } = form.data;
+      const targets = this.rackOptions({ moving: true, from: rack });
+      form.schema = [select("rack", sources), select("destination", targets)];
+      if (rack && rack === destination) form.data = { rack };
+    };
+    form.addEventListener("value-changed", refresh);
+    refresh();
+    this.submit(box, "Déplacer", ({ rack, destination }) => {
+      if (!rack || !destination) return this.error(dialog, "Choisissez le départ et la destination.");
+      return this.save({ action: "move", id, rack, destination, quantity: amount.value }, revision, dialog);
+    });
+  }
+
+  position(container, { rack, id, removing = false, onQuantity }) {
+    const stock = removing ? this.data.wines[id].stock : null;
+    const choices = this.rackOptions({ stock });
+    const place = this.form(choices.length ? [select("rack", choices)] : []);
+    let chosen = rack || (choices.length === 1 ? choices[0].value : undefined);
+    const amount = this.quantityControl();
     const note = el("ha-alert", { alertType: "warning", hidden: true });
     const check = (submitted = false) => {
       const rack = place.data.rack;

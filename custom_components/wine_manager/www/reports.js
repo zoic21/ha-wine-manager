@@ -17,6 +17,7 @@ import {
   orders,
   periods,
   quantity,
+  rackName,
   tint,
   shortTitle,
 } from "./inventory.js";
@@ -147,13 +148,17 @@ export function historyPage(p) {
       ),
     );
     count.textContent = total + " au total";
-    const actions = { add: "Entrée", import: "Import", drink: "Dégustation", gift: "Cadeau" };
+    const actions = { add: "Entrée", import: "Import", drink: "Dégustation", gift: "Cadeau", move: "Déplacement" };
     const movements = el("ha-list-nav", { ariaLabel: "Mouvements" });
     for (const item of items) {
+      const rack = rackName(p.data.racks[item.rack]);
+      const location = item.destination
+        ? rack + " → " + rackName(p.data.racks[item.destination])
+        : compact ? "" : rack;
       const caption = [
         actions[item.action],
         dayName.format(date(item.date)).replace(" " + period.slice(0, 4), ""),
-        compact ? "" : p.data.racks[item.rack]?.name,
+        location,
         item.price == null ? "" : euro.format(item.price) + " € l’unité",
       ]
         .filter(Boolean)
@@ -162,7 +167,9 @@ export function historyPage(p) {
         p,
         item.wine,
         caption,
-        el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
+        item.destination
+          ? el("b", {}, "×" + Math.abs(item.delta))
+          : el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
       );
       row.classList.add("movement");
       movements.append(row);

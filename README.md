@@ -21,21 +21,31 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 
 ## Ma première bouteille
 
-1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par **Ajouter**, la première saisie crée la clayette 1.
+1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par le **+ bleu** en haut à droite, la première saisie crée la clayette 1.
 2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
 4. Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
-5. Le bouton **−** enregistre une dégustation. **Offrir** est disponible depuis la fiche. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
+5. Le bouton **−** enregistre une dégustation. Pour revenir sur le dernier mouvement, appuyez sur **Annuler** dans la notification avant toute autre modification.
 
 Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Ranger et déplacer des bouteilles
+
+Chaque rangée indique son nom et son stock. « 7 / 8 bouteilles » signifie qu’il reste une place. Le bouchon affiche le millésime en entier ou un tiret si l’année manque. Au-delà de 24 bouteilles sur une clayette, Wine Manager regroupe les bouteilles d’un même vin. « ×3 » représente alors trois bouteilles.
+
+Sélectionnez une bouteille, puis **Déplacer**. Choisissez la destination et la quantité. Depuis la fiche du vin, vous pouvez aussi choisir la clayette de départ quand la référence occupe plusieurs rangées. Le bouton apparaît à partir de deux clayettes.
+
+Sur ordinateur, faites glisser une bouteille sur une autre rangée pour la déplacer directement. Si le bouchon représente un groupe, confirmez la quantité. Le déplacement compte pour une seule opération dans **Historique → Tous** et laisse les entrées, les sorties et le stock total inchangés.
+
+Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/clayettes-mobile.webp) · [Ordinateur](docs/captures/clayettes-ordinateur.webp)
+
 ## Étiquettes virtuelles
 
 Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
 
-La grille et la liste utilisent des étiquettes virtuelles. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les motifs sont décoratifs et fournis avec l’intégration. Le rendu est local, sans IA ni création de fichier par vin.
+La grille et la liste utilisent des étiquettes virtuelles. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le rendu est local, sans IA ni création de fichier par vin.
 
 Ouvrez une fiche pour consulter la photo de l’étiquette. Sans photo, la fiche reprend le style choisi. Changer de style conserve les originaux et leur inclusion dans l’export ZIP.
 

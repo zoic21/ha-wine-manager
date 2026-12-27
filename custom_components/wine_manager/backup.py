@@ -75,9 +75,10 @@ def timestamp(value):
 MOVEMENT = vol.Schema(
     {
         vol.Required("date"): timestamp,
-        vol.Required("action"): vol.In(("add", "drink", "gift", "import")),
+        vol.Required("action"): vol.In(("add", "drink", "gift", "import", "move")),
         vol.Required("wine"): ID,
         vol.Required("rack"): ID,
+        vol.Optional("destination"): ID,
         vol.Required("delta"): whole,
         vol.Required("created"): bool,
         vol.Optional("price"): positive_number,
@@ -96,6 +97,12 @@ def check_history(history, stock, wines, racks):
         COUNT(abs(delta))
         if (delta > 0) != (move["action"] in ("add", "import")):
             raise ValueError
+        destination = move.get("destination")
+        if move["action"] == "move":
+            if destination not in racks or destination == rack or move["created"]:
+                raise ValueError
+        elif destination is not None:
+            raise ValueError
         if "source" in move and "format" not in move["source"]:
             raise ValueError
         if "cancelled_at" in move:
@@ -105,6 +112,8 @@ def check_history(history, stock, wines, racks):
         balances[key, rack] += delta
         if balances[key, rack] < 0:
             raise ValueError
+        if destination:
+            balances[key, destination] -= delta
     if balances != stock:
         raise BackupError("Les mouvements ne correspondent pas au stock par clayette.")
 

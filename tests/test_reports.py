@@ -36,7 +36,8 @@ async def sample(cellar):
         await change(cellar, "drink", id=key, rack=racks[5], quantity=n)
     await change(cellar, "add", id=key, rack=racks[5], quantity=2, price=19)
     await change(cellar, "drink", id=key, rack=racks[5], quantity=1)
-    await change(cellar, "gift", id=key, rack=racks[5], quantity=1)
+    await change(cellar, "drink", id=key, rack=racks[5], quantity=1)
+    cellar.data["history"][-1]["action"] = "gift"  # Existing 1.0.0 history.
     months = [dt_util.now().date().replace(day=1)]
     for _ in range(12):
         months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
@@ -78,7 +79,7 @@ async def test_local_month_and_undo(wine_server):
     await change(cellar, "create", wine=WINE, quantity=3)
     key = next(iter(cellar.data["wines"]))
     rack = next(iter(cellar.data["racks"]))
-    await change(cellar, "gift", id=key, rack=rack, quantity=1)
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
     await change(cellar, "add", id=key, rack=rack, quantity=2, price=14)
     await change(cellar, "undo")
     for move, hour in zip(cellar.data["history"], [21, 22, 23], strict=True):
@@ -94,7 +95,13 @@ async def test_local_month_and_undo(wine_server):
     page = report(cellar.data, now, "2026-04", page=7)
     assert page["page"] == 0 and page["total"] == 1
     assert page["items"] == [
-        {"date": "2026-04-01", "wine": key, "rack": rack, "action": "gift", "delta": -1}
+        {
+            "date": "2026-04-01",
+            "wine": key,
+            "rack": rack,
+            "action": "drink",
+            "delta": -1,
+        }
     ]
     assert report(cellar.data, now, "current", "in")["total"] == 1
 
@@ -199,7 +206,7 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     await expect(panel.locator(".overview")).to_contain_text("12 € par bouteille")
     await expect(panel.locator(".overview")).to_contain_text("Prix connus · 3 / 6")
     await expect(panel.locator(".maturity.stage4")).to_contain_text("Non renseignée")
-    await change(cellar, "gift", id=key, rack=rack, quantity=2)
+    await change(cellar, "drink", id=key, rack=rack, quantity=2)
     await expect(panel.locator(".overview strong")).to_have_text(
         ["4 bouteilles", "0 €", "—"]
     )

@@ -167,8 +167,14 @@ CHANGE = vol.Schema(
             vol.Required("wine"): WINE,
         },
         {
-            vol.Required("action"): vol.In(["drink", "gift"]),
+            vol.Required("action"): "drink",
             vol.Required("id"): ID,
+            **POSITION,
+        },
+        {
+            vol.Required("action"): "move",
+            vol.Required("id"): ID,
+            vol.Required("destination"): ID,
             **POSITION,
         },
         {
@@ -265,6 +271,8 @@ def undo(data, capacity, user_id):
         or last["user"] != user_id
     ):
         raise ValueError("Ce mouvement ne peut plus être annulé.")
+    if last["action"] == "move":
+        move(data, last["wine"], last["destination"], last["delta"], capacity)
     move(data, last["wine"], last["rack"], -last["delta"], capacity)
     data["history"][-1] = {**last, "cancelled_at": dt_util.utcnow().isoformat()}
     if last["created"]:
@@ -310,8 +318,13 @@ def apply(data, change, capacity, user_id, *, signatures=None):
             set_rack(data, {"name": "Clayette 1"})
             rack = next(iter(data["racks"]))
 
-    delta = change["quantity"] * (-1 if action in ("drink", "gift") else 1)
+    delta = change["quantity"] * (-1 if action in ("drink", "move") else 1)
+    # Debit first so a full cellar can be rearranged. Both legs share one draft.
     move(data, key, rack, delta, capacity)
+    if action == "move":
+        if rack == change["destination"]:
+            raise ValueError("Choisissez une autre clayette.")
+        move(data, key, change["destination"], -delta, capacity)
     data["history"].append(
         {
             "revision": data["revision"] + 1,
@@ -322,6 +335,7 @@ def apply(data, change, capacity, user_id, *, signatures=None):
             "wine": key,
             "rack": rack,
             "delta": delta,
+            **({"destination": change["destination"]} if action == "move" else {}),
             **({"price": change["price"]} if "price" in change else {}),
         }
     )

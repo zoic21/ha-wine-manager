@@ -102,7 +102,7 @@ async def test_movements(wine_server):
     before = await cellar.store.async_load()
     for action, rack, qty in [
         ("drink", racks[3], 2),
-        ("gift", racks[0], 1),
+        ("drink", racks[0], 1),
         ("add", racks[1], 1),
         ("add", "0" * 32, 1),
     ]:
@@ -138,7 +138,9 @@ async def test_references_and_capacity(wine_server, monkeypatch):
         await change(cellar, "rack", id=rack, name="Ma clayette", capacity=2)
     await change(cellar, "edit", id=key, wine={**WINE, "price": 12, "rating": 3})
     assert cellar.data["wines"][key]["stock"] == {rack: 1}
-    await change(cellar, "gift", id=key, rack=rack, quantity=1)
+    with pytest.raises(vol.Invalid):
+        await change(cellar, "gift", id=key, rack=rack, quantity=1)
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
     assert not cellar.data["wines"][key]["stock"]
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -404,3 +406,57 @@ async def test_named_cuvee_two_colors(wine_server):
     assert cellar.data["wines"][red]["stock"] == {rack: 3}
     assert cellar.data["wines"][white]["stock"] == {rack: 2}
     assert cellar.data["wines"][white]["color"] == "Blanc"
+
+
+@pytest.mark.asyncio
+async def test_transfer_is_one_reversible_movement(wine_server):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.wine_manager.backup import manifest, validate
+    from custom_components.wine_manager.reports import report
+
+    hass, entry, _ = wine_server
+    key, racks = await example(entry.runtime_data)
+    hass.config_entries.async_update_entry(entry, options={"capacity": 32})
+    await hass.async_block_till_done()
+    cellar = entry.runtime_data
+    before = await cellar.store.async_load()
+    now = dt_util.now()
+    for target, n in [(racks[3], 1), (racks[1], 3), (racks[5], 3), ("0" * 32, 1)]:
+        with pytest.raises(ValueError):
+            await change(
+                cellar, "move", id=key, rack=racks[3], destination=target, quantity=n
+            )
+    assert cellar.data == before == await cellar.store.async_load()
+    request = {
+        "action": "move",
+        "id": key,
+        "rack": racks[1],
+        "destination": racks[3],
+        "quantity": 2,
+    }
+    await cellar.update(before["revision"], request, "owner")
+    with pytest.raises(ValueError, match="changé"):
+        await cellar.update(before["revision"], request, "owner")
+    assert cellar.data["wines"][key]["stock"] == {racks[1]: 2, racks[3]: 4}
+    assert len(cellar.data["history"]) == len(before["history"]) + 1
+    assert report(cellar.data, now) == report(before, now)
+    for direction in ("in", "out"):
+        assert report(cellar.data, now, "all", direction) == report(
+            before, now, "all", direction
+        )
+    item = report(cellar.data, now, "all")["items"][0]
+    assert item["action"] == "move" and item["destination"] == racks[3]
+    assert item["rack"] == racks[1] and item["delta"] == -2
+    doc = manifest(cellar.data)
+    validate(doc, 32)
+    for target in [racks[1], racks[5], "0" * 32]:
+        doc["history"][-1]["destination"] = target
+        with pytest.raises(ValueError):
+            validate(doc, 32)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    await change(cellar, "undo")
+    assert cellar.data["wines"] == before["wines"]
+    assert report(cellar.data, now, "all") == report(before, now, "all")
+    validate(manifest(cellar.data), 32)

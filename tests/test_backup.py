@@ -18,7 +18,8 @@ from test_scan import photo
 
 async def labelled(cellar):
     key, racks = await example(cellar)
-    await change(cellar, "gift", id=key, rack=racks[1], quantity=1)
+    await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+    cellar.data["history"][-1]["action"] = "gift"  # Legacy 1.0.0 backup.
     await change(cellar, "add", id=key, rack=racks[1], quantity=1, price=14.75)
     await change(
         cellar, "create", rack=racks[2], wine=dict(WINE, vintage=2016), quantity=1
@@ -39,6 +40,9 @@ async def test_roundtrip(wine_server, backup_client):
     cellar = entry.runtime_data
     images = hass.data[image_upload.DOMAIN]
     key, racks = await labelled(cellar)
+    await change(
+        cellar, "move", id=key, rack=racks[1], destination=racks[3], quantity=1
+    )
     before = deepcopy(cellar.data)
     old = set(images.data)
     response = await session.get(endpoint)

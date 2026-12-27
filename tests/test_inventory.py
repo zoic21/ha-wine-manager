@@ -68,6 +68,9 @@ async def test_inventory(wine_server, width, scheme):
         else:
             grip = drawer.get_by_role("separator", name="Largeur de la fiche")
             initial = (await drawer.bounding_box())["width"]
+            label = await drawer.locator(".cover").element_handle()
+            label_size = await label.bounding_box()
+            tile = await panel.locator(".grid .cover").first.element_handle()
             await grip.press("ArrowLeft")
             assert (await drawer.bounding_box())["width"] > initial
             await grip.dblclick()
@@ -75,9 +78,11 @@ async def test_inventory(wine_server, width, scheme):
             pos = await grip.bounding_box()
             await page.mouse.move(pos["x"] + 12, pos["y"] + 80)
             await page.mouse.down()
-            await page.mouse.move(pos["x"] - 60, pos["y"] + 80)
+            await page.mouse.move(pos["x"] - 60, pos["y"] + 80, steps=8)
             await page.mouse.up()
             assert (await drawer.bounding_box())["width"] > initial
+            assert (await label.bounding_box())["width"] == label_size["width"]
+            assert await tile.evaluate("el => el.isConnected")
         await page.keyboard.press("Escape")
         await expect(drawer).to_have_count(0)
         await expect(panel.locator(".face").first).to_be_focused()
@@ -244,10 +249,12 @@ async def test_create(wine_server):
         assert wine["image"] != old_image
         assert set(hass.data[image_upload.DOMAIN].data) == {wine["image"]}
         await panel.locator(".face").click()
-        await panel.get_by_role("button", name="Offrir").click()
-        await box.get_by_role("button", name="Offrir").click()
+        await expect(panel.get_by_role("button", name="Offrir")).to_have_count(0)
+        await panel.get_by_role(
+            "button", name="Ouvrir une bouteille", exact=True
+        ).click()
         await expect(panel.locator(".totals strong").first).to_have_text("1")
-        assert entry.runtime_data.data["history"][-1]["action"] == "gift"
+        assert entry.runtime_data.data["history"][-1]["action"] == "drink"
         assert not errors
         await browser.close()
 
@@ -321,6 +328,8 @@ async def test_filters_and_read_only(wine_server):
         await change(cellar, "drink", id=key, rack=racks[3], quantity=1)
         await expect(panel.locator(".other")).to_have_count(1)
         await expect(panel.get_by_role("button", name="Ouvrir ici")).to_have_count(0)
+        await expect(panel.get_by_role("button", name="Déplacer")).to_have_count(0)
+        await expect(panel.locator(".cork[draggable=true]")).to_have_count(0)
         await check_width(panel)
         await browser.close()
 
@@ -674,3 +683,127 @@ async def test_incomplete_filter(wine_server, page):
     await dialog.get_by_role("button", name="Réinitialiser").click()
     await expect(panel.locator(".face")).to_have_count(4)
     await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "light"), (1440, "dark")], indirect=True)
+async def test_move_from_plan(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="5")
+    await change(cellar, "rack", name="Bas", capacity=2)
+    await change(cellar, "rack", name="À ranger")
+    source, target, loose = cellar.data["racks"]
+    await change(cellar, "create", wine=WINE, rack=source, quantity=3)
+    await change(
+        cellar,
+        "create",
+        wine={"producer": "Maison Test", "color": "Blanc"},
+        rack=loose,
+        quantity=1,
+    )
+    key = next(iter(cellar.data["wines"]))
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    shelves = panel.locator(".shelf")
+    cork = shelves.first.locator(".cork").first
+    await expect(cork).to_have_text("2022")
+    await expect(shelves.first).to_contain_text("Clayette 5")
+    await expect(shelves.first).to_contain_text("3 bouteilles")
+    await expect(shelves.last.locator(".cork").first).to_have_text("—")
+    await expect(panel.locator(".rack-legend")).to_contain_text(
+        "Millésime non renseigné"
+    )
+    if page.viewport_size["width"] > 600:
+        await cork.drag_to(shelves.nth(1))
+        await expect(shelves.nth(1)).to_contain_text("1 / 2 bouteilles")
+        assert cellar.data["wines"][key]["stock"] == {source: 2, target: 1}
+        await page.locator("ha-toast").get_by_role("button", name="Annuler").click()
+        await expect(shelves.first).to_contain_text("3 bouteilles")
+        await cork.press("Enter")
+    else:
+        await cork.tap()
+    await panel.locator(".where").get_by_role("button", name="Déplacer").click()
+    box = panel.locator(".wine-dialog")
+    await expect(box.get_by_role("button", name="Départ")).to_contain_text("Clayette 5")
+    await box.get_by_role("button", name="Destination").click()
+    await page.get_by_role("menuitem", name="Bas").click()
+    await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+    await check_width(panel)
+    await box.get_by_role("button", name="Déplacer", exact=True).click()
+    await expect(box).to_have_count(0)
+    await expect(shelves.nth(1)).to_contain_text("2 / 2 bouteilles")
+    assert cellar.data["wines"][key]["stock"] == {source: 1, target: 2}
+    await panel.get_by_role("link", name="Historique").click()
+    await expect(panel.locator(".movement").first).to_contain_text("Déplacement")
+    await expect(panel.locator(".movement").first).to_contain_text("Clayette 5 → Bas")
+    await expect(panel.locator(".movement").first).to_contain_text("×2")
+    await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "dark"), (1440, "light")], indirect=True)
+async def test_deep_plan_selection(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    for i in range(18):
+        await change(cellar, "rack", name=f"Clayette {i}", capacity=10)
+    rack = list(cellar.data["racks"])[12]
+    await change(cellar, "create", wine=WINE, rack=rack, quantity=2)
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    cork = panel.locator(".cork:not(.slot)").first
+    await cork.evaluate("c => c.scrollIntoView({block:'center',behavior:'instant'})")
+    await expect(cork).to_be_in_viewport()
+    original = await cork.element_handle()
+    top = (await cork.bounding_box())["y"]
+    await cork.click()
+    await expect(panel.locator(".where")).to_be_in_viewport()
+    await expect(panel.locator(".current")).to_have_count(2)
+    assert await original.evaluate("el => el.isConnected")
+    assert (await cork.bounding_box())["y"] == pytest.approx(top, abs=1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(1440, "light")], indirect=True)
+async def test_engraving_and_grouped_drop(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="Haut")
+    await change(cellar, "rack", name="Bas", capacity=1)
+    source, target = cellar.data["racks"]
+    await change(cellar, "create", wine=WINE, rack=source, quantity=25)
+    key = next(iter(cellar.data["wines"]))
+    for i, domain in enumerate(
+        [
+            " DOMAINE des Muriers ",
+            "Maison du Lac",
+            "La Source",
+            "Domaine Clara",
+            "Clos des Iris",
+            "Le Moulin",
+            "Maison Roy",
+        ]
+    ):
+        wine = dict(WINE, producer=domain, vintage=2010 + i, wine="La Côte")
+        await change(cellar, "create", wine=wine, rack=source, quantity=1)
+    panel = await open_panel(page, hass, url)
+    labels = panel.locator(".grid .cover")
+    await expect(labels).to_have_count(8)
+    estates = await labels.evaluate_all("els => els.map(el => el.dataset.estate)")
+    assert estates[0] == estates[1] and len(set(estates)) >= 5
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    shelves = panel.locator(".shelf")
+    cork = shelves.first.locator(".cork").first
+    await expect(cork).to_have_text("×25")
+    await cork.drag_to(shelves.last)
+    box = panel.locator(".wine-dialog")
+    await expect(box.get_by_role("button", name="Destination")).to_contain_text("Bas")
+    await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+    await box.get_by_role("button", name="Déplacer", exact=True).click()
+    await expect(box).to_contain_text("Place insuffisante")
+    assert cellar.data["wines"][key]["stock"] == {source: 25}
+    await box.locator("ha-control-number-buttons").get_by_role("button").first.click()
+    await box.get_by_role("button", name="Déplacer", exact=True).click()
+    await expect(box).to_have_count(0)
+    assert cellar.data["wines"][key]["stock"] == {source: 24, target: 1}
