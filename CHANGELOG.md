@@ -1,5 +1,21 @@
 # Versions de Wine Manager
 
+## 1.0.0
+
+Première version stable de Wine Manager pour Home Assistant. La gestion de la cave, des clayettes et de l’historique fonctionne sans IA. La lecture des photos et les échanges avec un sommelier sont facultatifs.
+
+**Nouveautés depuis la dernière préversion**
+
+- Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (par défaut) ou **Monogramme** pour tout le foyer. Dans la grille, le domaine ressort en premier, suivi de la cuvée si elle existe, puis du millésime.
+- La grille et la liste affichent les étiquettes virtuelles sans télécharger les photos de la cave. Les originaux restent visibles sur les fiches.
+- L’export ZIP réunit la cave au format JSON et ses photos. L’import permet de contrôler le contenu avant de confirmer la restauration.
+- Chaque nuit à 3 h, heure locale de Home Assistant, Wine Manager sauvegarde le JSON compressé et conserve les trois dernières copies. Si le stock est nul, aucune copie n’est créée ni supprimée. Les photos restent dans Home Assistant et ne sont pas dupliquées chaque nuit.
+- La recherche et l’import sont plus rapides. Wine Manager conserve le stockage JSON et bloque les écritures si la cave ne peut pas être vérifiée.
+
+**Installation et mise à jour**
+
+Home Assistant 2026.12.3 ou ultérieur est requis. Dans HACS, téléchargez Wine Manager `1.0.0` et redémarrez Home Assistant. Si vous utilisiez la préversion, conservez l’entrée d’intégration existante. Aucune migration manuelle de la cave n’est nécessaire.
+
 ## 0.5.0-dev.6
 
 **Menu et flèche de retour**
