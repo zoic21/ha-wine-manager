@@ -123,6 +123,35 @@ async def test_inventory(wine_server, width, scheme):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(1440, "light")], indirect=True)
+async def test_labels_survive_menus(wine_server, page):
+    """Keep the same labels when a sidebar changes the available width."""
+    hass, entry, url = wine_server
+    await example(entry.runtime_data)
+    panel = await open_panel(page, hass, url)
+    labels = panel.locator(".grid .paper")
+    await expect(labels).to_have_count(8)
+    original = await labels.nth(1).element_handle()
+    await panel.get_by_role("button", name="Filtrer et trier").click()
+    await panel.get_by_role("button", name="Appliquer").click()
+    await expect(panel.locator(".wine-dialog")).to_have_count(0)
+    assert await original.evaluate("el => el.isConnected")
+
+    for width, count in [(1140, 6), (1440, 8)]:
+        await page.set_viewport_size({"width": width, "height": 850})
+        await expect(labels).to_have_count(count)
+        assert await original.evaluate("el => el.isConnected")
+
+    search = panel.get_by_role("searchbox", name="Rechercher un vin")
+    await search.fill("Sancerre")
+    await expect(labels).to_have_count(1)
+    await expect(labels.locator("em")).to_have_text("Sancerre")
+    await search.fill("")
+    await expect(labels).to_have_count(8)
+    assert await labels.nth(1).evaluate("(el, old) => el === old", original)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
 async def test_label_styles(wine_server, page):
     hass, entry, url = wine_server
@@ -950,6 +979,7 @@ async def test_list_page_size(wine_server, page):
     await expect(control).to_have_count(0)
     await listing.click()
     await expect(rows).to_have_count(auto)
+    first_label = await rows.first.locator(".paper").element_handle()
     await check_width(panel)
     await control.press("Enter")
     await expect(
@@ -962,6 +992,7 @@ async def test_list_page_size(wine_server, page):
     await page.keyboard.press("Enter")
     await expect(control).to_have_accessible_name("5 par page")
     await expect(rows).to_have_count(5)
+    assert await first_label.evaluate("el => el.isConnected")
     await expect(control).to_be_focused()
     next_page = panel.get_by_role("button", name="Page suivante")
     await next_page.click()

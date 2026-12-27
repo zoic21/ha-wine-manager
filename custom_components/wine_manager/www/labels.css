@@ -12,11 +12,16 @@
   position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
   align-items:center;text-align:center;padding:6%;gap:min(2cqw,2cqh);overflow:hidden;
   color:var(--ink);background:linear-gradient(98deg,#a8763236,transparent 19% 81%,#a8763236),var(--paper);
-  outline:1px solid #ac7b3b;outline-offset:-2.5cqw;
 }
+.paper::after {
+  content:"";position:absolute;inset:calc(2.5cqw - 1px);border:1px solid #ac7b3b;border-radius:inherit;
+}
+/* Keep the mask and monogram gradient in stable image sets. Mixing the URL
+   with var() also invalidates every mask when a dialog changes inherited styles. */
 .paper::before {
   content:"";width:85%;aspect-ratio:304/88;flex:none;background:var(--accent);
-  mask:url(./estates.png) center var(--row,0%) / 100% 800% no-repeat;
+  mask:image-set(url(./estates.png) 1x) center/100% 800% no-repeat;
+  mask-position:center var(--row,0%);
 }
 .paper b,.paper em {
   max-width:100%;overflow:hidden;overflow-wrap:anywhere;white-space:normal;
@@ -35,10 +40,12 @@
   content:"";width:1.5em;height:1px;background:#b5843f;
 }
 :host([monogram]) .paper {
-  --accent:#f6d79d;color:#fff6dc;outline-color:#d6ae6e;
+  --accent:#f6d79d;color:#fff6dc;
   background:url(./guilloche.svg) center/100% 100% no-repeat,
-    linear-gradient(140deg,#ffffff19,transparent 38%,#0005),var(--velvet);
+    image-set(linear-gradient(140deg,#ffffff19,transparent 38%,#0005) 1x);
+  background-color:var(--velvet);
 }
+:host([monogram]) .paper::after { border-color:#d6ae6e; }
 :host([monogram]) .paper::before {
   content:attr(data-initial);display:grid;place-items:center;mask:none;aspect-ratio:140/92;
   width:49%;color:#ffe8b1;font:14cqw/1 Georgia,serif;background:url(./seal.svg) center/contain no-repeat;
@@ -47,7 +54,7 @@
 
 /* Only the ornament shrinks when the estate name wraps. */
 .grid .paper { padding:7% 6% 6%;gap:1cqw;letter-spacing:normal; }
-:host(:not([monogram])) .grid .paper::after {
+:host(:not([monogram])) .grid .cover::after {
   content:"";position:absolute;inset:3.6cqw;border:1px solid #ac7b3b73;border-radius:2cqw;
 }
 .grid .paper::before { width:78%;height:32cqh;flex-shrink:1;min-height:0; }
@@ -66,7 +73,8 @@
   .grid .cover[data-multiple] .paper::before { margin-left:12%; }
 }
 @container (max-width:84px) {
-  .paper { gap:3px;outline-offset:-2px; }
+  .paper { gap:3px; }
+  .paper::after { inset:1px; }
   .paper b,.paper em,.paper small::before,.paper small::after { display:none; }
   .paper small { font-size:clamp(8px,20cqw,11px);letter-spacing:0; }
   :host([monogram]) .paper::before { width:78%;font-size:22cqw; }

@@ -47,7 +47,9 @@ Le pays, la région, l’appellation et le classement sont facultatifs. Conserve
 
 ### Trois vues du même stock
 
-La grille et la liste affichent des étiquettes virtuelles en [Gravure](captures/gravure-mobile.png) par défaut ou en [Monogramme](captures/monogramme-mobile.png). Ces captures proviennent de Home Assistant avec des données fictives. Dans la grille, donner la priorité au domaine, puis afficher la cuvée si elle existe et le millésime ou « NM ». Réduire le décor quand le domaine passe sur deux lignes. Réutiliser le même rendu sur toutes les fiches, dans les sélecteurs et chez le sommelier. Générer chaque étiquette dans le navigateur, sans fichier par vin. Choisir l’une des huit gravures selon le seul nom normalisé du domaine. Conserver l’étiquette virtuelle à taille fixe pendant le redimensionnement du volet sur ordinateur.
+La grille et la liste affichent des étiquettes virtuelles en [Gravure](captures/gravure-mobile.png) par défaut ou en [Monogramme](captures/monogramme-mobile.png). Ces captures proviennent de Home Assistant avec des données fictives. Dans la grille, donner la priorité au domaine, puis afficher la cuvée si elle existe et le millésime ou « NM ». Réduire le décor quand le domaine passe sur deux lignes. Réutiliser le même rendu sur toutes les fiches, dans les sélecteurs et chez le sommelier. Générer chaque étiquette dans le navigateur, sans fichier par vin. Choisir l’une des huit gravures selon le seul nom normalisé du domaine.
+
+À l’ouverture et à la fermeture des menus, conserver les étiquettes des vins qui restent visibles, même si la grille change de nombre de colonnes. Dans la fiche, conserver l’étiquette à taille fixe pendant le redimensionnement du volet sur ordinateur.
 
 | Vue | Comportement attendu | Maquettes |
 | --- | --- | --- |

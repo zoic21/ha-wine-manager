@@ -220,6 +220,7 @@ class WineManagerPanel extends HTMLElement {
   }
 
   reset() {
+    if (!this.search && !this.index && !Object.values(this.filters).some(Boolean)) return;
     this.search = "";
     this.filters = {};
     this.index = 0;
@@ -419,13 +420,15 @@ class WineManagerPanel extends HTMLElement {
       this.reset();
     };
     this.submit(box, "Appliquer", (data) => {
-      this.filters = {
+      box.dialog.open = false;
+      const filters = {
         incomplete: data.incomplete,
         color: colors.includes(data.color) ? data.color : "",
         period: periods.includes(data.period) ? data.period : "",
         order: data.order === orders[0] ? "" : data.order,
       };
-      box.dialog.open = false;
+      if (Object.keys(filters).every((key) => (filters[key] || "") === (this.filters[key] || ""))) return;
+      this.filters = filters;
       this.index = 0;
       this.renderPage();
     });

@@ -194,6 +194,7 @@ function card(p, [id, w]) {
   const position = locations.map((k) => rackName(p.data.racks[k])).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
+  item.dataset.id = id;
   const cover = label(w);
   cover.toggleAttribute("data-multiple", locations.length > 1);
   const face = el(
@@ -311,6 +312,28 @@ export function pageSize(p) {
   return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
 }
 
+function showWines(p, visible) {
+  const box = p.results.querySelector("." + p.view) || el("div", { className: p.view });
+  if (!box.parentNode && p.view === "list")
+    box.append(
+      el(
+        "div",
+        { className: "legend" },
+        ...["Vin", "Clayette", "Maturité", "Note", "Stock"].map((t) => el("span", {}, t)),
+      ),
+    );
+  // Stock and sort changes create a fresh section. Resizing and searching
+  // keep the same order, so leave matching cards and their labels mounted.
+  for (const row of box.querySelectorAll(".wine"))
+    if (!visible.has(row.dataset.id)) row.remove();
+  let next = box.querySelector(".wine");
+  for (const pair of visible) {
+    if (next?.dataset.id === pair[0]) next = next.nextElementSibling;
+    else box.insertBefore(card(p, pair), next);
+  }
+  if (!box.parentNode) p.results.replaceChildren(box);
+}
+
 export function results(p) {
   const f = p.filters;
   const items = Object.entries(p.data.wines).filter(
@@ -346,24 +369,16 @@ export function results(p) {
         button("Effacer les filtres", () => p.reset()),
       ),
     );
-  const box = el("div", { className: p.view });
-  if (p.view === "list")
-    box.append(
-      el(
-        "div",
-        { className: "legend" },
-        ...["Vin", "Clayette", "Maturité", "Note", "Stock"].map((t) => el("span", {}, t)),
-      ),
-    );
-  for (const pair of items.slice(limit * p.index, limit * (p.index + 1))) box.append(card(p, pair));
+  showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))));
+  p.results.querySelector(".pagination")?.remove();
   const count = items.reduce((n, [, w]) => n + quantity(w), 0);
   const unit = p.view === "list" ? "vin" : "référence";
   const summary = el("span", {}, bottles(count) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
   const footer = el("div", { className: "pagination" });
   if (p.view === "list") {
-    p.results.replaceChildren(el("div", { className: "line list-options" }, summary, listSizeMenu(p)), box);
+    p.results.querySelector(".list-options")?.remove();
+    p.results.prepend(el("div", { className: "line list-options" }, summary, listSizeMenu(p)));
   } else {
-    p.results.replaceChildren(box);
     footer.append(summary);
   }
   if (pages > 1) {

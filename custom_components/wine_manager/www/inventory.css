@@ -90,7 +90,7 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 }
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.wine{overflow:hidden;position:relative;font-size:14px}
+.wine{overflow:hidden;position:relative;font-size:14px;transition:none}
 .wine:focus-within{outline:2px solid var(--primary-color);outline-offset:-2px}
 .face,.summary{display:block;width:100%;min-width:0;text-align:left}
 .grid .summary{box-sizing:border-box;padding:10px 12px 0}
