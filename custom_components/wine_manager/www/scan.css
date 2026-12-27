@@ -38,7 +38,7 @@
   box-shadow: 0 0 0 200vmax #0004;
   pointer-events: none;
 }
-.scan-controls, .scan-receipt, .scan-heading, .scan-suggestions summary, .scan-warning {
+.scan-controls, .scan-receipt, .scan-heading, .scan-warning {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -73,10 +73,8 @@
   background: color-mix(in srgb, var(--primary-color) 8%, var(--card-background-color));
   overflow-wrap: anywhere;
 }
-.scan-suggestions summary { cursor: pointer; font-weight: 500; padding: 12px; margin: -12px; }
-.scan-suggestions[open] summary { margin-bottom: 0; border-bottom: 1px solid var(--divider-color); }
-.scan-suggestions summary::after { content: ""; margin: 0 6px 3px auto; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform:rotate(45deg); }
-.scan-suggestions[open] summary::after { transform:rotate(225deg); }
+.scan-suggestions { display: block; padding: 0; --expansion-panel-content-padding: 0 12px 12px; }
+ha-expansion-panel[hidden] { display: none; }
 .scan-suggestions .line { margin-block: 12px; flex-wrap: wrap; line-height: 1.4; }
 .scan-matches:not(:empty) { display: grid; gap: 8px; }
 .scan-heading { margin: 18px 0 10px; padding-top: 14px; font-size: 16px; border-top: 1px solid var(--divider-color); }
@@ -108,7 +106,7 @@
 
 .complete-wine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; margin: 8px 0 16px; }
 .complete-wine > :first-child, .complete-wine > small { grid-column: 1 / -1; }
-.complete-wine summary { cursor: pointer; font-size: 13px; font-weight: 500; padding-block: 12px; }
+.complete-wine ha-expansion-panel { font-size: 13px; }
 .complete-wine small { line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; }
 .complete-wine small:empty, .scan-placement ha-form[hidden] { display: none; }
 .scan-placement ha-form:last-child, .attributes .blend, .attributes > div:last-child { grid-column: 1 / -1; }

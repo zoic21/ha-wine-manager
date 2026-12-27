@@ -9,6 +9,7 @@ import {
   icon,
   iconButton,
   button,
+  listItem,
   inventory,
   results,
   detail,
@@ -23,13 +24,13 @@ import {
   quantity,
 } from "./inventory.js";
 
-// A single Home Assistant toolbar with the tabs just below it on small screens.
-const pages = [
-  ["", "Ma cave", "glass-wine"],
-  ["/sommelier", "Sommelier", "creation", sommelier],
-  ["/historique", "Historique", "history", historyPage],
-  ["/statistiques", "Statistiques", "chart-bar", statistics],
-];
+// Use a distinct path for each tab. Home Assistant also matches nested pages.
+const tabs = [
+  ["/cave", "Ma cave", "M15.5,21.27L14.66,21.18C13.9,21.11 13.25,20.6 13,19.87C12.47,17.91 12.47,15.83 13,13.87C15.32,13.4 17,11.37 17,9C17,7 15,2 15,2H9C9,2 7,7 7,9C7,11.38 8.67,13.42 11,13.9C11.53,15.86 11.53,17.94 11,19.9C10.76,20.62 10.12,21.13 9.37,21.21L8.5,21.3C8.5,21.3 8,21.28 8,22H16C16,21.28 15.5,21.27 15.5,21.27M9.44,7L10.44,4H13.56L14.56,7H9.44Z"],
+  ["/sommelier", "Sommelier", "M19,1L17.74,3.75L15,5L17.74,6.26L19,9L20.25,6.26L23,5L20.25,3.75M9,4L6.5,9.5L1,12L6.5,14.5L9,20L11.5,14.5L17,12L11.5,9.5M19,15L17.74,17.74L15,19L17.74,20.25L19,23L20.25,20.25L23,19L20.25,17.74", sommelier],
+  ["/historique", "Historique", "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3", historyPage],
+  ["/statistiques", "Statistiques", "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", statistics],
+].map(([path, name, iconPath, render = inventory]) => ({ path: "/wine-manager" + path, name, iconPath, render }));
 const views = {
   grid: ["Grille", "view-grid-outline"],
   list: ["Liste", "format-list-bulleted"],
@@ -40,6 +41,7 @@ class WineManagerPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this.views = views;
+    this.page = tabs[0];
     this.search = "";
     this.filters = {};
     this.index = 0;
@@ -67,14 +69,26 @@ class WineManagerPanel extends HTMLElement {
     }
   }
 
+  set narrow(value) {
+    if (this._narrow === value) return;
+    this._narrow = value;
+    this.toggleAttribute("narrow", value);
+    for (const form of this.shadowRoot.querySelectorAll("ha-form")) form.narrow = value;
+    this.drawer?.place();
+  }
+
+  get narrow() {
+    return this._narrow;
+  }
+
   set route(route) {
     const discussing = route.path === "/sommelier/discussion";
     const path = discussing ? "/sommelier" : route.path;
-    const next = pages.find(([url]) => url === path) || pages[0];
+    const next = tabs.find((tab) => tab.path === "/wine-manager" + path) || tabs[0];
     if (this.page === next && this.discussing === discussing) return;
     this.discussing = discussing;
     this.page = next;
-    this.shadowRoot.querySelector(".drawer")?.close();
+    this.drawer?.close();
     for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.open = false;
     if (this.layout) this.renderPage();
   }
@@ -104,15 +118,14 @@ class WineManagerPanel extends HTMLElement {
 
   updateInventory(snapshot) {
     // An unrelated movement must not interrupt someone's search or open wine.
-    const drawer = this.shadowRoot.querySelector(".drawer[open]");
-    if (drawer) {
-      const id = drawer.dataset.wineId;
+    if (this.drawer) {
+      const { id, card, close } = this.drawer;
       const wine = this.data.wines[id];
       const renamed = Object.keys(wine.stock).some(
         (key) => this.data.racks[key].name !== snapshot.racks[key]?.name,
       );
-      const staleReceipt = drawer.querySelector(".scan-receipt") && this.data.revision !== snapshot.revision;
-      if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) drawer.close();
+      const staleReceipt = card.querySelector(".scan-receipt") && this.data.revision !== snapshot.revision;
+      if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) close();
     }
     const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
     this.data = snapshot;
@@ -126,38 +139,37 @@ class WineManagerPanel extends HTMLElement {
     this.resize.disconnect();
     this.stopScan?.();
     this.subscription?.then((unsubscribe) => unsubscribe?.());
-    this.shadowRoot.querySelector(".drawer")?.close();
+    this.drawer?.close();
     this.cancelFlow?.();
     for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.remove();
   }
 
   build() {
-    this.heading = el("div", { slot: "header", className: "heading" }, el("h1", {}, "Wine Manager"));
+    const title = el("h1", { slot: "header" }, "Wine Manager");
     const actions = el("div", { slot: "toolbar-icon", className: "actions" });
     if (this.admin)
       actions.append(
         iconButton("Réglages", "cog-outline", () => this.settings()),
         iconButton("Scanner une étiquette", "camera-outline", () => this.addWine(true)),
-        el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), "Ajouter"),
+        el("ha-button", { appearance: "accent", onclick: () => this.addWine() }, icon("plus", "start"), el("span", {}, "Ajouter")),
       );
-    this.nav = el("nav", { ariaLabel: "Wine Manager" });
-    for (const [path, name, glyph] of pages) {
-      const link = el("a", { href: "/wine-manager" + path }, el("ha-tab", { name }, icon(glyph, "icon")));
-      link.onclick = (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        this.navigate(path);
-      };
-      this.nav.append(link);
-    }
     this.main = el("main");
     this.layout = el(
       "hass-tabs-subpage",
-      { hass: this._hass, backPath: "/", tabs: [] },
-      this.heading,
+      { hass: this._hass, backPath: "/", tabs },
+      title,
       actions,
       this.main,
     );
+    // Native tab clicks replace history. Keep Back available between Wine Manager pages.
+    this.layout.addEventListener("click", (event) => {
+      if (event.target !== this.layout || event.defaultPrevented || event.button ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement);
+      if (!link || link.origin !== location.origin || !tabs.some((tab) => tab.path === link.pathname)) return;
+      event.preventDefault();
+      this.navigate(link.pathname.slice("/wine-manager".length));
+    }, { capture: true });
     this.shadowRoot.append(
       el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./scan.css", import.meta.url).href }),
@@ -165,35 +177,24 @@ class WineManagerPanel extends HTMLElement {
       el("link", { rel: "stylesheet", href: new URL("./sommelier.css", import.meta.url).href }),
       this.layout,
     );
-    this.resize = new ResizeObserver(([entry]) => {
+    this.resize = new ResizeObserver(() => {
       if (this.results?.isConnected) results(this);
-      const compact = entry.contentRect.width < 1020;
-      const parent = compact ? this.layout : this.heading;
-      if (this.nav.parentNode === parent) return;
-      this.nav.classList.toggle("compact", compact);
-      for (const tab of this.nav.querySelectorAll("ha-tab")) tab.narrow = compact;
-      if (compact) this.main.before(this.nav);
-      else this.heading.append(this.nav);
     });
     this.renderPage();
   }
 
   navigate(path) {
-    const url = "/wine-manager" + path;
-    if (location.pathname === url) return this.renderPage();
+    const url = "/wine-manager" + (path || "/cave");
+    if (location.pathname === url || (url === this.page.path && !this.discussing)) return this.renderPage();
     history.pushState(null, "", url);
     window.dispatchEvent(new CustomEvent("location-changed"));
   }
 
   renderPage(options) {
-    for (const [i, link] of Array.from(this.nav.children).entries()) {
-      const active = pages[i] === this.page;
-      link.firstChild.active = active;
-      if (active) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
+    const { path } = this.page;
+    if (this.layout.route?.path !== path) this.layout.route = { prefix: "", path };
     this.main.replaceChildren();
-    if (this.data) (this.page[3] || inventory)(this, options);
+    if (this.data) this.page.render(this, options);
   }
 
   reset() {
@@ -430,7 +431,7 @@ class WineManagerPanel extends HTMLElement {
   findWine() {
     const { dialog, form } = this.dialog("Localiser un vin", "Fermer");
     form.schema = [text("query")];
-    const list = el("div", { className: "matches" });
+    const list = el("ha-list-nav", { className: "matches", ariaLabel: "Vins en cave" });
     dialog.append(list);
     const refresh = () => {
       const wines = this.wineOptions(form.data.query || "");
@@ -442,7 +443,7 @@ class WineManagerPanel extends HTMLElement {
             if (wine && quantity(wine)) this.locate(value, Object.keys(wine.stock)[0]);
             else this.notify("Ce vin n’est plus en cave.");
           };
-          return el("button", { onclick }, icon("layers-outline"), label);
+          return listItem(label, onclick, icon("layers-outline"));
         }),
       );
       if (!wines.length) list.textContent = "Aucun résultat";
@@ -543,17 +544,9 @@ class WineManagerPanel extends HTMLElement {
       });
     const place = this.form(choices.length ? [select("rack", choices)] : []);
     let chosen = rack || (choices.length === 1 ? choices[0].value : undefined);
-    const less = iconButton("Retirer une bouteille", "minus", () => change(-1));
-    const more = iconButton("Ajouter une bouteille", "plus", () => change(1));
-    let n = 1;
-    const value = el("strong", { ariaLive: "polite" }, "1");
-    const change = (delta) => {
-      n = Math.min(100000, Math.max(1, n + delta));
-      value.textContent = n;
-      less.disabled = n === 1;
-      onQuantity?.(n);
-      check();
-    };
+    const amount = el("ha-control-number-buttons", {
+      label: "Quantité", value: 1, step: 1, min: 1, max: 100000, locale: this._hass.locale,
+    });
     const note = el("ha-alert", { alertType: "warning", hidden: true });
     const check = (submitted = false) => {
       const rack = place.data.rack;
@@ -562,6 +555,7 @@ class WineManagerPanel extends HTMLElement {
         note.hidden = !submitted;
         return false;
       }
+      const n = amount.value;
       const enough = stock ? n <= stock[rack] : n <= this.remaining(rack);
       note.hidden = enough;
       if (!enough) {
@@ -574,15 +568,20 @@ class WineManagerPanel extends HTMLElement {
       }
       return enough;
     };
+    const changed = () => {
+      onQuantity?.(amount.value);
+      check();
+    };
+    amount.addEventListener("value-changed", changed);
     const selectWine = (key) => {
       place.data = clean({ rack: chosen || singleRack(this.data.wines[key]) });
-      change(0);
+      changed();
     };
     place.addEventListener("value-changed", () => {
       chosen = place.data.rack;
       check();
     });
-    const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), less, value, more);
+    const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), amount);
     container.append(
       step,
       choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
@@ -594,7 +593,7 @@ class WineManagerPanel extends HTMLElement {
         note.scrollIntoView({ block: "nearest" });
         return null;
       }
-      return clean({ rack: place.data.rack, quantity: n });
+      return clean({ rack: place.data.rack, quantity: amount.value });
     };
     return { read, selectWine };
   }

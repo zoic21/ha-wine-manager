@@ -39,7 +39,7 @@ async def open_panel(page, hass, url, *, group="system-admin"):
 
 async def check_width(panel):
     assert await panel.evaluate("""panel =>
-        [panel, ...panel.shadowRoot.querySelectorAll('main, .heading, nav, ha-card, ha-form')]
+        [panel, ...panel.shadowRoot.querySelectorAll('main, .actions, .views, ha-chip-set, ha-list-nav, ha-card, ha-form')]
           .every(el => el.scrollWidth <= el.clientWidth + 1)""")
 
 
@@ -61,24 +61,50 @@ async def test_panel(wine_server, width, theme):
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         panel = await open_panel(page, hass, url)
         dialog = panel.locator(".wine-dialog")
+        shell = panel.locator("hass-tabs-subpage")
+        nav = shell.get_by_role("navigation")
+        await expect(nav.get_by_role("link")).to_have_count(4)
+        if width < 600:
+            await shell.evaluate(
+                "el => el.style.setProperty('--safe-area-inset-bottom', '34px')"
+            )
+        bounds = await nav.bounding_box()
+        if width < 600:
+            assert (
+                abs(bounds["y"] + bounds["height"] - page.viewport_size["height"]) < 1
+            )
+            assert bounds["height"] >= 90
+        else:
+            assert abs(bounds["y"]) < 1
+        assert await nav.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+
+        async def active(name):
+            await expect(nav.get_by_role("link", name=name)).to_have_attribute(
+                "aria-current", "page"
+            )
+            await expect(nav.locator('a[aria-current="page"]')).to_have_count(1)
+
+        await active("Ma cave")
 
         def button(label):
             return panel.get_by_role("button", name=label, exact=True)
 
         await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
         await expect(panel.locator(".measures")).to_be_empty()
-        await expect(panel.locator("ha-icon-button.selected")).to_have_attribute(
-            "title", "Grille"
-        )
+        await expect(
+            panel.get_by_role("radio", name="Grille", exact=True)
+        ).to_be_checked()
         await check_width(panel)
-        await button("Clayettes").click()
+        await panel.get_by_role("radio", name="Clayettes", exact=True).click()
         await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
-        await button("Grille").click()
+        await panel.get_by_role("radio", name="Grille", exact=True).click()
 
         await button("Ajouter").press("Enter")
         await dialog.get_by_role("textbox", name="Cuvée").fill("Les Terrasses " * 12)
-        await button("Ajouter une bouteille").click()
-        await expect(dialog.locator("strong")).to_have_text("2")
+        await dialog.get_by_role("spinbutton", name="Quantité").press("ArrowUp")
+        await expect(
+            dialog.get_by_role("spinbutton", name="Quantité")
+        ).to_have_attribute("aria-valuenow", "2")
         await check_width(panel)
         await page.keyboard.press("Escape")
         await expect(dialog).to_have_count(0)
@@ -98,7 +124,8 @@ async def test_panel(wine_server, width, theme):
             ("Historique", "Mouvements"),
             ("Statistiques", "Évolution du stock"),
         ]:
-            await panel.get_by_role("link", name=name).click()
+            await nav.get_by_role("link", name=name).press("Enter")
+            await active(name)
             await expect(panel.get_by_role("heading", name=heading)).to_be_visible()
             if name == "Historique":
                 await expect(panel.locator(".no-report")).to_have_text(
@@ -110,6 +137,7 @@ async def test_panel(wine_server, width, theme):
                 )
             await check_width(panel)
             await page.go_back()
+            await active("Ma cave")
             await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
 
         await button("Réglages").click()
@@ -127,9 +155,9 @@ async def test_panel(wine_server, width, theme):
         await button("Enregistrer").click()
         await expect(panel.get_by_text("0 / 48 bouteilles")).to_be_visible()
         await page.reload(wait_until="domcontentloaded")
-        await expect(panel.locator("ha-icon-button.selected")).to_have_attribute(
-            "title", "Liste"
-        )
+        await expect(
+            panel.get_by_role("radio", name="Liste", exact=True)
+        ).to_be_checked()
         await button("Réglages").click()
         await dialog.get_by_role("spinbutton").fill("24")
         async with page.expect_response(

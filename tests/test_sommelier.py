@@ -173,7 +173,7 @@ async def test_sommelier(wine_server, agent, page):
     await expect(pairing).to_contain_text("6 en cave")
     await expect(pairing).to_contain_text("4,5")
     await button("Voir la fiche").click()
-    await expect(panel.locator(".drawer")).to_contain_text("Les Terrasses")
+    await expect(panel.locator("ha-card.drawer")).to_contain_text("Les Terrasses")
     await page.keyboard.press("Escape")
     await button("Localiser sur Clayette 2, Clayette 4").click()
     await expect(panel.locator(".current")).to_have_count(4)
@@ -210,7 +210,7 @@ async def test_sommelier(wine_server, agent, page):
     await expect(picks.first).to_contain_text("18 €")
     await expect(picks.last).to_contain_text("14 €")
     await picks.first.click()
-    await expect(panel.locator(".drawer")).to_contain_text("Les Terrasses")
+    await expect(panel.locator("ha-card.drawer")).to_contain_text("Les Terrasses")
     await page.keyboard.press("Escape")
     await check_width(panel)
     await button("Moins de 20 €").click()
@@ -406,7 +406,11 @@ async def test_local_dishes(wine_server, page):
         ("Végétarien", "La Garrigue"),
         ("Dessert", "Aucun accord pour ce choix"),
     ):
-        await dishes.get_by_role("button", name=dish).click()
+        selected = dishes.get_by_role("button", name=dish)
+        await selected.click()
+        await expect(selected).to_have_attribute("aria-pressed", "true")
+        await expect(selected).to_be_focused()
+        await expect(dishes.get_by_role("button", pressed=True)).to_have_count(1)
         await expect(panel.locator(".pairing h3")).to_have_text(expected)
         await panel.locator(".pairing img").first.evaluate("img => img.decode()")
         await check_width(panel)

@@ -45,9 +45,39 @@ async def test_inventory(wine_server, width, scheme):
             ["32", "4", "20", "8"]
         )
         await check_width(panel)
-        await button("Liste").click()
+        grid = panel.get_by_role("radio", name="Grille", exact=True)
+        listing = panel.get_by_role("radio", name="Liste", exact=True)
+        await grid.press("ArrowRight")
+        await page.keyboard.press("Enter")
+        await expect(listing).to_be_checked()
+        await expect(listing).to_be_focused()
         await check_width(panel)
-        await button("Grille").click()
+        await grid.click()
+        await panel.locator(".face").first.click()
+        drawer = panel.locator("ha-card.drawer")
+        if width < 600:
+            await expect(
+                panel.locator("ha-bottom-sheet").get_by_role(
+                    "dialog", name="Fiche du vin"
+                )
+            ).to_be_visible()
+            await expect(drawer.locator("footer")).to_be_in_viewport()
+        else:
+            grip = drawer.get_by_role("separator", name="Largeur de la fiche")
+            initial = (await drawer.bounding_box())["width"]
+            await grip.press("ArrowLeft")
+            assert (await drawer.bounding_box())["width"] > initial
+            await grip.dblclick()
+            assert (await drawer.bounding_box())["width"] == initial
+            pos = await grip.bounding_box()
+            await page.mouse.move(pos["x"] + 12, pos["y"] + 80)
+            await page.mouse.down()
+            await page.mouse.move(pos["x"] - 60, pos["y"] + 80)
+            await page.mouse.up()
+            assert (await drawer.bounding_box())["width"] > initial
+        await page.keyboard.press("Escape")
+        await expect(drawer).to_have_count(0)
+        await expect(panel.locator(".face").first).to_be_focused()
         await panel.locator(".face").first.click()
         await button("Retour à la cave").click()
         await button(
@@ -99,7 +129,9 @@ async def test_create(wine_server):
         await box.get_by_role("button", name="Ma dégustation").click()
         await box.get_by_role("spinbutton", name="Note sur 5").fill("4.5")
         await box.locator('input[type="file"]').set_input_files(PHOTO)
-        await box.get_by_role("button", name="Ajouter une bouteille").click()
+        await (
+            box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+        )
         await (
             box.locator("ha-dialog-footer")
             .get_by_role("button", name="Ajouter", exact=True)
@@ -184,8 +216,10 @@ async def test_filters_and_read_only(wine_server):
             0
         )
         await page.keyboard.press("Escape")
+        await expect(panel.locator("ha-card.drawer")).to_have_count(0)
         await expect(search).to_have_value("muriers")
         await search.fill("")
+        await expect(panel.locator(".face")).to_have_count(4)
         await panel.get_by_role("button", name="Filtrer et trier").click()
         await panel.get_by_role("button", name="Type de vin").click()
         await page.get_by_role("menuitem", name="Blanc").click()
@@ -194,11 +228,11 @@ async def test_filters_and_read_only(wine_server):
         await panel.get_by_role("button", name="Appliquer").click()
         await expect(panel.locator(".face")).to_have_count(2)
         await expect(panel.locator(".face").first).to_contain_text("Chablis")
-        await panel.get_by_role("button", name="Clayettes", exact=True).click()
+        await panel.get_by_role("radio", name="Clayettes", exact=True).click()
         await panel.get_by_role("button", name="Localiser", exact=True).click()
         box = panel.locator(".wine-dialog")
         await box.get_by_role("textbox").fill("muriers")
-        await expect(box.locator(".matches button")).to_have_count(1)
+        await expect(box.locator(".matches ha-list-item-button")).to_have_count(1)
         await box.get_by_role("button", name="Les Terrasses").click()
         await expect(panel.locator(".current")).to_have_count(4)
         await expect(panel.locator(".other")).to_have_count(2)
@@ -228,14 +262,16 @@ async def test_rack_capacity(wine_server):
         await check_width(panel)
         await panel.locator(".face").first.click()
         await button("Retour à la cave").click()
-        await button("Clayettes").click()
+        await panel.get_by_role("radio", name="Clayettes", exact=True).click()
         await check_width(panel)
         await button("Ajouter une clayette").click()
         await box.get_by_role("spinbutton").fill("3")
         await box.get_by_role("button", name="Enregistrer").click()
         await expect(panel.locator(".shelf")).to_have_count(7)
         await button("Ajouter sur Clayette 3").click()
-        await box.get_by_role("button", name="Ajouter une bouteille").click()
+        await (
+            box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+        )
         await expect(box.get_by_text("Place insuffisante", exact=False)).to_be_visible()
         await box.get_by_role("button", name="Ajouter", exact=True).click()
         assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[3]: 2}
@@ -366,10 +402,10 @@ async def test_live_inventory_preserves_search_and_detail(wine_server, mobile_pa
     await expect(search).to_be_focused()
     await expect(search).to_have_value("Gamay")
     await panel.locator(".face").click()
-    await expect(panel.locator(".drawer")).to_be_visible()
+    await expect(panel.locator("ha-card.drawer")).to_be_visible()
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
     await expect(panel.locator(".totals strong").first).to_have_text("30")
-    await expect(panel.locator(".drawer")).to_be_visible()
+    await expect(panel.locator("ha-card.drawer")).to_be_visible()
     await mobile_page.keyboard.press("Escape")
     await expect(panel.locator(".face")).to_contain_text("Gamay")
 
@@ -439,7 +475,9 @@ async def test_blend(wine_server, page):
     assert wine["producer"] == "Domaine des Mûriers" and "wine" not in wine
     assert wine["format"] == 37.5 and wine["grapes"] == "Syrah, Grenache"
     await panel.locator(".face").click()
-    await expect(panel.locator(".drawer .grapes")).to_contain_text("Syrah, Grenache")
+    await expect(panel.locator("ha-card.drawer .grapes")).to_contain_text(
+        "Syrah, Grenache"
+    )
     await panel.get_by_role("button", name="Modifier le vin").click()
     await expect(
         toolbar.get_by_role("button", name="Syrah", exact=True)
@@ -490,9 +528,9 @@ async def test_incomplete_filter(wine_server, page):
     await expect(panel.locator(".face")).to_contain_text("Le Clos")
     await expect(panel.locator(".face .missing")).to_have_text("Accords")
     await check_width(panel)
-    await panel.get_by_role("button", name="Liste", exact=True).click()
+    await panel.get_by_role("radio", name="Liste", exact=True).click()
     await panel.locator(".face").click()
-    await expect(panel.locator(".drawer .missing")).to_contain_text("Accords")
+    await expect(panel.locator("ha-card.drawer .missing")).to_contain_text("Accords")
     await page.keyboard.press("Escape")
     await expect(panel.locator(".face")).to_have_count(1)
     key = next(k for k, w in cellar.data["wines"].items() if w.get("wine") == "Le Clos")

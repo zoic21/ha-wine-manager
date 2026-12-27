@@ -1,6 +1,8 @@
 import { scores, taste } from "./forms.js";
 import {
   el,
+  chip,
+  listItem,
   icon,
   iconButton,
   button,
@@ -195,16 +197,9 @@ function hero(p, meal, choice) {
 function accords(p, state) {
   const meal = meals[state.meal];
   const choices = pairings(p, meal);
-  const categories = el("div", { className: "types dishes" });
+  const categories = el("ha-chip-set", { className: "types dishes", ariaLabel: "Accord par plat" });
   for (const [index, { score, glyph }] of meals.entries()) {
-    const choose = () => {
-      state.meal = index;
-      p.renderPage();
-      p.main.querySelector(".dishes [aria-pressed=true]").focus({ preventScroll: true });
-    };
-    categories.append(
-      el("button", { ariaPressed: String(state.meal === index), onclick: choose }, icon(glyph), scores[score]),
-    );
+    categories.append(chip(p, scores[score], state.meal === index, () => (state.meal = index), icon(glyph)));
   }
   const header = el(
     "div",
@@ -243,16 +238,14 @@ function recent(p, state, dialog) {
     { className: "recent" },
     button("Nouvelle discussion", () => choose({ turns: [] }), "outlined", "plus"),
   );
-  if (state.recent.length) links.append(el("small", {}, "Discussions récentes"));
-  for (const thread of state.recent) {
-    links.append(
-      el(
-        "button",
-        { onclick: () => choose(thread), ariaPressed: String(thread === state.thread) },
-        icon("message-outline"),
-        el("span", {}, thread.turns[0].question),
-      ),
-    );
+  if (state.recent.length) {
+    const list = el("ha-list-nav", { ariaLabel: "Discussions récentes" });
+    for (const thread of state.recent) {
+      const item = listItem(thread.turns[0].question, () => choose(thread), icon("message-outline"));
+      if (thread === state.thread) item.ariaCurrent = "true";
+      list.append(item);
+    }
+    links.append(el("small", {}, "Discussions récentes"), list);
   }
   return links;
 }

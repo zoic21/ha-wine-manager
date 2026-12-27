@@ -33,6 +33,23 @@ export function button(text, onclick, appearance = "plain", glyph) {
   return btn;
 }
 
+export function listItem(headline, onclick, start, ...end) {
+  start.slot = "start";
+  for (const item of end) item.slot = "end";
+  return el("ha-list-item-button", { headline, wrapHeadline: true, onclick }, start, ...end);
+}
+
+export function chip(p, text, selected, choose, mark) {
+  const onclick = () => {
+    choose();
+    p.renderPage();
+    const active = [...p.main.querySelectorAll("ha-filter-chip")].find((item) => item.selected);
+    active?.updateComplete.then(() => active.focus({ preventScroll: true }));
+  };
+  if (mark) mark.slot = "icon";
+  return el("ha-filter-chip", { label: text, selected, onclick }, mark || "");
+}
+
 export function quantity(w) {
   return Object.values(w.stock).reduce((a, b) => a + b, 0);
 }
@@ -324,23 +341,13 @@ export function inventory(p) {
     );
     if (count) bar.append(iconButton("Localiser", "magnify", () => p.findWine()));
   } else if (count) {
-    const types = el("div", { className: "types" });
+    const types = el("ha-chip-set", { className: "types", ariaLabel: "Type de vin" });
     for (const type of ["", ...colors.filter((c) => available.has(c))]) {
-      types.append(
-        el(
-          "button",
-          {
-            ariaPressed: String((p.filters.color || "") === type),
-            onclick: () => {
-              p.filters.color = type;
-              p.index = 0;
-              p.renderPage();
-            },
-          },
-          type ? dot(type) : "",
-          type || "Tous",
-        ),
-      );
+      const choose = () => {
+        p.filters.color = type;
+        p.index = 0;
+      };
+      types.append(chip(p, type || "Tous", (p.filters.color || "") === type, choose, type && dot(type)));
     }
     const input = el("ha-input-search", {
       appearance: "outlined",
@@ -363,17 +370,19 @@ export function inventory(p) {
     if (Object.values(p.filters).some(Boolean)) filters.className = "selected";
     bar.append(types, input, filters);
   }
-  const picker = el("ha-card", { className: "views", role: "group", ariaLabel: "Affichage" });
-  for (const [mode, [text, glyph]] of Object.entries(p.views)) {
-    const b = iconButton(text, glyph, () => {
-      p.view = mode;
-      p.index = 0;
-      p.renderPage();
-    });
-    b.classList.toggle("selected", p.view === mode);
-    b.ariaPressed = String(p.view === mode);
-    picker.append(b);
-  }
+  const picker = el("ha-control-select", {
+    className: "views",
+    label: "Affichage",
+    hideOptionLabel: true,
+    value: p.view,
+    options: Object.entries(p.views).map(([value, [label, glyph]]) => ({ value, label, icon: icon(glyph) })),
+  });
+  picker.addEventListener("value-changed", (event) => {
+    p.view = event.detail.value;
+    p.index = 0;
+    if (plan || p.view === "racks") p.renderPage();
+    else if (count) results(p);
+  });
   bar.append(picker);
   p.main.append(p.measures, bar);
   p.updateMeasures();
@@ -553,31 +562,87 @@ export function tasteProfile(w) {
   return section;
 }
 
+function resizeHandle(p, drawer) {
+  const grip = el("div", {
+    className: "resize", role: "separator", ariaLabel: "Largeur de la fiche", ariaOrientation: "vertical", tabIndex: 0,
+  });
+  const resize = (width) => {
+    const max = Math.max(360, p.clientWidth - 300);
+    const value = Math.max(360, Math.min(Math.round(width), max));
+    p.style.setProperty("--wine-width", value + "px");
+    grip.ariaValueMin = "360";
+    grip.ariaValueMax = String(max);
+    grip.ariaValueNow = String(value);
+  };
+  grip.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    grip.setPointerCapture(event.pointerId);
+    const start = drawer.offsetWidth + event.clientX;
+    grip.onpointermove = (move) => resize(start - move.clientX);
+  };
+  grip.onlostpointercapture = () => (grip.onpointermove = null);
+  grip.onkeydown = (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    resize(drawer.offsetWidth + (event.key === "ArrowLeft" ? 24 : -24));
+  };
+  grip.ondblclick = () => resize(460);
+  resize(drawer.offsetWidth);
+  return grip;
+}
+
+function showDrawer(p, id, card) {
+  const opener = p.shadowRoot.activeElement;
+  const title = "Fiche du vin";
+  let host;
+  const close = () => {
+    if (p.drawer?.card !== card) return;
+    p.drawer = undefined;
+    host.remove();
+    opener?.focus({ preventScroll: true });
+  };
+  const place = () => {
+    host?.remove();
+    card.querySelector(".resize")?.remove();
+    if (p.narrow) {
+      host = el("ha-bottom-sheet", { accessibleLabel: title, flexContent: true, open: true }, card);
+      host.addEventListener("closed", (event) => {
+        if (event.target === host) close();
+      });
+      p.shadowRoot.append(host);
+    } else {
+      host = el("dialog", { className: "drawer-frame", ariaLabel: title }, card);
+      host.oncancel = close;
+      host.onclick = (event) => {
+        if (event.target === host && event.clientX < host.getBoundingClientRect().left) close();
+      };
+      p.shadowRoot.append(host);
+      host.showModal();
+      card.prepend(resizeHandle(p, card));
+    }
+  };
+  p.drawer = { id, card, place, close };
+  place();
+}
+
 export function detail(p, id, receipt) {
   const w = p.data.wines[id];
   const count = quantity(w);
-  const drawer = el("dialog", { className: "drawer", ariaLabel: "Fiche du vin" });
-  drawer.dataset.wineId = id;
-  const close = () => drawer.close();
-  drawer.onclose = () => drawer.remove();
-  drawer.onclick = (e) => {
-    if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) close();
-  };
-  const header = el(
-    "header",
-    {},
-    iconButton(p.page[0] ? "Retour aux résultats" : "Retour à la cave", "arrow-left", close),
-    el("strong", {}, "Fiche du vin"),
-  );
-  if (p.admin)
-    header.append(
-      iconButton("Modifier le vin", "pencil-outline", () => {
-        close();
-        p.editor(id);
-      }),
-    );
+  const close = () => p.drawer?.close();
+  const back = iconButton(p.page.render === inventory ? "Retour à la cave" : "Retour aux résultats", "arrow-left", close);
+  back.slot = "navigationIcon";
+  const header = el("ha-dialog-header", {}, back, el("span", { slot: "title" }, "Fiche du vin"));
+  header.setAttribute("show-border", "");
+  if (p.admin) {
+    const edit = iconButton("Modifier le vin", "pencil-outline", () => {
+      close();
+      p.editor(id);
+    });
+    edit.slot = "actionItems";
+    header.append(edit);
+  }
   const info = identity(w);
-  if (p.filters.incomplete && !p.page[0] && p.view !== "racks") {
+  if (p.filters.incomplete && p.page.render === inventory && p.view !== "racks") {
     const missing = missingFields(w);
     if (missing.length)
       info.append(el("small", { className: "missing" }, [fields.incomplete, ...missing].join(" · ")));
@@ -670,15 +735,15 @@ export function detail(p, id, receipt) {
     el("div", { className: "line" }, el("strong", {}, "Ma dégustation"), rating(w)),
     w.notes ? el("span", {}, w.notes) : el("small", {}, "Aucune note de dégustation"),
   );
-  drawer.append(
-    header,
+  const card = el(
+    "ha-card", { className: "drawer" }, header,
     el("div", { className: "scroll" }, content, holding, range, tasteProfile(w), serving, note),
   );
   if (receipt) {
     const where = p.data.racks[receipt.rack]?.name || "Clayette 1";
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;
     const undo = button("Annuler", () => p.undo(receipt.revision, receipt.uploaded));
-    drawer.append(
+    card.append(
       el("div", { className: "scan-receipt" }, icon("check-circle-outline"), el("span", {}, text), undo),
       el(
         "footer",
@@ -696,7 +761,7 @@ export function detail(p, id, receipt) {
       ),
     );
   } else if (p.admin && count) {
-    drawer.append(
+    card.append(
       el(
         "footer",
         {},
@@ -721,6 +786,5 @@ export function detail(p, id, receipt) {
       ),
     );
   }
-  p.shadowRoot.append(drawer);
-  drawer.showModal();
+  showDrawer(p, id, card);
 }

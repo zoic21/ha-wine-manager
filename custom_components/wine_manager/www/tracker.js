@@ -18,13 +18,12 @@ function preview(result) {
   if (notes.length) stats.append(el("span", {}, notes.join("   •   ")));
   if (!count) return [stats, el("p", {}, "Aucune nouvelle référence à importer.")];
   const rows = el(
-    "details",
-    { className: "scan-suggestions", open: true },
-    el(
-      "summary",
-      {},
-      count > sample.length ? "Aperçu · " + sample.length + " sur " + count + " références" : "Aperçu de l’import",
-    ),
+    "ha-expansion-panel",
+    {
+      className: "scan-suggestions",
+      expanded: true,
+      header: count > sample.length ? "Aperçu · " + sample.length + " sur " + count + " références" : "Aperçu de l’import",
+    },
     ...sample.map(({ rack, quantity, ...wine }) =>
       el(
         "div",

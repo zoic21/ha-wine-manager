@@ -210,10 +210,10 @@ async def test_scan_new_reference(wine_server, reader, page):
     await page.get_by_role("option", name="Vallée du Rhône", exact=True).click()
     await dialog.get_by_role("button", name="Agrandir l’étiquette").click()
     await dialog.get_by_role("button", name="Réduire l’étiquette").click()
-    await dialog.locator("summary").click()
+    await dialog.get_by_role("button", name="Suggestions de l’IA").click()
     await expect(dialog.locator(".scan-suggestions")).to_contain_text("96 %")
     await dialog.locator(".scan-suggestions ha-switch").click()
-    await dialog.get_by_role("button", name="Ajouter une bouteille").click()
+    await dialog.locator("ha-control-number-buttons").get_by_role("button").last.click()
     await choose_rack(panel, page, 3)
     await expect(dialog.get_by_text("Place insuffisante", exact=False)).to_be_visible()
     save = dialog.get_by_role("button", name="Ajouter 2 bouteilles")
@@ -237,7 +237,9 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert wine["score_cheese"] == 85 and "score_apero" not in wine
     assert wine["power"] == 83 and wine["sweetness"] == 0 and "acidity" not in wine
     assert wine["aromas"] == "Cassis, poivre" and "purchase_date" not in wine
-    await expect(panel.locator(".drawer .taste")).to_contain_text("Cassis, poivre")
+    await expect(panel.locator("ha-card.drawer .taste")).to_contain_text(
+        "Cassis, poivre"
+    )
     assert "image" in wine
     assert len(reader.calls) == 1
     with Image.open(BytesIO(reader.jpeg)) as cropped:
@@ -246,7 +248,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     await panel.locator(".scan-receipt").get_by_role("button", name="Annuler").click()
     await expect(panel.locator(".totals strong").first).to_have_text("32")
     assert len(cellar.data["wines"]) == 8 and cellar.data["history"][-1]["cancelled_at"]
-    await expect(panel.locator(".drawer")).to_have_count(0)
+    await expect(panel.locator("ha-card.drawer")).to_have_count(0)
     assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
 
 
@@ -275,13 +277,13 @@ async def test_scan_restock(wine_server, reader, page):
     )
     await choose_rack(panel, page, 4)
     await box.get_by_role("spinbutton", name="Prix unitaire").fill("17")
-    await box.get_by_role("button", name="Ajouter une bouteille").click()
+    await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
     await box.get_by_role("button", name="Corriger la lecture").click()
     await box.get_by_role("button", name="Compléter ce stock").click()
     await expect(box.locator(".scan-stock strong")).to_have_text(
         ["6 bouteilles", "8 bouteilles"]
     )
-    await box.get_by_role("button", name="Retirer une bouteille").click()
+    await box.locator("ha-control-number-buttons").get_by_role("button").first.click()
     await box.get_by_role("button", name="Ajouter 1 bouteille").click()
     await expect(panel.locator(".scan-receipt")).to_contain_text("1 bouteille ajoutée")
     assert cellar.data["wines"][key] == {**before, "stock": {racks[1]: 4, racks[3]: 3}}
@@ -502,7 +504,7 @@ async def test_meal_scores(wine_server, reader, page):
     await panel.locator(".face").filter(has_text="Gamay").first.click()
     await panel.get_by_role("button", name="Modifier le vin").click()
     dialog = panel.locator(".wine-dialog")
-    await dialog.locator(".score-editor summary").click()
+    await dialog.get_by_role("button", name="Accords par plat").click()
     await dialog.get_by_role("button", name="Estimer avec l’IA").click()
     await expect(dialog.get_by_text("Vérifiez les scores", exact=False)).to_be_visible()
     assert len(reader.calls) == 1
@@ -602,13 +604,13 @@ async def test_complete_reference(wine_server, reader, page):
         "aromas": "Cassis, poivre",
     }
     await complete.click()
-    review = dialog.locator(".complete-wine details")
-    await expect(review).to_contain_text("À vérifier")
-    await review.locator("summary").click()
+    review = dialog.locator(".complete-wine ha-expansion-panel")
+    await expect(review.get_by_role("button", name="À vérifier")).to_be_visible()
+    await review.get_by_role("button", name="À vérifier").click()
     await expect(review.locator("small")).to_contain_text("Profil gustatif")
     await expect(review.locator("small")).to_contain_text("Cépages")
     await check_width(panel)
-    await review.locator("summary").click()
+    await review.get_by_role("button", name="À vérifier").click()
     await expect(dialog.get_by_role("button", name="Pays France")).to_be_visible()
     await expect(
         dialog.get_by_role("button", name="Région Vallée du Rhône")
@@ -644,7 +646,7 @@ async def test_complete_reference(wine_server, reader, page):
     await page.reload(wait_until="domcontentloaded")
     await panel.get_by_role("searchbox", name="Rechercher un vin").fill("France")
     await panel.locator(".face").click()
-    drawer = panel.locator(".drawer")
+    drawer = panel.locator("ha-card.drawer")
     await expect(drawer).to_contain_text("29/02/2024")
     await expect(drawer).to_contain_text("Saint-Joseph · Cru")
     await expect(drawer.locator(".taste progress")).to_have_count(4)
@@ -869,7 +871,7 @@ async def test_score_estimate_preserves_existing_values(wine_server, reader, pag
     await panel.locator(".face").click()
     await panel.get_by_role("button", name="Modifier le vin").click()
     dialog = panel.locator(".wine-dialog")
-    await dialog.locator(".score-editor summary").click()
+    await dialog.get_by_role("button", name="Accords par plat").click()
     white = dialog.get_by_role("spinbutton", name="Viande blanche")
     red = dialog.get_by_role("spinbutton", name="Viande rouge")
     await red.fill("83")

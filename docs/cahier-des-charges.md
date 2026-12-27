@@ -21,7 +21,7 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 ## J1 · Installation, navigation et réglages
 
 - Installer l’intégration personnalisée `wine_manager` manuellement ou via un dépôt personnalisé HACS. La configurer dans Home Assistant et conserver les données localement. Utiliser des identifiants stables pour les références et les emplacements.
-- Ouvrir le panneau depuis la barre latérale. Garder un seul en-tête avec retour, réglages, appareil photo et **Ajouter**. Placer les onglets **Ma cave**, **Sommelier**, **Historique** et **Statistiques** sous le titre sur mobile et sur la même ligne si la largeur le permet.
+- Ouvrir le panneau depuis la barre latérale. Garder un seul en-tête avec retour, réglages, appareil photo et **Ajouter**. Utiliser les onglets de Home Assistant pour **Ma cave**, **Sommelier**, **Historique** et **Statistiques**. Sur [mobile](captures/navigation-mobile.webp), ils restent en bas de l’écran, au-dessus de la zone réservée aux gestes. Sur ordinateur, ils restent en haut. Le retour du navigateur retrouve l’onglet précédent.
 - Reprendre le bleu du thème Home Assistant pour les actions principales et la sélection. Utiliser des boutons ronds pastel pour le stock et associer un libellé aux couleurs de maturité. Suivre le thème clair ou sombre et privilégier les [composants natifs](../AGENTS.md).
 - Ouvrir **Ma cave** en grille par défaut. Les réglages permettent de choisir **Grille**, **Liste** ou **Clayettes** au démarrage et d’afficher les mesures disponibles. La capacité et les capteurs de température et d’humidité sont facultatifs. Ne jamais afficher de valeur fictive si une mesure manque.
 
@@ -59,7 +59,7 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](captures
 
 ### Fiche et mouvements
 
-- Ouvrir la fiche en [pleine page sur mobile](maquettes/mobile-fiche.webp) ou dans un [volet à droite sur ordinateur](maquettes/ordinateur-fiche.webp). Afficher le stock par clayette, la valeur d’achat connue, la garde estimée, le service, les accords et la dégustation personnelle. Chaque clayette ouvre le plan sur le vin sélectionné.
+- Sur [mobile](captures/volet-mobile.webp), ouvrir la fiche dans le volet inférieur de Home Assistant en position haute. Sur [ordinateur](captures/volet-ordinateur.webp), ouvrir le volet à droite et permettre d’en ajuster la largeur à la souris ou avec les flèches du clavier. Afficher le stock par clayette, la valeur d’achat connue, la garde estimée, le service, les accords et la dégustation personnelle. Chaque clayette ouvre le plan sur le vin sélectionné.
 - **Ajouter** crée une référence ou complète un stock existant. Une référence peut occuper plusieurs clayettes. Une couleur, un millésime ou un format différent constitue une référence distincte. Permettre de corriger les informations, le prix et la note. Annuler une modification laisse la fiche intacte.
 - En grille et en liste, **−** enregistre une dégustation et **+** ajoute une bouteille. Si l’emplacement est ambigu, demander la clayette. Sur le plan, **Ouvrir ici** ne retire une bouteille que de la clayette sélectionnée. La fiche permet aussi d’offrir une bouteille.
 - Vérifier le stock et, si elle est renseignée, la capacité de la clayette avant chaque écriture. Si la place manque, proposer un autre emplacement disponible sans déplacer de bouteille automatiquement.

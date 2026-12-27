@@ -113,9 +113,17 @@ Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’u
 
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 
+## Navigation
+
+Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
+
+Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, faites glisser le bord gauche du volet ou utilisez les flèches du clavier quand la poignée est sélectionnée. Un double-clic sur la poignée rétablit la largeur initiale.
+
+Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/navigation-mobile.webp) · [Fiche sur mobile](docs/captures/volet-mobile.webp) · [Fiche sur ordinateur](docs/captures/volet-ordinateur.webp)
+
 ## Maquettes
 
-Les maquettes ci-dessous illustrent les parcours avec une cave fictive de 32 bouteilles. Dans ces maquettes, la lecture des étiquettes et les réponses du sommelier sont simulées.
+Les maquettes ci-dessous illustrent les parcours envisagés avec une cave fictive de 32 bouteilles. Les [captures de l’intégration](#navigation) montrent la navigation actuelle. Dans ces maquettes, la lecture des étiquettes et les réponses du sommelier sont simulées.
 
 ### Ma cave
 

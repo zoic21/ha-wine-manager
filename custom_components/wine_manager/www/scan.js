@@ -334,9 +334,9 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const purchased = p.form([purchaseDate]);
   const optIn = p.form([{ name: "useSuggestions", selector: { boolean: {} } }], { useSuggestions: false });
   const suggestionBox = el(
-    "details",
-    { className: "scan-suggestions" },
-    el("summary", {}, icon("creation"), "Suggestions de l’IA"),
+    "ha-expansion-panel",
+    { className: "scan-suggestions", header: "Suggestions de l’IA" },
+    icon("creation", "leading-icon"),
     ...Object.entries(suggestions)
       .filter(([key]) => !(key in taste) && key !== "aromas")
       .map(([key, v]) =>
@@ -557,9 +557,9 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
     "Sous 50 %, le vin est écarté pour ce plat. Laissez vide pour le choix automatique.",
   );
   const section = el(
-    "details",
-    { className: "scan-suggestions score-editor" },
-    el("summary", {}, icon("silverware-fork-knife"), "Accords par plat (%)"),
+    "ha-expansion-panel",
+    { className: "scan-suggestions score-editor", header: "Accords par plat (%)" },
+    icon("silverware-fork-knife", "leading-icon"),
     status,
     scoreForm,
   );
@@ -568,7 +568,7 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   const info = el("small", { ariaLive: "polite" });
   const complete = button("Compléter avec l’IA", () => request(true, info), "outlined", "creation");
   const estimate = button("Estimer avec l’IA", () => request(false, status), "outlined", "creation");
-  const review = el("details", { hidden: true, ariaLive: "polite" });
+  const review = el("ha-expansion-panel", { hidden: true, ariaLive: "polite" });
   let proposed = {};
   const undo = button(
     "Retirer",
@@ -641,10 +641,8 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
       );
       message.textContent = "";
       review.hidden = undo.hidden = false;
-      review.replaceChildren(
-        el("summary", {}, "À vérifier · " + groups.size + (groups.size === 1 ? " rubrique" : " rubriques")),
-        el("small", {}, [...groups].join(", ")),
-      );
+      review.header = "À vérifier · " + groups.size + (groups.size === 1 ? " rubrique" : " rubriques");
+      review.replaceChildren(el("small", {}, [...groups].join(", ")));
     } catch {
       message.textContent = "Estimation indisponible. Réessayez ou continuez la saisie.";
     } finally {

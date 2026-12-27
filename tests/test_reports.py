@@ -140,9 +140,11 @@ async def test_reports(wine_server, page):
     await panel.get_by_role("button", name="Voir l’historique").click()
     await expect(panel.locator(".movement")).to_have_count(1)
     await expect(panel.locator(".movement")).to_contain_text("Cadeau")
-    await panel.locator(".movement").press("Enter")
-    await expect(panel.locator(".drawer")).to_contain_text("Les Terrasses")
-    await expect(panel.locator(".drawer")).not_to_contain_text("Ouvrir une bouteille")
+    await panel.locator(".movement").get_by_role("button").press("Enter")
+    await expect(panel.locator("ha-card.drawer")).to_contain_text("Les Terrasses")
+    await expect(panel.locator("ha-card.drawer")).not_to_contain_text(
+        "Ouvrir une bouteille"
+    )
     await page.keyboard.press("Escape")
     await panel.locator(".journal ha-dropdown").get_by_role("button").click()
     await page.get_by_role("menuitem", name="Toutes les dates").click()
@@ -204,8 +206,12 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     await expect(panel.locator(".deadlines")).to_contain_text("À préciser")
     await panel.get_by_role("link", name="Historique").click()
     await panel.locator(".movement").first.click()
-    await expect(panel.locator(".drawer")).to_contain_text("0 bouteilles en cave")
-    await expect(panel.locator(".drawer")).not_to_contain_text("Ouvrir une bouteille")
+    await expect(panel.locator("ha-card.drawer")).to_contain_text(
+        "0 bouteilles en cave"
+    )
+    await expect(panel.locator("ha-card.drawer")).not_to_contain_text(
+        "Ouvrir une bouteille"
+    )
     await expect(
-        panel.locator(".drawer").get_by_role("button", name="Ajouter")
+        panel.locator("ha-card.drawer").get_by_role("button", name="Ajouter")
     ).to_be_visible()

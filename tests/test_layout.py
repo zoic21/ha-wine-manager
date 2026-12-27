@@ -4,7 +4,7 @@ import os
 
 import pytest
 from playwright.async_api import async_playwright, expect
-from test_cellar import WINE, change
+from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
 
 
@@ -45,7 +45,7 @@ async def test_long_labels_and_large_stock(wine_server):
         await panel.get_by_role("button", name="Effacer", exact=True).click()
         await expect(panel.locator(".face")).to_have_count(1)
 
-        await panel.get_by_role("button", name="Liste", exact=True).click()
+        await panel.get_by_role("radio", name="Liste", exact=True).click()
         await check_width(panel)
         assert await panel.locator(".step strong").evaluate(
             "amount => amount.getClientRects().length === 1"
@@ -88,3 +88,46 @@ async def test_long_labels_and_large_stock(wine_server):
         await expect(panel.locator(".breakdown")).to_contain_text(wine["region"])
         await check_width(panel)
         await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_navigation_and_sheet(wine_server, page):
+    """Keep the last controls above the tab bar and the open wine across layout changes."""
+
+    hass, entry, url = wine_server
+    await example(entry.runtime_data)
+    panel = await open_panel(page, hass, url, group="system-users")
+    nav = panel.locator("hass-tabs-subpage").get_by_role("navigation")
+    await panel.locator("main").evaluate(
+        "el => el.scrollIntoView({block: 'end', behavior: 'instant'})"
+    )
+    footer = await panel.locator(".pagination").bounding_box()
+    assert footer["y"] + footer["height"] <= (await nav.bounding_box())["y"] + 1
+    await panel.locator(".face").first.click()
+    drawer = panel.locator("ha-card.drawer")
+    sheet = panel.locator("ha-bottom-sheet").get_by_role("dialog", name="Fiche du vin")
+    await expect(sheet).to_be_in_viewport()
+    await page.set_viewport_size({"width": 1280, "height": 800})
+    await expect(
+        drawer.get_by_role("separator", name="Largeur de la fiche")
+    ).to_be_visible()
+    await expect(sheet).to_have_count(0)
+    await page.set_viewport_size({"width": 390, "height": 844})
+    await expect(sheet).to_be_in_viewport()
+    await expect(drawer).to_contain_text("Les Terrasses")
+    await expect(drawer.get_by_role("button", name="Modifier le vin")).to_have_count(0)
+    await page.keyboard.press("Escape")
+    await expect(drawer).to_have_count(0)
+    await page.goto(
+        url + "/wine-manager/sommelier/discussion", wait_until="domcontentloaded"
+    )
+    await expect(panel.locator(".chat-head")).to_be_visible()
+    await expect(nav.get_by_role("link", name="Sommelier")).to_have_attribute(
+        "aria-current", "page"
+    )
+    await nav.get_by_role("link", name="Ma cave").click()
+    await page.reload(wait_until="domcontentloaded")
+    await expect(nav.get_by_role("link", name="Ma cave")).to_have_attribute(
+        "aria-current", "page"
+    )
+    await expect(panel.locator(".face").first).to_be_visible()

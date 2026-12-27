@@ -9,6 +9,7 @@ import {
   icon,
   iconButton,
   label,
+  listItem,
   maturity,
   maturityIcons,
   norm,
@@ -85,14 +86,12 @@ async function load(p, host, query, draw) {
 
 function wineRow(p, id, caption, badge) {
   const w = p.data.wines[id];
-  return el(
-    "button",
-    { className: "wine-row", title: description(w), onclick: () => p.details(id) },
-    label(w),
-    el("span", { className: "row-name" }, el("strong", {}, shortTitle(w)), el("small", {}, caption)),
-    badge,
-    icon("chevron-right"),
-  );
+  const row = listItem(shortTitle(w), () => p.details(id), label(w), badge, icon("chevron-right"));
+  row.title = description(w);
+  row.className = "wine-row";
+  row.wrapSupportingText = true;
+  row.append(el("span", { slot: "supporting-text" }, caption));
+  return row;
 }
 
 export function historyPage(p) {
@@ -149,6 +148,7 @@ export function historyPage(p) {
     );
     count.textContent = total + " au total";
     const actions = { add: "Entrée", import: "Import", drink: "Dégustation", gift: "Cadeau" };
+    const movements = el("ha-list-nav", { ariaLabel: "Mouvements" });
     for (const item of items) {
       const caption = [
         actions[item.action],
@@ -165,9 +165,10 @@ export function historyPage(p) {
         el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
       );
       row.classList.add("movement");
-      list.append(row);
+      movements.append(row);
     }
-    if (!total) list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));
+    if (total) list.append(movements);
+    else list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));
     const pages = Math.ceil(total / size);
     if (pages > 1) {
       const prev = iconButton("Page précédente", "chevron-left", () => filter({ page: page - 1 }));
@@ -430,10 +431,12 @@ function deadlines(p, wines) {
   );
   const soon = wines.toSorted(([, a], [, b]) => (a.end || Infinity) - (b.end || Infinity)).slice(0, 3);
   if (!soon.length) card.append(el("p", { className: "no-report" }, "Aucune bouteille en cave."));
+  const deadlines = el("ha-list-nav", { ariaLabel: "Fin de garde estimée" });
   for (const [id, w] of soon)
-    card.append(
+    deadlines.append(
       wineRow(p, id, bottles(quantity(w)), el("span", { className: "stage" + maturity(w) }, w.end || "À préciser")),
     );
+  if (soon.length) card.append(deadlines);
   return card;
 }
 
