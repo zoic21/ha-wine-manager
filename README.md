@@ -4,7 +4,7 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
-**Préversion 0.5.0-dev.5** — [Retrouvez les onglets en bas sur mobile et la fiche redimensionnable sur ordinateur](#navigation).
+**Préversion 0.5.0-dev.6** — [Le menu et la flèche de retour suivent les règles de navigation de Home Assistant](#navigation).
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -12,8 +12,8 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.5.0-dev.5`.
-- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.5.0-dev.5.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager, affichez les préversions et téléchargez `0.5.0-dev.6`.
+- **Manuellement** — extrayez l’[archive de la préversion](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/0.5.0-dev.6.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 
@@ -114,6 +114,8 @@ Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’u
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 
 ## Navigation
+
+Avec un compte administrateur, le menu de Home Assistant apparaît quand la barre latérale est masquée. Pour les autres comptes, Home Assistant gère la flèche de retour. Après un changement d’onglet, cette flèche ramène à l’onglet précédent.
 
 Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
 

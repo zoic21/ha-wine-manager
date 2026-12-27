@@ -1,5 +1,15 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.6
+
+**Menu et flèche de retour**
+
+- Avec un compte administrateur, le menu de Home Assistant remplace la flèche permanente quand la barre latérale est masquée.
+- Avec un compte standard, la flèche de retour de Home Assistant permet de revenir à l’onglet précédent. Essayez de passer de **Ma cave** à **Historique**, puis touchez la flèche.
+- Sur les petits écrans, le titre et les boutons de l’en-tête restent séparés.
+
+**Mise à jour** — Sélectionnez `0.5.0-dev.6` dans les préversions de Wine Manager sur HACS, puis redémarrez Home Assistant. Aucune migration de la cave n’est nécessaire.
+
 ## 0.5.0-dev.5
 
 **Navigation et fiches**
