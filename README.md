@@ -31,6 +31,14 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Choisir le nombre de vins par page
+
+Dans **Ma cave → Liste**, ouvrez le menu **par page** au-dessus des vins, à droite du compteur. Choisissez **5, 10, 20, 50 ou 100** vins par page ou **Tous les vins** pour afficher tous les résultats de la recherche et des filtres. En mode **Auto**, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
+
+Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et les clayettes gardent leur présentation.
+
+Captures de Home Assistant avec une cave fictive · [Menu sur mobile](docs/captures/liste-mobile.png) · [Liste sur ordinateur](docs/captures/liste-ordinateur.png)
+
 ## Noter un vin à l’ouverture
 
 La bouteille est déjà déduite du stock quand la question **Qu’avez-vous pensé de ce vin ?** apparaît. Choisissez une à cinq étoiles, ajoutez un commentaire si vous le souhaitez puis enregistrez. Un deuxième appui sur la même étoile retire un demi-point.

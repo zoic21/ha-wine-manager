@@ -14,6 +14,7 @@ import {
   listItem,
   maturity,
   maturityIcons,
+  menu,
   norm,
   openCave,
   orders,
@@ -54,20 +55,6 @@ function choices(name, options, value, select) {
     select(control.value);
   });
   return control;
-}
-
-function menu(options, value, select) {
-  const trigger = button(options.find(([key]) => key === value)[1], null, "outlined");
-  trigger.slot = "trigger";
-  trigger.append(icon("chevron-down", "end"));
-  const dropdown = el(
-    "ha-dropdown",
-    { placement: "bottom-end" },
-    trigger,
-    ...options.map(([key, text]) => el("ha-dropdown-item", { value: key }, text)),
-  );
-  dropdown.addEventListener("wa-select", (e) => select(e.detail.item.value));
-  return dropdown;
 }
 
 async function load(p, host, query, draw) {

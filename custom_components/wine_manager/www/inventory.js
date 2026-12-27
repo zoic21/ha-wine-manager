@@ -69,6 +69,20 @@ export function button(text, onclick, appearance = "plain", glyph) {
   return btn;
 }
 
+export function menu(options, value, select) {
+  const trigger = button(options.find(([key]) => key === value)[1], null, "outlined");
+  trigger.slot = "trigger";
+  trigger.append(icon("chevron-down", "end"));
+  const dropdown = el(
+    "ha-dropdown",
+    { placement: "bottom-end" },
+    trigger,
+    ...options.map(([key, text]) => el("ha-dropdown-item", { value: key }, text)),
+  );
+  dropdown.addEventListener("wa-select", (e) => select(e.detail.item.value));
+  return dropdown;
+}
+
 export function listItem(headline, onclick, start, ...end) {
   start.slot = "start";
   for (const item of end) item.slot = "end";
@@ -259,8 +273,46 @@ function missingFields(w) {
   return keys.map((key) => fields[key]);
 }
 
+const listSizes = ["5", "10", "20", "50", "100"];
+const listKey = (p) => "wine-manager.list-size." + p._hass.user.id;
+const autoSize = (p) => p.clientWidth < 650 ? 5 : 10;
+
+function savedListSize(p) {
+  try {
+    const value = localStorage.getItem(listKey(p));
+    if (value === "all" || listSizes.includes(value)) return value;
+  } catch {
+    // Storage can be disabled in an embedded browser.
+  }
+  return "auto";
+}
+
+function listSizeMenu(p) {
+  const options = [
+    ["auto", "Auto · " + autoSize(p) + " par page"],
+    ...listSizes.map((n) => [n, n + " par page"]),
+    ["all", "Tous les vins"],
+  ];
+  return menu(options, p.listSize, (value) => {
+    if (value === p.listSize) return;
+    p.listSize = value;
+    try {
+      localStorage.setItem(listKey(p), value);
+    } catch {
+      // Keep the choice for this session.
+    }
+    results(p);
+    const trigger = p.results.querySelector(".list-options ha-button");
+    trigger.updateComplete.then(() => trigger.focus({ preventScroll: true }));
+  });
+}
+
 export function pageSize(p) {
-  if (p.view === "list") return p.clientWidth < 650 ? 5 : 10;
+  if (p.view === "list") {
+    p.listSize ??= savedListSize(p);
+    if (p.listSize === "all") return Number.MAX_SAFE_INTEGER;
+    return p.listSize === "auto" ? autoSize(p) : Number(p.listSize);
+  }
   return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
 }
 
@@ -283,11 +335,24 @@ export function results(p) {
       return quantity(b) - quantity(a);
     });
   const limit = pageSize(p);
+  // Keep the first wine of the previous page in view when changing page size.
+  if (p.view === "list" && p.index && p.limit !== limit)
+    p.index = Math.floor((p.index * p.limit) / limit);
   p.limit = limit;
   const pages = Math.ceil(items.length / limit);
   p.index = Math.min(p.index, Math.max(0, pages - 1));
+  if (!items.length)
+    return p.results.replaceChildren(
+      el(
+        "ha-card",
+        { className: "empty" },
+        icon("magnify"),
+        el("h2", {}, "Aucun résultat"),
+        button("Effacer les filtres", () => p.reset()),
+      ),
+    );
   const box = el("div", { className: p.view });
-  if (p.view === "list" && items.length)
+  if (p.view === "list")
     box.append(
       el(
         "div",
@@ -297,11 +362,15 @@ export function results(p) {
     );
   for (const pair of items.slice(limit * p.index, limit * (p.index + 1))) box.append(card(p, pair));
   const count = items.reduce((n, [, w]) => n + quantity(w), 0);
-  const footer = el(
-    "div",
-    { className: "pagination" },
-    el("span", {}, bottles(count) + " · " + items.length + (items.length === 1 ? " référence" : " références")),
-  );
+  const unit = p.view === "list" ? "vin" : "référence";
+  const summary = el("span", {}, bottles(count) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
+  const footer = el("div", { className: "pagination" });
+  if (p.view === "list") {
+    p.results.replaceChildren(el("div", { className: "line list-options" }, summary, listSizeMenu(p)), box);
+  } else {
+    p.results.replaceChildren(box);
+    footer.append(summary);
+  }
   if (pages > 1) {
     const go = (page) => {
       p.index = page;
@@ -310,17 +379,7 @@ export function results(p) {
     };
     footer.append(...pageButtons(p.index, pages, go));
   }
-  p.results.replaceChildren(box, footer);
-  if (!items.length)
-    p.results.replaceChildren(
-      el(
-        "ha-card",
-        { className: "empty" },
-        icon("magnify"),
-        el("h2", {}, "Aucun résultat"),
-        button("Effacer les filtres", () => p.reset()),
-      ),
-    );
+  if (footer.childNodes.length) p.results.append(footer);
 }
 
 export function capacity(p) {

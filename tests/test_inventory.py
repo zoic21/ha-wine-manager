@@ -919,3 +919,75 @@ async def test_edit_long_domain(wine_server, page):
     assert saved["producer"] == name
     for field in wine.keys() - {"producer"}:
         assert saved[field] == wine[field]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_list_page_size(wine_server, page):
+    """Page size is local to the list and may be changed in read-only mode."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=3)
+    (rack,) = cellar.data["racks"]
+    for year in range(2000, 2012):
+        await change(
+            cellar, "create", wine=dict(WINE, vintage=year), rack=rack, quantity=1
+        )
+    before = cellar.data
+    panel = await open_panel(page, hass, url, group="system-users")
+    listing = panel.get_by_role("radio", name="Liste", exact=True)
+    control = panel.locator(".list-options").get_by_role("button")
+    rows = panel.locator(".list .wine")
+    auto = 5 if page.viewport_size["width"] < 650 else 10
+
+    async def choose(label):
+        await control.click()
+        await page.get_by_role("menuitem", name=label, exact=True).click()
+
+    await expect(control).to_have_count(0)
+    await listing.click()
+    await expect(rows).to_have_count(auto)
+    await check_width(panel)
+    await control.press("Enter")
+    await expect(
+        page.get_by_role("menuitem", name=f"Auto · {auto} par page")
+    ).to_be_focused()
+    await page.keyboard.press("ArrowDown")
+    await expect(
+        page.get_by_role("menuitem", name="5 par page", exact=True)
+    ).to_be_focused()
+    await page.keyboard.press("Enter")
+    await expect(control).to_have_accessible_name("5 par page")
+    await expect(rows).to_have_count(5)
+    await expect(control).to_be_focused()
+    next_page = panel.get_by_role("button", name="Page suivante")
+    await next_page.click()
+    await next_page.click()
+    await expect(rows).to_have_count(3)
+    await choose("10 par page")
+    await expect(panel.locator(".pagination")).to_contain_text("2 / 2")
+    await expect(rows.first).to_contain_text("2009")
+    await choose("Tous les vins")
+    await expect(rows).to_have_count(13)
+    await expect(next_page).to_have_count(0)
+    await check_width(panel)
+    search = panel.get_by_role("searchbox", name="Rechercher un vin")
+    await search.fill("200")
+    await expect(rows).to_have_count(10)
+    await choose("5 par page")
+    await expect(rows).to_have_count(5)
+    await expect(search).to_have_value("200")
+    await expect(panel.locator(".pagination")).to_contain_text("1 / 2")
+    await panel.get_by_role("radio", name="Grille", exact=True).click()
+    await expect(control).to_have_count(0)
+    await expect(panel.locator(".grid .wine")).to_have_count(4 if auto == 5 else 8)
+    await page.reload(wait_until="domcontentloaded")
+    await listing.click()
+    await expect(control).to_have_accessible_name("5 par page")
+    await expect(rows).to_have_count(5)
+    await choose(f"Auto · {auto} par page")
+    await expect(rows).to_have_count(auto)
+    await page.set_viewport_size({"width": 1280 if auto == 5 else 390, "height": 850})
+    await expect(rows).to_have_count(10 if auto == 5 else 5)
+    await check_width(panel)
+    assert cellar.data is before
