@@ -273,10 +273,11 @@ async def test_filters_and_read_only(wine_server):
         panel = await open_panel(page, hass, url, group="system-users")
         await expect(panel.get_by_role("button", name="Ajouter")).to_have_count(0)
         await expect(panel.locator(".step ha-icon-button")).to_have_count(0)
-        error = await panel.evaluate(
-            """async (p,request)=>{
+        try_request = """async (p,request)=>{
           try{await p._hass.callWS(request);return "allowed"}catch(err){return err.code}
-        }""",
+        }"""
+        error = await panel.evaluate(
+            try_request,
             {
                 "type": "wine_manager/write",
                 "revision": cellar.data["revision"],
@@ -289,6 +290,11 @@ async def test_filters_and_read_only(wine_server):
             },
         )
         assert error == "unauthorized"
+        for action in ("status", "start", "stop"):
+            error = await panel.evaluate(
+                try_request, {"type": "wine_manager/complete_all", "action": action}
+            )
+            assert error == "unauthorized"
         await panel.get_by_role("button", name="Page suivante").click()
         await panel.locator(".face").first.click()
         await panel.get_by_role("button", name="Retour à la cave").click()

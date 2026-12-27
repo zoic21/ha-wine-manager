@@ -82,6 +82,18 @@ La demande de complément utilise la description du vin, les conseils, les accor
 
 Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Champ Source sur ordinateur](docs/captures/source-ordinateur.webp) · [Édition mobile](docs/captures/edition-cepages-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
 
+### Compléter tous les vins avec l’IA
+
+Dans **Réglages → Compléter tous les vins**, vérifiez le nombre de fiches puis appuyez sur **Lancer**. Cette commande réservée aux administrateurs parcourt toute la cave, y compris les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches, même si les bouteilles occupent plusieurs clayettes. Les demandes et les recherches web peuvent être facturées.
+
+**Lancer** autorise l’enregistrement automatique des compléments dans les champs vides, y compris **Source**. Les données existantes et les quantités sont conservées. Pour vérifier chaque suggestion avant de l’enregistrer, utilisez **Compléter avec l’IA** sur une fiche individuelle.
+
+Vous pouvez fermer le panneau et revenir au même endroit pour suivre le traitement ou consulter le bilan. **Arrêter** laisse finir la demande en cours et enregistre les résultats obtenus. Wine Manager ignore les fiches modifiées entre-temps et les propositions qui créeraient un doublon. Une erreur de l’IA sur un vin ne bloque pas les suivants.
+
+Les résultats sont enregistrés toutes les dix fiches et à la fin du traitement. Un redémarrage de Home Assistant ou un rechargement de l’intégration interrompt le traitement et conserve les lots déjà enregistrés. **Nouvel aperçu** recalcule le nombre de fiches où il manque au moins un champ que l’IA peut proposer. Une fiche peut donc réapparaître, par exemple si le domaine ne publie pas de fiche technique.
+
+Captures de Home Assistant avec des vins fictifs et une IA simulée · [Confirmation sur mobile](docs/captures/completion-mobile.webp) · [Avancement sur ordinateur](docs/captures/completion-ordinateur.webp)
+
 ## Exporter et importer la cave
 
 Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le ZIP daté. Il contient `cave.json` et les photos originales JPEG ou PNG dans `photos/`. Une photo partagée entre plusieurs fiches figure une seule fois dans le ZIP.

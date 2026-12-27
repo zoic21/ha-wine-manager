@@ -20,8 +20,9 @@ from homeassistant.util.hass_dict import HassKey
 
 from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
+from .completion import Completion
 from .reports import report
-from .scan import PROFILE_INPUT, ScanView, estimate
+from .scan import PROFILE_INPUT, ScanView, estimate, profile_task
 from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
 from .tracker import TrackerView
 
@@ -38,6 +39,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, read_report)
     websocket_api.async_register_command(hass, sommelier)
     websocket_api.async_register_command(hass, estimate_scores)
+    websocket_api.async_register_command(hass, complete_all)
     hass.http.register_view(ScanView)
     hass.http.register_view(BackupView)
     hass.http.register_view(TrackerView)
@@ -68,6 +70,7 @@ async def async_setup(hass, config):
         "reports.js",
         "reports.css",
         "scan.js",
+        "completion.js",
         "inventory.css",
         "scan.css",
     )
@@ -106,6 +109,7 @@ async def async_setup_entry(hass, entry):
     )
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL))
     await cellar.load()
+    cellar.completion = Completion(cellar)
     entry.runtime_data = cellar
     entry.async_on_unload(
         async_track_time_change(
@@ -261,8 +265,7 @@ async def estimate_scores(hass, connection, msg):
     """Suggest meal scores or missing fields without saving a wine."""
     if not (cellar := current(hass, connection, msg)):
         return
-    options = cellar.entry.options
-    entity = options.get("profile_task") or options.get("label_task")
+    entity = profile_task(cellar.entry.options)
     profile = msg["profile"]
     complete = msg["complete"]
     if not entity or not (
@@ -272,13 +275,9 @@ async def estimate_scores(hass, connection, msg):
             msg["id"], "invalid", "Indiquez le domaine et configurez la tâche IA."
         )
         return
-    try:
-        async with asyncio.timeout(60):
-            suggestions = await estimate(
-                hass, entity, connection.context(msg), profile, complete
-            )
-    except Exception:  # noqa: BLE001 - Do not expose provider data.
-        suggestions = None
+    suggestions = await estimate(
+        hass, entity, connection.context(msg), profile, complete
+    )
     if suggestions is None:
         connection.send_error(
             msg["id"],
@@ -288,3 +287,29 @@ async def estimate_scores(hass, connection, msg):
         return
     cellar.remember_profile(connection.user.id, suggestions)
     connection.send_result(msg["id"], suggestions)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "wine_manager/complete_all",
+        vol.Required("action"): vol.In(["status", "start", "stop"]),
+        vol.Optional("revision"): whole,
+        vol.Optional("token"): ID,
+    }
+)
+@websocket_api.require_admin
+@callback
+def complete_all(hass, connection, msg):
+    """Only explicit, current confirmations may trigger paid AI calls."""
+    if not (cellar := current(hass, connection, msg)):
+        return
+    job = cellar.completion
+    try:
+        if msg["action"] == "start":
+            job.start(msg.get("revision"), msg.get("token"), connection.context(msg))
+        elif msg["action"] == "stop":
+            job.stop(msg.get("token"))
+    except (UnconfirmedWrite, ValueError) as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+    else:
+        connection.send_result(msg["id"], job.status())

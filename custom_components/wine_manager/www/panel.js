@@ -2,6 +2,7 @@ import { fields, clean, text, number, select, grid, group, purchaseDate } from "
 import { sommelier } from "./sommelier.js";
 import { importTracker } from "./tracker.js";
 import { exportCellar, importCellar } from "./backup.js";
+import { completeAll } from "./completion.js";
 import { wineFields } from "./catalog.js";
 import { scan, suggestionEditor } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
@@ -736,11 +737,14 @@ class WineManagerPanel extends HTMLElement {
       dialog.addEventListener("closed", () => show(this), { once: true });
       dialog.open = false;
     };
+    const complete = button("Compléter tous les vins", open(completeAll), "outlined", "creation");
     const download = button("Exporter la cave", () => exportCellar(this, download, error), "outlined", "download-outline");
     const restore = button("Importer la cave", open(importCellar), "outlined", "upload-outline");
     const migrate = button("Importer Wine Tracker", open(importTracker), "plain", "file-import-outline");
-    form.after(el("div", { className: "backup-actions" }, download, restore, migrate));
+    form.after(el("div", { className: "backup-actions" }, complete, download, restore, migrate));
     form.addEventListener("value-changed", () => {
+      complete.disabled = true;
+      complete.title = "Enregistrez les réglages avant de compléter les vins.";
       restore.disabled = migrate.disabled = true;
       restore.title = migrate.title = "Enregistrez les réglages avant l’import.";
     });
