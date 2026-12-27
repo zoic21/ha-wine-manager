@@ -1,5 +1,23 @@
 # Versions de Wine Manager
 
+## 1.1.0-dev.1
+
+**Attention, au premier redémarrage après la mise à jour, Wine Manager supprime définitivement les anciennes photos identifiées comme appartenant à la cave et leurs miniatures dans Home Assistant.** Si vous souhaitez garder une copie des photos des fiches, exportez la cave au format ZIP avec la version 1.0.0 avant la mise à jour. Les stocks, les clayettes, les dégustations et l’historique sont conservés.
+
+**Étiquettes et sauvegardes**
+
+- Le scanner IA reste disponible depuis l’appareil photo et la galerie. Wine Manager transmet le cadrage en mémoire à la tâche IA et le libère à la fin de la lecture, même en cas d’erreur ou d’annulation. Le fournisseur IA applique ses propres règles de conservation.
+- Toute la cave affiche les étiquettes générées localement, en style **Gravure** ou **Monogramme**. Le nettoyage inclut les anciens scans interrompus et préserve les images d’origine incertaine.
+- L’export de la cave produit un seul fichier JSON. Pour restaurer un ancien ZIP Wine Manager, extrayez `cave.json` et importez ce fichier. L’import Wine Tracker ignore les photos.
+
+**Autres nouveautés depuis la version 1.0.0**
+
+- Dans **Réglages**, complétez les fiches de toute la cave avec l’IA, y compris les liens vers les fiches techniques des domaines. Vérifiez et appliquez les corrections de domaine, de cuvée et de région en une fois.
+- Choisissez le nombre de vins par page dans la liste. Déplacez les bouteilles entre clayettes depuis le plan ou la fiche du vin.
+- La fiche d’édition est simplifiée. Notez une dégustation à l’ouverture ou retrouvez-la plus tard dans l’historique.
+
+Dans HACS, sélectionnez la préversion `1.1.0-dev.1`, puis redémarrez Home Assistant en conservant l’entrée Wine Manager existante.
+
 ## 1.0.0
 
 Première version stable de Wine Manager pour Home Assistant. La gestion de la cave, des clayettes et de l’historique fonctionne sans IA. La lecture des photos et les échanges avec un sommelier sont facultatifs.
