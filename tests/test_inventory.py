@@ -55,22 +55,43 @@ async def test_inventory(wine_server, width, scheme):
                 )
             ).to_be_visible()
             await expect(drawer.locator("footer")).to_be_in_viewport()
+            await expect(drawer.locator(".resize")).to_be_hidden()
         else:
             grip = drawer.get_by_role("separator", name="Largeur de la fiche")
             initial = (await drawer.bounding_box())["width"]
+            assert initial == 560
+            await expect(drawer).to_have_css("transition-duration", "0s")
+            await expect(grip).to_have_css("width", "24px")
+            assert await grip.evaluate("""el => {
+                const bar = getComputedStyle(el, '::after');
+                return bar.opacity === '0' && bar.width === '4px'
+                    && parseFloat(bar.height) === el.clientHeight;
+            }""")
             label = await drawer.locator(".cover").element_handle()
             label_size = await label.bounding_box()
             tile = await panel.locator(".grid .cover").first.element_handle()
-            await grip.press("ArrowLeft")
-            assert (await drawer.bounding_box())["width"] > initial
-            await grip.dblclick()
-            assert (await drawer.bounding_box())["width"] == initial
             pos = await grip.bounding_box()
             await page.mouse.move(pos["x"] + 12, pos["y"] + 80)
+            await page.wait_for_function(
+                "el => getComputedStyle(el, '::after').opacity === '1'",
+                arg=await grip.element_handle(),
+            )
             await page.mouse.down()
             await page.mouse.move(pos["x"] - 60, pos["y"] + 80, steps=8)
+            assert (await drawer.bounding_box())["width"] == initial + 72
+            await page.mouse.move(10, 200)
+            await expect(grip).to_have_attribute("aria-valuenow", "800")
+            await expect(grip).to_have_class("resize is-resizing")
             await page.mouse.up()
-            assert (await drawer.bounding_box())["width"] > initial
+            await expect(grip).to_have_class("resize")
+            await page.wait_for_function(
+                "el => getComputedStyle(el, '::after').opacity === '0'",
+                arg=await grip.element_handle(),
+            )
+            await grip.dblclick()
+            assert (await drawer.bounding_box())["width"] == initial
+            await grip.press("ArrowLeft")
+            assert (await drawer.bounding_box())["width"] == initial + 16
             assert (await label.bounding_box())["width"] == label_size["width"]
             assert await tile.evaluate("el => el.isConnected")
         await page.keyboard.press("Escape")

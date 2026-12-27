@@ -236,7 +236,7 @@ Avec un compte administrateur, le menu de Home Assistant apparaît quand la barr
 
 Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
 
-Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, faites glisser le bord gauche du volet ou utilisez les flèches du clavier quand la poignée est sélectionnée. Un double-clic sur la poignée rétablit la largeur initiale.
+Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
 
 Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/gravure-mobile.png) · [Fiche sur mobile](docs/captures/volet-mobile.webp) · [Fiche sur ordinateur](docs/captures/volet-ordinateur.webp)
 

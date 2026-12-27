@@ -747,50 +747,65 @@ export function tasteProfile(w) {
   return section;
 }
 
-function resizeHandle(p, drawer) {
-  const grip = el("div", {
-    className: "resize", role: "separator", ariaLabel: "Largeur de la fiche", ariaOrientation: "vertical", tabIndex: 0,
-  });
+function setupResize(panel, drawer, handle) {
+  let max;
   const resize = (width) => {
-    const max = Math.max(360, p.clientWidth - 300);
     const value = Math.max(360, Math.min(Math.round(width), max));
-    // Keep resize invalidation inside the dialog, away from the label grid.
-    p.drawerWidth = value;
-    drawer.style.setProperty("--wine-width", value + "px");
-    grip.ariaValueMin = "360";
-    grip.ariaValueMax = String(max);
-    grip.ariaValueNow = String(value);
+    // Keep layout work inside the drawer while the pointer moves.
+    drawer.style.setProperty("--drawer-width", value + "px");
+    handle.ariaValueNow = String(value);
+    return value;
   };
-  grip.onpointerdown = (event) => {
-    if (event.button !== 0) return;
+  const fit = () => {
+    // Alert Manager leaves room for the page on wide screens.
+    const available = window.innerWidth > 1000 ? panel.clientWidth - 384 : window.innerWidth - 64;
+    max = Math.max(360, Math.min(800, available));
+    handle.ariaValueMax = String(max);
+    resize(panel.drawerWidth ?? 560);
+  };
+  handle.ariaValueMin = "360";
+  handle.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
-    grip.focus({ preventScroll: true });
-    grip.setPointerCapture(event.pointerId);
-    const start = drawer.offsetWidth + event.clientX;
-    grip.onpointermove = (move) => resize(start - move.clientX);
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("is-resizing");
+    const start = drawer.getBoundingClientRect().width + event.clientX;
+    handle.onpointermove = (move) => {
+      if (move.pointerId === event.pointerId) panel.drawerWidth = resize(start - move.clientX);
+    };
   };
-  grip.onlostpointercapture = () => (grip.onpointermove = null);
-  grip.onkeydown = (event) => {
+  handle.onlostpointercapture = () => {
+    handle.classList.remove("is-resizing");
+    handle.onpointermove = null;
+  };
+  handle.onkeydown = (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    resize(drawer.offsetWidth + (event.key === "ArrowLeft" ? 24 : -24));
+    panel.drawerWidth = resize(drawer.offsetWidth + (event.key === "ArrowLeft" ? 16 : -16));
   };
-  grip.ondblclick = () => resize(460);
-  resize(p.drawerWidth ?? drawer.offsetWidth);
-  return grip;
+  handle.ondblclick = () => {
+    panel.drawerWidth = 560;
+    fit();
+  };
+  fit();
+  const observer = new ResizeObserver(fit);
+  observer.observe(panel);
+  return observer;
 }
 
 function showDrawer(p, id, card) {
   const opener = p.shadowRoot.activeElement;
   const title = "Fiche du vin";
-  let host;
+  let host, resize;
   const close = () => {
     if (p.drawer?.card !== card) return;
     p.drawer = undefined;
+    resize?.disconnect();
     host.remove();
     opener?.focus({ preventScroll: true });
   };
   const place = () => {
+    resize?.disconnect();
     host?.remove();
     card.querySelector(".resize")?.remove();
     if (p.narrow) {
@@ -803,11 +818,15 @@ function showDrawer(p, id, card) {
       host = el("dialog", { className: "drawer-frame", ariaLabel: title }, card);
       host.oncancel = close;
       host.onclick = (event) => {
-        if (event.target === host && event.clientX < host.getBoundingClientRect().left) close();
+        if (event.target === host) close();
       };
       p.shadowRoot.append(host);
       host.showModal();
-      card.prepend(resizeHandle(p, host));
+      const handle = el("div", {
+        className: "resize", role: "separator", ariaLabel: "Largeur de la fiche", ariaOrientation: "vertical", tabIndex: 0,
+      });
+      card.prepend(handle);
+      resize = setupResize(p, host, handle);
     }
   };
   p.drawer = { id, card, place, close };
