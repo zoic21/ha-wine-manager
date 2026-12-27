@@ -179,7 +179,7 @@ Captures de Home Assistant avec une cave fictive · [Viande blanche sur mobile](
 
 - Partir de six bouteilles, en ouvrir une et interrompre la vérification de l’écriture. Refuser les modifications jusqu’au rechargement. Retrouver cinq bouteilles, en ajouter deux et vérifier les sept bouteilles et les trois mouvements.
 - Recharger une cave dont le stockage est endommagé, puis absent. Éviter la création d’une cave vide. Après restauration, retrouver l’entrée d’intégration, les fiches, les quantités et le journal.
-- Charger une ancienne cave avec des photos. Retirer les références aux images du stockage et du panneau sans modifier les vins, les mouvements ni les anciens fichiers Home Assistant.
+- Charger une ancienne cave avec des photos. Après vérification de l’écriture de la cave sans liens vers les images, supprimer les originaux et leurs miniatures avec la bibliothèque d’images de Home Assistant. Inclure les images marquées au nom de cette cave, même sans lien, et les fichiers temporaires des scans interrompus. Conserver toute image d’origine incertaine. Vérifier les stocks et les mouvements après redémarrage. En cas d’échec de l’écriture, conserver les photos.
 
 ### Transfert de la cave Wine Manager
 

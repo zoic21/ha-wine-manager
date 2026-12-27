@@ -65,7 +65,9 @@ Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Grav
 
 La grille, la liste, les fiches et le sommelier affichent uniquement les étiquettes générées par Wine Manager. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le rendu est local, sans IA ni création de fichier par vin.
 
-Lors de la mise à jour, les anciennes fiches adoptent le style choisi. Wine Manager retire les liens vers les photos. Les fichiers déjà enregistrés dans la bibliothèque d’images de Home Assistant restent intacts.
+**Au premier démarrage après la mise à jour, Wine Manager supprime définitivement les anciennes photos de la cave et leurs miniatures dans Home Assistant.** Pour conserver une copie des photos des fiches, exportez la cave au format ZIP avec la version 1.0.0 avant de la mettre à jour.
+
+Le nettoyage intervient après vérification de la cave. Il inclut les images portant l’identifiant de cette cave, même si elles ont été détachées d’une fiche, et les fichiers temporaires laissés par un ancien scan interrompu. Les images dont l’origine est incertaine sont conservées. Les vins, les stocks, les dégustations et les sauvegardes existantes restent intacts.
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 

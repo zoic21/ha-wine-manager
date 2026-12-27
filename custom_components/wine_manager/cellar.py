@@ -17,6 +17,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .legacy import async_remove_photos
 from .nightly import NightlyBackups
 
 
@@ -477,8 +478,9 @@ class Cellar:
     async def load(self):
         initialized = self.entry.data.get("initialized")
         data = await self.store.async_load()
+        fresh = data is None
         if (
-            data is None
+            fresh
             and not initialized
             and not await self.hass.async_add_executor_job(
                 has_storage, Path(self.store.path)
@@ -494,15 +496,25 @@ class Cellar:
         clean = await self.hass.async_add_executor_job(without_photos, data)
         if clean is not data:
             await self._persist(clean, data)
-            data = clean
-        if not initialized:
+        # A previous dev build already removed the links, but left the files.
+        if (
+            not initialized
+            or not self.entry.data.get("photos_cleaned")
+            or clean is not data
+        ):
+            cleaned = fresh or await async_remove_photos(self.hass, self.entry, data)
             self.hass.config_entries.async_update_entry(
-                self.entry, data={**self.entry.data, "initialized": True}
+                self.entry,
+                data={
+                    **self.entry.data,
+                    "initialized": True,
+                    "photos_cleaned": cleaned,
+                },
             )
         self._ratings = await self.hass.async_add_executor_job(
             tasting_summary, data["history"]
         )
-        self.data = data
+        self.data = clean
         self.uncertain = False
 
     def snapshot(self):
