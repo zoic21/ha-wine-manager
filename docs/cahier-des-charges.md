@@ -150,6 +150,14 @@ Captures de Home Assistant avec une cave fictive · [Viande blanche sur mobile](
 - Recharger une cave dont le stockage est endommagé, puis absent. Éviter la création d’une cave vide. Après restauration, retrouver l’entrée d’intégration, les fiches, les quantités, le journal et les photos.
 - Vérifier qu’un import à l’issue incertaine conserve ses photos. Remplacer une étiquette et contrôler que les images partagées ou d’origine inconnue restent disponibles.
 
+### Transfert de la cave Wine Manager
+
+Depuis les réglages, un administrateur peut exporter un ZIP daté et le restaurer sur une autre installation. Le fichier `cave.json` contient le format `wine_manager`, la version 1, la date d’export, les fiches, les clayettes et le journal. Chaque fiche illustrée désigne un original du dossier `photos/`. Les références épuisées, les annulations et les prix sont conservés. Les utilisateurs, les révisions techniques, les conversations et les réglages Home Assistant restent locaux.
+
+**Recette** — Vérifier l’aperçu sans écriture sur une cave vide et une cave remplie. Exiger une confirmation explicite pour remplacer cette dernière. Refuser les comptes non administrateurs, les données incohérentes, les photos manquantes, une capacité insuffisante et une confirmation devenue obsolète. Comparer les stocks par clayette, l’historique, les statistiques et les originaux après rechargement. Une erreur de stockage ne doit pas laisser de fiche sans photo ni effacer l’ancienne cave.
+
+Captures dans Home Assistant avec une cave fictive · [Commandes mobiles](captures/sauvegarde-mobile.png) · [Restauration mobile](captures/restauration-mobile.png) · [Restauration sur ordinateur](captures/restauration-ordinateur.png)
+
 ## Reprise de Wine Tracker
 
 Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine, la couleur et l’emplacement ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les étiquettes et les accords textuels. Le stock actuel est ventilé par emplacement. Quand le producteur est absent, reprendre le nom du vin comme domaine, laisser la cuvée vide et signaler le nombre de cas dans l’aperçu. Vérifier également les anciennes fiches dont le nom seul était stocké comme cuvée avant d’importer. Les couleurs, les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. Conserver l’identité d’origine d’un vin importé quand sa fiche est complétée pour éviter de recompter ses bouteilles lors du réimport du même fichier. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.

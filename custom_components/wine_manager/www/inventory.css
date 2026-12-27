@@ -298,23 +298,25 @@ ha-list-item-button{overflow-wrap:anywhere;--ha-row-item-padding-block:11px}
 ha-list-item-button+ha-list-item-button{border-top:1px solid var(--divider-color)}
 ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){overflow-wrap:anywhere}
 .matches ha-icon{color:var(--primary-color);flex:none}
-.tracker, .tracker-sample { line-height: 1.45; overflow-wrap: anywhere; }
-.tracker p { max-width: none; margin: 0 0 14px; color: var(--secondary-text-color); font-size: 14px; }
-.tracker small, .tracker-sample small { display: block; color: var(--secondary-text-color); }
-.tracker small { margin-top: 8px; }
-.tracker .scan-stock, .tracker-sample .scan-suggestions { margin: 12px 0; }
-.tracker { container-type: inline-size; }
+.backup-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 8px; }
+.backup-actions ha-button:last-child { grid-column: 1 / -1; }
+.file-import, .tracker-sample { line-height: 1.45; overflow-wrap: anywhere; }
+.file-import p { max-width: none; margin: 0 0 14px; color: var(--secondary-text-color); font-size: 14px; }
+.file-import small, .tracker-sample small { display: block; color: var(--secondary-text-color); }
+.file-import small { margin-top: 8px; }
+.file-import .scan-stock, .tracker-sample .scan-suggestions { margin: 12px 0; }
+.file-import { container-type: inline-size; }
 @container (min-width: 500px) {
-  .tracker .scan-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .file-import .scan-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 }
 @container (max-width: 499px) {
-  .tracker .scan-stock div:nth-child(3) { border-left: none; }
+  .file-import .scan-stock div:nth-child(3) { border-left: none; }
 }
 .tracker-sample .line span { flex: 1; min-width: 0; }
 .tracker-sample .line:last-child { margin-bottom: 0; }
 .tracker-sample .line b { font-variant-numeric: tabular-nums; }
-.tracker + ha-form { margin-bottom: 0; --ha-input-padding-bottom: 0; }
-.tracker + ha-form[hidden] { display: none; }
+.file-import + ha-form { margin-bottom: 0; --ha-input-padding-bottom: 0; }
+.file-import + ha-form[hidden] { display: none; }
 
 .taste { display: grid; gap: 10px; overflow-wrap: anywhere; }
 .taste > div { display: grid; grid-template-columns: 6em 1fr 4.5em; gap: 6px; align-items: center; font-size: 13px; }

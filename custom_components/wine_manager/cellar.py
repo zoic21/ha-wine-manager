@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections import deque
+from contextlib import asynccontextmanager
 from datetime import date
 from operator import eq
 from pathlib import Path
@@ -10,6 +11,7 @@ from unicodedata import normalize
 from uuid import uuid4
 
 import probatio as vol
+from aiohttp.web_request import FileField
 from homeassistant.components import image_upload
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 from homeassistant.generated.countries import COUNTRIES
@@ -17,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from multidict import CIMultiDict, CIMultiDictProxy
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -420,25 +423,55 @@ class Cellar:
                 key = change.get("id") or previous["history"][-1]["wine"]
                 old = previous["wines"][key].get("image")
                 if old and old != candidate["wines"].get(key, {}).get("image"):
-                    await self._discard_label(old)
+                    await self._discard_labels({old})
             return result
 
-    async def _discard_label(self, image_id):
+    @asynccontextmanager
+    async def import_batch(self, candidate, capacity):
+        """Create labels under the same lock as the stock, then commit once."""
+        async with self.lock:
+            self.check_revision(candidate["revision"])
+            if self.entry.options.get("capacity") != capacity:
+                raise ValueError("La capacité a changé. Relancez l’import.")
+            previous = self.data
+            uploaded = set()
+
+            async def upload(photo, mime="image/jpeg"):
+                name = self.label_name + (".png" if mime == "image/png" else ".jpg")
+                file = FileField(
+                    "file", name, photo, mime, CIMultiDictProxy(CIMultiDict())
+                )
+                images = self.hass.data[image_upload.DOMAIN]
+                item = await images.async_create_item({"file": file})
+                uploaded.add(item["id"])
+                return item["id"]
+
+            try:
+                yield upload
+                await self.commit(candidate)
+            finally:
+                if self.data is not candidate and not self.uncertain:
+                    await self._discard_labels(uploaded)
+            old = {w["image"] for w in previous["wines"].values() if "image" in w}
+            await self._discard_labels(old)
+
+    async def _discard_labels(self, candidates):
         """Only remove our own, now unused labels after a confirmed change."""
+        if not candidates:
+            return
         images = self.hass.data[image_upload.DOMAIN]
-        item = images.data.get(image_id)
-        if not item or item.get("name") not in (
-            self.label_name + ".jpg",
-            self.label_name + ".png",
-        ):
-            return
-        if any(w.get("image") == image_id for w in self.data["wines"].values()):
-            return
-        try:
-            await images.async_delete_item(image_id)
-        except (HomeAssistantError, OSError, ValueError):
-            # Cleanup cannot turn a committed edit into a rejection.
-            _LOGGER.warning("Impossible de supprimer l’ancienne étiquette de la cave")
+        names = {self.label_name + ".jpg", self.label_name + ".png"}
+        used = {w.get("image") for w in self.data["wines"].values()}
+        for image_id in candidates - used:
+            if images.data.get(image_id, {}).get("name") not in names:
+                continue
+            try:
+                await images.async_delete_item(image_id)
+            except (HomeAssistantError, OSError, ValueError):
+                # Cleanup cannot turn a committed edit into a rejection.
+                _LOGGER.warning(
+                    "Impossible de supprimer l’ancienne étiquette de la cave"
+                )
 
     async def _persist(self, candidate, previous):
         # HA Store can log a failed write without raising. A cancelled or unreadable

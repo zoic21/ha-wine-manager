@@ -9,10 +9,7 @@ from zipfile import BadZipFile, ZipFile
 from zlib import error as ZlibError
 
 import probatio as vol
-from aiohttp.web_request import FileField
-from homeassistant.components import image_upload
 from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_admin
-from multidict import CIMultiDict, CIMultiDictProxy
 from PIL import Image, ImageOps
 
 from .cellar import (
@@ -279,30 +276,9 @@ def build_plan(data, stream, prices, capacity, user_id):
 
 
 async def save(cellar, data, photos, capacity):
-    """Keep uploaded images only if their matching inventory is committed."""
-    images = cellar.hass.data[image_upload.DOMAIN]
-    uploaded = []
-    async with cellar.lock:
-        cellar.check_revision(data["revision"])
-        if cellar.entry.options.get("capacity") != capacity:
-            raise ValueError("La capacité a changé. Relancez l’import.")
-        try:
-            for key, photo in photos.items():
-                file = FileField(
-                    "file",
-                    cellar.label_name + ".jpg",
-                    photo,
-                    "image/jpeg",
-                    CIMultiDictProxy(CIMultiDict()),
-                )
-                item = await images.async_create_item({"file": file})
-                uploaded.append(item["id"])
-                data["wines"][key]["image"] = item["id"]
-            await cellar.commit(data)
-        finally:
-            if cellar.data is not data and not cellar.uncertain:
-                for image_id in uploaded:
-                    await images.async_delete_item(image_id)
+    async with cellar.import_batch(data, capacity) as upload:
+        for key, photo in photos.items():
+            data["wines"][key]["image"] = await upload(photo)
 
 
 class TrackerView(HomeAssistantView):

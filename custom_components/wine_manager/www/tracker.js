@@ -54,7 +54,7 @@ export function importTracker(p) {
   form.before(
     el(
       "div",
-      { className: "tracker" },
+      { className: "file-import" },
       el(
         "p",
         {},

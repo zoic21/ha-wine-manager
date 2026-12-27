@@ -1,6 +1,7 @@
 import { fields, clean, text, number, select, grid, group, purchaseDate } from "./forms.js";
 import { sommelier } from "./sommelier.js";
 import { importTracker } from "./tracker.js";
+import { exportCellar, importCellar } from "./backup.js";
 import { wineFields } from "./catalog.js";
 import { scan, suggestionEditor } from "./scan.js";
 import { historyPage, statistics } from "./reports.js";
@@ -687,19 +688,17 @@ class WineManagerPanel extends HTMLElement {
     const error = el("ha-alert", { alertType: "error", hidden: true });
     const save = el("ha-button", { appearance: "accent", slot: "primaryAction", disabled: true }, "Enregistrer");
     dialog.prepend(error);
-    const migrate = button(
-      "Importer Wine Tracker",
-      () => {
-        dialog.addEventListener("closed", () => importTracker(this), { once: true });
-        dialog.open = false;
-      },
-      "outlined",
-      "file-import-outline",
-    );
-    form.after(migrate);
+    const open = (show) => () => {
+      dialog.addEventListener("closed", () => show(this), { once: true });
+      dialog.open = false;
+    };
+    const download = button("Exporter la cave", () => exportCellar(this, download, error), "outlined", "download-outline");
+    const restore = button("Importer la cave", open(importCellar), "outlined", "upload-outline");
+    const migrate = button("Importer Wine Tracker", open(importTracker), "plain", "file-import-outline");
+    form.after(el("div", { className: "backup-actions" }, download, restore, migrate));
     form.addEventListener("value-changed", () => {
-      migrate.disabled = true;
-      migrate.title = "Enregistrez les réglages avant l’import.";
+      restore.disabled = migrate.disabled = true;
+      restore.title = migrate.title = "Enregistrez les réglages avant l’import.";
     });
     footer.append(save);
     try {

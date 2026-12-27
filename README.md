@@ -48,6 +48,22 @@ La demande de complément utilise la description du vin, les conseils, les accor
 
 Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Édition mobile](docs/captures/edition-cepages-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
 
+## Exporter et importer la cave
+
+Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le ZIP daté. Il contient `cave.json` et les photos originales JPEG ou PNG dans `photos/`. Une photo partagée entre plusieurs fiches figure une seule fois dans le ZIP.
+
+1. Sur l’installation de destination, ouvrez **Réglages → Importer la cave** et choisissez le ZIP Wine Manager.
+2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes, les photos et les mouvements. Vous pouvez encore annuler sans modifier la cave.
+3. Dans une cave vide, appuyez sur **Importer**. Pour une cave existante, exportez-la au préalable si vous souhaitez la conserver. Activez **Remplacer ma cave et son historique**, puis appuyez sur **Remplacer**. **Cette opération remplace toute la cave et ne peut pas être annulée.**
+
+Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, les profils gustatifs, les quantités par clayette et l’historique. Les capteurs, la capacité globale et les réglages des agents IA restent ceux de la destination. Si la cave change pendant l’aperçu, sélectionnez à nouveau le fichier pour vérifier les données avant de confirmer.
+
+Conservez le ZIP en lieu sûr. Il contient les données de dégustation et les métadonnées des photos originales. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
+
+Le format Wine Manager version 1 accepte un ZIP de 512 Mo maximum, avec un fichier JSON de 32 Mo maximum et jusqu’à 10 000 photos de 10 Mo et 64 mégapixels maximum chacune. Une photo absente ou illisible, un stock incohérent ou un dépassement de capacité bloque la restauration.
+
+Captures de Home Assistant avec une cave fictive · [Réglages sur mobile](docs/captures/sauvegarde-mobile.png) · [Aperçu sur mobile](docs/captures/restauration-mobile.png) · [Aperçu sur ordinateur](docs/captures/restauration-ordinateur.png)
+
 ## Importer Wine Tracker
 
 1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
@@ -115,7 +131,7 @@ Le panneau garde les cinq dernières discussions en mémoire jusqu’au recharge
 
 ### Sauvegarde et récupération
 
-Wine Manager conserve les fiches, les clayettes et le journal dans un même fichier JSON. Pour retrouver aussi vos étiquettes, conservez une sauvegarde de Home Assistant qui inclut la configuration et les images. Gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
+Le [ZIP Wine Manager](#exporter-et-importer-la-cave) permet de transférer la cave vers une autre installation. Conservez aussi une sauvegarde de Home Assistant qui inclut la configuration et les images pour pouvoir rétablir l’intégration si elle ne démarre plus. Pour une mise à jour, gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
 
 Si un enregistrement ne peut pas être vérifié, les nouvelles écritures sont bloquées. Dans **Paramètres → Appareils et services → Wine Manager**, rechargez l’intégration. Vérifiez le dernier mouvement et le stock avant de répéter l’opération. Si le stockage est absent ou endommagé, restaurez une sauvegarde valide avant de recharger la cave.
 

@@ -16,6 +16,7 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from .backup import BackupView
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate
@@ -36,10 +37,12 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, sommelier)
     websocket_api.async_register_command(hass, estimate_scores)
     hass.http.register_view(ScanView)
+    hass.http.register_view(BackupView)
     hass.http.register_view(TrackerView)
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
+        "backup.js",
         "tracker.js",
         "sommelier.js",
         "sommelier.css",
