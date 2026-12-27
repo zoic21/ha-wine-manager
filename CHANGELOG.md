@@ -1,5 +1,20 @@
 # Versions de Wine Manager
 
+## 0.5.0-dev.5
+
+**Navigation et fiches**
+
+- Sur téléphone, les onglets **Ma cave**, **Sommelier**, **Historique** et **Statistiques** restent en bas de l’écran. Sur ordinateur, ils restent en haut. Le bouton de retour du navigateur retrouve l’onglet précédent.
+- Sur mobile, la fiche du vin s’ouvre dans le volet inférieur de Home Assistant. Sur ordinateur, faites glisser le bord gauche du volet pour ajuster sa largeur. Un double-clic rétablit la largeur initiale.
+
+**Commandes Home Assistant**
+
+- Les vues **Grille**, **Liste** et **Clayettes**, les filtres par couleur et les choix de plats utilisent les sélecteurs de Home Assistant.
+- Dans les formulaires, la quantité se règle avec les boutons ou les flèches du clavier. Sur les cartes, **−** et **+** gardent leur action directe sur le stock.
+- Les mouvements, les fins de garde, la localisation et les discussions récentes utilisent les listes de Home Assistant. Les suggestions de l’IA, les accords par plat et l’aperçu de l’import se déplient dans des sections natives.
+
+**Mise à jour** — Sélectionnez la préversion dans HACS puis redémarrez Home Assistant. Les données de la cave et les réglages sont conservés sans migration.
+
 ## 0.5.0-dev.4
 
 **Ma cave**
