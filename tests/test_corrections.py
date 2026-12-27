@@ -222,7 +222,7 @@ async def test_atomic_selection_and_reimport(wine_server):
     restored = cellar.draft(cellar.data["revision"])
     assert sorted(restored["wines"][key]["stock"].values()) == [2, 3]
     assert restored["history"][0]["source"]["producer"] == "Clos Val - Roses"
-    summary, _ = build_plan(restored, BytesIO(csv), False, None, "owner")
+    summary = build_plan(restored, BytesIO(csv), False, None, "owner")
     assert summary["duplicates"] == 2 and summary["bottles"] == 0
 
 

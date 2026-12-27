@@ -1,7 +1,6 @@
 """Private, dated copies of the HA store. All file operations run in the executor."""
 
 import gzip
-import logging
 from datetime import date
 from pathlib import Path
 from zlib import error as ZlibError
@@ -9,7 +8,6 @@ from zlib import error as ZlibError
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.json import json_loads_object
 
-_LOGGER = logging.getLogger(__name__)
 KEEP = 3
 SUFFIX = ".json.gz"
 
@@ -64,18 +62,11 @@ class NightlyBackups:
             raise ValueError("Sauvegarde absente. Choisissez une autre date.") from err
         return self._decode(unpack(path))
 
-    def _labels(self, path):
-        wines = self._decode(unpack(path))["wines"]
-        return {wine["image"] for wine in wines.values() if "image" in wine}
-
-    def labels(self):
-        return {key for path in self._files().values() for key in self._labels(path)}
-
     def save(self, day, data):
         """Rotate by successful writes only. A missing night never ages a copy out."""
         previous = self._files()
         if previous and day <= max(previous):
-            return set()
+            return
         raw = Path(self.store.path).read_bytes()
         if self._decode(raw) != data:
             raise ValueError("Le stockage de la cave a changé.")
@@ -94,12 +85,5 @@ class NightlyBackups:
         finally:
             pending.unlink(missing_ok=True)
 
-        expired = set()
         for old in sorted(previous, reverse=True)[KEEP - 1 :]:
-            path = previous[old]
-            try:
-                expired.update(self._labels(path))
-            except (ValueError, KeyError, TypeError, AttributeError):
-                _LOGGER.warning("Ancienne sauvegarde illisible, étiquettes conservées")
-            path.unlink()
-        return expired
+            previous[old].unlink()

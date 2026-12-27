@@ -1,4 +1,4 @@
-// Camera frames and gallery files stay in the browser until the user chooses to read or save.
+// Camera frames and gallery files stay in the browser until the user requests a reading.
 import {
   el,
   icon,
@@ -68,10 +68,10 @@ function crop(source) {
   return { canvas, controls: el("div", { className: "scan-controls" }, less, percent, more) };
 }
 
-async function labelFile(canvas) {
+async function cropBlob(canvas) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
   if (!blob) throw Error();
-  return new File([blob], "etiquette.jpg", { type: "image/jpeg" });
+  return blob;
 }
 
 export function scan(p, rack) {
@@ -133,11 +133,11 @@ export function scan(p, rack) {
   function choose(capture) {
     if (capture) picker.setAttribute("capture", "environment");
     else picker.removeAttribute("capture");
-    picker.value = "";
     picker.click();
   }
   picker.onchange = async () => {
     const file = picker.files[0];
+    picker.value = "";
     if (!file) return;
     const current = ++generation;
     reset();
@@ -210,12 +210,11 @@ export function scan(p, rack) {
   const gallery = button("Galerie", () => choose(false), "outlined", "image-outline");
   const manual = button(
     "Saisie manuelle",
-    async () => {
-      const file = canvas ? await labelFile(canvas).catch(() => undefined) : undefined;
+    () => {
       if (!active()) return;
       stop();
       dialog.open = false;
-      p.editor(null, rack, file);
+      p.editor(null, rack);
     },
     "plain",
     "pencil-outline",
@@ -231,10 +230,10 @@ export function scan(p, rack) {
       reading(true);
       info.textContent = "Lecture de l’étiquette en cours…";
       try {
-        const file = await labelFile(canvas);
+        const blob = await cropBlob(canvas);
         const response = await p._hass.fetchWithAuth("/api/wine_manager/scan?entity=" + encodeURIComponent(task), {
           method: "POST",
-          body: file,
+          body: blob,
           signal: abort.signal,
         });
         const result = await response.json();
@@ -244,7 +243,7 @@ export function scan(p, rack) {
           return;
         }
         dialog.open = false;
-        review(p, rack, file, result);
+        review(p, rack, result);
       } catch {
         if (active()) info.textContent = "Lecture impossible. Réessayez ou saisissez le vin.";
       } finally {
@@ -287,7 +286,7 @@ function same(a, b) {
   return signature(a) === signature(b);
 }
 
-function review(p, rack, file, { fields: values, uncertain, suggestions }) {
+function review(p, rack, { fields: values, uncertain, suggestions }) {
   const box = p.dialog("Ajouter un vin", "Annuler", true);
   const { dialog, form } = box;
   form.remove();
@@ -311,21 +310,8 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     "camera-outline",
   );
   const header = el("div", { className: "line scan-header" }, heading, again);
-  const image = el("img", { src: URL.createObjectURL(file), alt: "Étiquette recadrée" });
-  image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
-  const zoom = el(
-    "button",
-    { className: "scan-thumb", ariaLabel: "Agrandir l’étiquette" },
-    image,
-    icon("arrow-expand"),
-  );
-  zoom.onclick = () => {
-    const large = zoom.classList.toggle("large");
-    zoom.ariaLabel = large ? "Réduire l’étiquette" : "Agrandir l’étiquette";
-  };
   const editor = el("div", { className: "scan-fields" });
   const known = el("div", { className: "scan-known" });
-  const identity = el("div", { className: "scan-identity" }, zoom, editor, known);
   const attributes = el("div", { className: "scan-fields attributes" });
   const matches = el("div", { className: "scan-matches" });
   const summary = el("div", { className: "scan-stock" });
@@ -352,7 +338,8 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   );
   dialog.append(
     header,
-    identity,
+    editor,
+    known,
     attributes,
     matches,
     suggestionBox,
@@ -381,7 +368,7 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const change = existing
       ? { action: "add", id: existing, ...args, ...cost }
       : { action: "create", wine, ...args };
-    const updated = await p.save(change, revision, dialog, existing ? undefined : file);
+    const updated = await p.save(change, revision, dialog);
     if (!updated || p.data.revision !== updated || !p.isConnected) return;
     const id = existing || Object.keys(p.data.wines).find((key) => !wines[key]);
     if (id) {

@@ -7,7 +7,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import aiohttp
 import pytest
-from homeassistant.components import image_upload
 from homeassistant.exceptions import HomeAssistantError
 from playwright.async_api import expect
 from test_cellar import change
@@ -48,47 +47,46 @@ def backup(*rows):
 
 
 @pytest.mark.asyncio
-async def test_import_uncertain_write_preserves_photo(wine_server, monkeypatch):
+async def test_import_uncertain_write_preserves_stock(wine_server, monkeypatch):
     from custom_components.wine_manager.cellar import UnconfirmedWrite
-    from custom_components.wine_manager.tracker import build_plan, save
+    from custom_components.wine_manager.tracker import build_plan
 
     hass, entry, _ = wine_server
     cellar = entry.runtime_data
     data = cellar.draft(0)
-    _, photos = build_plan(data, BytesIO(backup(ROW)), False, None, "admin")
+    build_plan(data, BytesIO(backup(ROW)), False, None, "admin")
     monkeypatch.setattr(
         cellar.store, "async_load", AsyncMock(side_effect=HomeAssistantError)
     )
     with pytest.raises(UnconfirmedWrite):
-        await save(cellar, data, photos, None)
+        await cellar.commit_import(data, None)
     assert await hass.config_entries.async_reload(entry.entry_id)
     (wine,) = entry.runtime_data.data["wines"].values()
-    assert wine["image"] in hass.data[image_upload.DOMAIN].data
+    assert "image" not in wine
     assert sum(wine["stock"].values()) == 3
 
 
 @pytest.mark.asyncio
-async def test_edit_preserves_shared_and_unmanaged_images(wine_server):
-    from custom_components.wine_manager.tracker import build_plan, save
+async def test_import_ignores_images_and_checks_capacity(wine_server, monkeypatch):
+    from custom_components.wine_manager.tracker import build_plan
 
     hass, entry, _ = wine_server
     cellar = entry.runtime_data
-    images = hass.data[image_upload.DOMAIN]
     data = cellar.draft(0)
-    _, photos = build_plan(data, BytesIO(backup(ROW)), False, None, "admin")
-    await save(cellar, data, photos, None)
-    (first,) = cellar.data["wines"]
-    wine = cellar.data["wines"][first].copy()
-    (rack,) = wine.pop("stock")
-    await change(cellar, "create", wine=dict(wine, vintage=2020), rack=rack, quantity=1)
-    image = wine.pop("image")
-    await change(cellar, "edit", id=first, wine=wine)
-    assert image in images.data
-    # Images uploaded before the ownership marker must also be kept.
-    images.data[image]["name"] = "etiquette.jpg"
-    _, second = cellar.data["wines"]
-    await change(cellar, "edit", id=second, wine=dict(wine, vintage=2020))
-    assert image in images.data
+    raw = backup(ROW)
+    original = ZipFile.open
+
+    def checked_open(self, name, *args, **kwargs):
+        assert name in {"manifest.json", "wines.json"}
+        return original(self, name, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ZipFile, "open", checked_open)
+        build_plan(data, BytesIO(raw), False, None, "admin")
+    hass.config_entries.async_update_entry(entry, options={"capacity": 2})
+    with pytest.raises(ValueError, match="capacité"):
+        await cellar.commit_import(data, None)
+    assert not cellar.data["wines"]
 
 
 def test_large_csv_groups_locations_and_skips_reimport():
@@ -98,10 +96,10 @@ def test_large_csv_groups_locations_and_skips_reimport():
     csv = "name,quantity,location\n" + "".join(
         f"Clos {i},1,Haut\nClos {i},2,Bas\n" for i in range(1000)
     )
-    summary, _ = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
+    summary = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
     assert summary["count"] == 1000 and summary["bottles"] == 3000
     assert all(sorted(w["stock"].values()) == [1, 2] for w in data["wines"].values())
-    again, _ = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
+    again = build_plan(data, BytesIO(csv.encode()), False, None, "admin")
     assert again["duplicates"] == 2000 and again["bottles"] == 0
     assert len(data["history"]) == 2000
 
@@ -110,7 +108,6 @@ def test_large_csv_groups_locations_and_skips_reimport():
 async def test_import(wine_server, monkeypatch):
     hass, entry, url = wine_server
     cellar = entry.runtime_data
-    images = hass.data[image_upload.DOMAIN]
 
     async def auth(group):
         user = await hass.auth.async_create_user("Test", group_ids=[group])
@@ -150,19 +147,18 @@ async def test_import(wine_server, monkeypatch):
         first = summary["sample"][0]
         assert first["producer"] == "Les Vignes"
         assert first["quantity"] == 4 and first["rack"] == "2 clayettes"
-        assert summary["photos"] == summary["missing"] == summary["empty"] == 1
-        assert not cellar.data["wines"] and not images.data
+        assert summary["empty"] == 1 and not {"photos", "missing"}.intersection(summary)
+        assert not cellar.data["wines"]
         with monkeypatch.context() as patch:
             patch.setattr(cellar.store, "async_save", AsyncMock(side_effect=OSError))
             assert (await send(batch)).status == 500
-            assert not images.data and not cellar.data["wines"]
+            assert not cellar.data["wines"]
         response = await send(batch, "1&confirm=1&prices=1")
         assert response.status == 200, await response.text()
-        assert len(images.data) == 1
         assert (await send(batch)).status == 400
         skipped = await send(batch, "2&confirm=1")
         assert (await skipped.json())["duplicates"] == 3
-        assert cellar.data["revision"] == 2 and len(images.data) == 1
+        assert cellar.data["revision"] == 2
         assert len(cellar.data["history"]) == 3
         move = cellar.data["history"][-1]
         assert move["action"] == "import"
@@ -176,7 +172,7 @@ async def test_import(wine_server, monkeypatch):
     assert small["format"] == 37.5 and list(small["stock"].values()) == [3, 1]
     assert small["price"] == 13.5 and small["rating"] == 4
     assert small["pairing"] == "Poisson, Amandes" and small["color"] == "Blanc"
-    assert small["image"] in images.data and small["end"] == 2029
+    assert "image" not in small and small["end"] == 2029
     assert large["format"] == 150 and "image" not in large
     assert brut["color"] == "Bulles" and not {
         "vintage",
@@ -257,8 +253,9 @@ async def test_csv_stream(wine_server):
         )
         assert response.status == 200, await response.text()
         result = await response.json()
-        assert result["missing"] == 0 and result["name_only"] == 1
+        assert "missing" not in result and result["name_only"] == 1
     (wine,) = entry.runtime_data.data["wines"].values()
+    assert "image" not in wine
     assert wine["producer"] == "Clos" and "wine" not in wine
     assert wine["price"] == 12.5 and wine["format"] == 150
     assert wine["color"] == "Rouge" and sum(wine["stock"].values()) == 3
@@ -283,7 +280,7 @@ def test_import_without_cuvee_and_previously_imported_name():
             "grape": "Marsanne / Roussanne",
         },
     ]
-    summary, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "admin")
+    summary = build_plan(data, BytesIO(backup(*rows)), False, None, "admin")
     assert summary["duplicates"] == 1 and summary["bottles"] == 3
     assert (
         summary["count"] == 1 and summary["sample"][0]["producer"] == "Domaine du Val"
@@ -305,7 +302,7 @@ async def test_reimport_after_edit_and_reload(wine_server):
     def preview(*rows):
         cellar = entry.runtime_data
         data = cellar.draft(cellar.data["revision"])
-        summary, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
+        summary = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
         return data, summary
 
     initial, _ = preview(row, dict(row, location="Bas"))
@@ -346,7 +343,7 @@ async def test_import_same_cuvee_two_colors(wine_server):
 
     def preview(*rows):
         data = cellar.draft(cellar.data["revision"])
-        result, _ = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
+        result = build_plan(data, BytesIO(backup(*rows)), False, None, "owner")
         return data, result
 
     for rows in [(red, white), (white, red)]:

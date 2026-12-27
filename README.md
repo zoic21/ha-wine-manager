@@ -22,7 +22,7 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 ## Ma première bouteille
 
 1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par le **+ bleu** en haut à droite, la première saisie crée la clayette 1.
-2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille. Vous pouvez joindre une photo JPEG ou PNG de l’étiquette.
+2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
 4. Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
 5. Le bouton **−** ouvre une bouteille. Si vous vous êtes trompé, utilisez **Annuler la sortie** dans la fenêtre de dégustation pour remettre la bouteille sur sa clayette.
@@ -63,9 +63,9 @@ Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/claye
 
 Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
 
-La grille et la liste utilisent des étiquettes virtuelles. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le rendu est local, sans IA ni création de fichier par vin.
+La grille, la liste, les fiches et le sommelier affichent uniquement les étiquettes générées par Wine Manager. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le rendu est local, sans IA ni création de fichier par vin.
 
-Ouvrez une fiche pour consulter la photo de l’étiquette. Sans photo, la fiche reprend le style choisi. Changer de style conserve les originaux et leur inclusion dans l’export ZIP.
+Lors de la mise à jour, les anciennes fiches adoptent le style choisi. Wine Manager retire les liens vers les photos. Les fichiers déjà enregistrés dans la bibliothèque d’images de Home Assistant restent intacts.
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 
@@ -97,7 +97,7 @@ Après un scan, vérifiez la cuvée et le millésime puis ouvrez **Modifier le v
 
 Avant d’enregistrer, vérifiez le site affiché sous **Source** puis ouvrez **Fiche technique** pour comparer les informations. Wine Manager contrôle le format du lien, sans vérifier le contenu du site ni télécharger le document. Vous pouvez aussi coller, corriger ou retirer le lien à la main. Après enregistrement, les personnes qui consultent le vin peuvent ouvrir la fiche technique dans un nouvel onglet.
 
-La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la photo, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
+La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
 
 Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Service et carafage sur mobile](docs/captures/service-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
 
@@ -128,17 +128,17 @@ Captures de Home Assistant avec des vins fictifs et une IA simulée · [Aperçu 
 
 ## Exporter et importer la cave
 
-Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le ZIP daté. Il contient `cave.json` et les photos originales JPEG ou PNG dans `photos/`. Une photo partagée entre plusieurs fiches figure une seule fois dans le ZIP.
+Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le fichier JSON daté. Il contient à lui seul les données de la cave.
 
-1. Sur l’installation de destination, ouvrez **Réglages → Importer la cave** et choisissez le ZIP Wine Manager.
-2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes, les photos et les mouvements. Vous pouvez encore annuler sans modifier la cave.
+1. Sur l’installation de destination, ouvrez **Réglages → Importer la cave** et choisissez le fichier JSON téléchargé. Si vous avez un ancien ZIP Wine Manager, extrayez uniquement `cave.json` et sélectionnez-le.
+2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes et les mouvements. Vous pouvez encore annuler sans modifier la cave.
 3. Dans une cave vide, appuyez sur **Importer**. Pour une cave existante, exportez-la au préalable si vous souhaitez la conserver. Activez **Remplacer ma cave et son historique**, puis appuyez sur **Remplacer**. **Cette opération remplace toute la cave et ne peut pas être annulée.**
 
 Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, les profils gustatifs, les quantités par clayette et l’historique. Les capteurs, la capacité globale et les réglages des agents IA restent ceux de la destination. Si la cave change pendant l’aperçu, sélectionnez à nouveau le fichier pour vérifier les données avant de confirmer.
 
-Conservez le ZIP en lieu sûr. Il contient les données de dégustation et les métadonnées des photos originales. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
+Conservez le fichier en lieu sûr. Il contient les données de dégustation. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
 
-Le format Wine Manager version 1 accepte un ZIP de 512 Mo maximum, avec un fichier JSON de 32 Mo maximum et jusqu’à 10 000 photos de 10 Mo et 64 mégapixels maximum chacune. Une photo absente ou illisible, un stock incohérent ou un dépassement de capacité bloque la restauration.
+Le fichier JSON Wine Manager version 1 est limité à 32 Mo. Un stock incohérent ou un dépassement de capacité bloque la restauration.
 
 ### Sauvegardes automatiques
 
@@ -148,13 +148,13 @@ Chaque nuit à **3 h, heure locale de Home Assistant**, si l’intégration fonc
 
 Pour revenir à une date antérieure, ouvrez **Réglages → Importer la cave → Sauvegarde automatique** avec un compte administrateur. Choisissez la date, vérifiez le stock et les mouvements puis confirmez. La restauration remplace la cave entière. Les modifications postérieures à la date choisie sont perdues.
 
-Les photos restent dans Home Assistant. Wine Manager conserve les originaux utilisés par une copie, sans les dupliquer chaque nuit. L’aperçu indique les photos manquantes si des originaux ont disparu. Pour vous protéger aussi d’une panne du disque, gardez un ZIP avec les photos ou une sauvegarde complète de Home Assistant sur un autre support.
+Pour vous protéger aussi d’une panne du disque, gardez un export JSON ou une sauvegarde complète de Home Assistant sur un autre support.
 
 Captures de Home Assistant avec une cave fictive · [Réglages sur mobile](docs/captures/sauvegarde-mobile.png) · [Aperçu sur mobile](docs/captures/restauration-mobile.png) · [Aperçu sur ordinateur](docs/captures/restauration-ordinateur.png)
 
 ## Importer Wine Tracker
 
-1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre les étiquettes ou le fichier `wines.csv` seul pour les fiches sans photo. L’import est réservé aux administrateurs.
+1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre aussi les accords textuels ou le fichier `wines.csv` seul. Les images du ZIP sont ignorées. L’import est réservé aux administrateurs.
 2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.
 3. Validez avec **Importer**. Le stock, les fiches et les mouvements **Import** sont enregistrés ensemble. Les anciennes dégustations et discussions ne sont pas rejouées. Aucun appel à l’IA n’est effectué.
 
@@ -162,7 +162,7 @@ Quand l’export contient un nom sans producteur, Wine Manager reprend le nom da
 
 Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, la couleur, le millésime et le format. Sans cuvée, elle tient aussi compte de l’appellation. Trois rouges et deux blancs d’une même cuvée apparaissent donc sur deux lignes dans l’aperçu. Si vous complétez une fiche importée, Wine Manager garde aussi la référence d’origine pour éviter un doublon lors d’un nouvel import. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
 
-L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot. Une photo absente ou illisible est signalée dans l’aperçu et le vin reste importable. Les images compatibles sont redimensionnées en JPEG dans Home Assistant.
+L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot.
 
 ## Ajouter un vin par photo
 
@@ -170,7 +170,7 @@ Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sé
 
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
-3. Vérifiez le domaine, les cépages et le format. Quand la contenance est illisible, la fiche propose **75 cl** et affiche aussi les autres formats du vin présents en cave. Vérifiez le format avant de compléter un stock. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Touchez la photo pour l’agrandir. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
+3. Vérifiez le domaine, les cépages et le format. Quand la contenance est illisible, la fiche propose **75 cl** et affiche aussi les autres formats du vin présents en cave. Vérifiez le format avant de compléter un stock. La tâche IA relève le pays, la région et le classement lorsqu’ils figurent sur l’étiquette. Vous pouvez aussi les renseigner vous-même. Confirmez ou corrigez chaque mention signalée. Pour conserver le profil gustatif ou les conseils de garde, de service et d’accords, ouvrez **Suggestions de l’IA** et activez leur ajout.
 4. Si le vin est déjà présent, vérifiez le total après ajout ou choisissez **Corriger la lecture**. En cas de doute, comparez les fiches proposées avant de compléter un stock. Si la couleur est absente ou incertaine, vérifiez-la avant de choisir la référence. Une couleur, un millésime ou un format différent crée une référence distincte.
 5. Choisissez la quantité et la clayette. Pour une nouvelle référence, vous pouvez indiquer le prix unitaire. Pour un réassort, le prix est associé au mouvement et ne remplace pas le prix de la fiche existante. Validez avec **Ajouter**. Vous pouvez ensuite annuler le mouvement ou scanner un autre vin.
 
@@ -209,23 +209,21 @@ Le filtre local reconnaît des formulations simples en français. Avec « moins 
 
 À la demande de lecture, Wine Manager transmet à la tâche IA le cadrage affiché en JPEG sans métadonnées d’origine, les consignes et les champs attendus. Selon le fournisseur choisi, le traitement peut avoir lieu hors de votre réseau. La comparaison avec la cave reste locale. La lecture d’étiquette ne transmet ni le stock ni les fiches existantes. Vérifiez les informations proposées avant de les enregistrer.
 
-La lecture utilise un fichier temporaire dans le dossier média Home Assistant nommé `local`, qui doit être accessible en écriture. Wine Manager le supprime à la fin de la lecture, y compris si la tâche échoue. La validation d’une nouvelle référence conserve le cadrage comme illustration. Un réassort garde l’étiquette existante.
+Wine Manager utilise le cadrage uniquement pour la lecture. Il le fournit à la tâche IA en mémoire sous Linux, sans écrire de fichier dans le dossier média. La fiche de vérification affiche les champs lus. Une fois le vin enregistré, son étiquette est générée localement. Les règles de conservation du fournisseur IA restent applicables aux données qu’il reçoit.
 
-Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer. Les images sont gérées par Home Assistant. Toute personne disposant de l’adresse exacte d’une image peut la consulter. Choisissez des photos limitées à l’étiquette.
+Le stock et les mouvements datés sont enregistrés ensemble dans le stockage local de Home Assistant. Une modification concurrente impose de vérifier la cave avant de réessayer.
 
-Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords écrits, les scores par plat renseignés et les années de garde. Les photos, les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
+Le sommelier n’interroge l’agent qu’à l’envoi d’une question ou d’une relance. Il lui communique jusqu’à huit questions de la discussion, les derniers choix encore disponibles et une sélection de 24 références au maximum. Les données utiles incluent les caractéristiques du vin, dont son origine, son classement et son profil gustatif, le prix, les quantités, la note, les accords écrits, les scores par plat renseignés et les années de garde. Les dates d’achat, les notes de dégustation, les clayettes et le journal des mouvements restent en dehors de la requête.
 
 Le panneau garde les cinq dernières discussions en mémoire jusqu’au rechargement. Wine Manager ne les écrit pas dans la cave. Home Assistant et le fournisseur de l’agent peuvent conserver leurs propres traces. Avec un agent distant, les requêtes sortent du réseau local.
 
 ### Sauvegarde et récupération
 
-Le [ZIP Wine Manager](#exporter-et-importer-la-cave) permet de transférer la cave vers une autre installation. Conservez aussi une sauvegarde de Home Assistant qui inclut la configuration et les images pour pouvoir rétablir l’intégration si elle ne démarre plus. Pour une mise à jour, gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
+Le [fichier JSON Wine Manager](#exporter-et-importer-la-cave) permet de transférer la cave vers une autre installation. Conservez aussi une sauvegarde de Home Assistant qui inclut la configuration pour pouvoir rétablir l’intégration si elle ne démarre plus. Pour une mise à jour, gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
 
 Si un enregistrement ne peut pas être vérifié, les nouvelles écritures sont bloquées. Dans **Paramètres → Appareils et services → Wine Manager**, rechargez l’intégration. Vérifiez le dernier mouvement et le stock avant de répéter l’opération. Si le stockage est absent ou endommagé, restaurez une sauvegarde valide avant de recharger la cave.
 
 Si le panneau ne s’ouvre plus, les [sauvegardes automatiques](#sauvegardes-automatiques) se trouvent dans `wine_manager/backups/<id_entrée>/AAAA-MM-JJ.json.gz` sous le dossier de configuration. Ces copies privées contiennent les identifiants internes de cette installation. Pour rétablir uniquement le stockage de cette même cave, arrêtez Home Assistant, gardez une copie du fichier actuel s’il existe, puis décompressez la sauvegarde choisie vers `.storage/wine_manager.<id_entrée>`. Redémarrez Home Assistant et vérifiez le stock et le journal.
-
-Lors d’un remplacement ou d’une annulation, Wine Manager supprime l’ancienne étiquette après confirmation de l’enregistrement, uniquement si elle appartient à cette cave et qu’aucune fiche ni sauvegarde automatique ne l’utilise. Les anciennes images sans cette identification sont conservées.
 
 ## Navigation
 
@@ -243,7 +241,7 @@ Les maquettes ci-dessous illustrent les parcours envisagés avec une cave fictiv
 
 ### Ma cave
 
-Ces premières maquettes utilisent des photos. La grille actuelle affiche des [étiquettes virtuelles](#étiquettes-virtuelles). Les boutons **−** et **+** ajustent le stock. La pastille sur l’étiquette indique les clayettes du vin et ouvre le plan de la cave.
+Ces maquettes historiques utilisent des photos. Toutes les vues de la cave affichent désormais des [étiquettes virtuelles](#étiquettes-virtuelles). Les boutons **−** et **+** ajustent le stock. La pastille sur l’étiquette indique les clayettes du vin et ouvre le plan de la cave.
 
 ![Grille sur ordinateur avec les compteurs de stock et de maturité, les huit références et les commandes de stock](docs/maquettes/ordinateur-cave.webp)
 
@@ -275,12 +273,12 @@ Choisir un plat ou poser une question libre. Chaque proposition indique le vin d
 
 ### De l’étiquette à la cave
 
-L’appareil photo de l’en-tête et le bouton **Ajouter** donnent accès au scanner. La photo prépare une fiche modifiable. L’utilisateur vérifie les informations, choisit la quantité et la clayette, puis valide l’entrée en stock.
+L’appareil photo de l’en-tête et le bouton **Ajouter** donnent accès au scanner. Après le cadrage, vérifiez les informations, choisissez la quantité et la clayette, puis validez l’entrée en stock. La maquette de prise de vue est suivie de deux captures de Home Assistant avec une lecture simulée.
 
 <p>
   <a href="docs/maquettes/scan-photo.webp"><img src="docs/maquettes/scan-photo.webp" width="31%" alt="Prise de vue de l’étiquette Les Roches 2021"></a>
-  <a href="docs/maquettes/scan-fiche.webp"><img src="docs/maquettes/scan-fiche.webp" width="31%" alt="Fiche préremplie avec les sept mentions de l’étiquette"></a>
-  <a href="docs/maquettes/scan-resultat.webp"><img src="docs/maquettes/scan-resultat.webp" width="31%" alt="Deux bouteilles ajoutées sur la clayette 4"></a>
+  <a href="docs/captures/lecture-mobile.png"><img src="docs/captures/lecture-mobile.png" width="31%" alt="Fiche préremplie avec les sept mentions de l’étiquette"></a>
+  <a href="docs/captures/apres-lecture-mobile.png"><img src="docs/captures/apres-lecture-mobile.png" width="31%" alt="Fiche des Roches avec une étiquette générée après ajout"></a>
 </p>
 
-[Galerie](docs/maquettes/scan-galerie.webp) · [Suggestions de l’IA](docs/maquettes/scan-suggestions.webp) · [Vin déjà en cave](docs/maquettes/scan-doublon.webp) · [Millésime incertain](docs/maquettes/scan-millesime.webp)
+Maquettes initiales du scanner · [Galerie](docs/maquettes/scan-galerie.webp) · [Suggestions de l’IA](docs/maquettes/scan-suggestions.webp) · [Vin déjà en cave](docs/maquettes/scan-doublon.webp) · [Millésime incertain](docs/maquettes/scan-millesime.webp)

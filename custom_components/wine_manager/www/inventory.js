@@ -141,7 +141,7 @@ export function rating(w) {
   return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
-export function label(w, { photo = true } = {}) {
+export function label(w) {
   const cover = el("span", { className: "cover" });
   const domain = w.producer || w.wine || "";
   const cuvee = w.producer && w.wine;
@@ -163,11 +163,6 @@ export function label(w, { photo = true } = {}) {
   cover.style.setProperty("--row", (100 * cover.dataset.estate) / 7 + "%");
   cover.classList.toggle("long-name", domain.length > 20);
   cover.append(paper);
-  if (photo && w.image) {
-    const img = el("img", { alt: "", loading: "lazy", src: "/api/image/serve/" + w.image + "/512x512-label.jpg" });
-    img.onerror = () => img.remove();
-    cover.append(img);
-  }
   return cover;
 }
 
@@ -199,7 +194,7 @@ function card(p, [id, w]) {
   const position = locations.map((k) => p.data.racks[k].name).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
-  const cover = label(w, { photo: false });
+  const cover = label(w);
   cover.toggleAttribute("data-multiple", locations.length > 1);
   const face = el(
     "button",

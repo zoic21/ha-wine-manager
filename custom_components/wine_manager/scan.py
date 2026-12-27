@@ -2,16 +2,18 @@
 
 import asyncio
 import json
+import os
 import re
-from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 import probatio as vol
-from homeassistant.components import ai_task, media_source
+from homeassistant.components import ai_task, conversation
+from homeassistant.components.ai_task.const import DATA_COMPONENT
+from homeassistant.components.ai_task.permissions import async_check_permissions
 from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_admin
+from homeassistant.helpers.chat_session import async_get_chat_session
 from PIL import Image
 
 from .cellar import RATINGS, SCORES, WINE
@@ -243,35 +245,47 @@ async def _estimate(hass, entity, context, profile, complete):
     return values
 
 
-def save_crop(path, payload):
+def clean_crop(payload):
     """Validate dimensions and re-encode without metadata outside the event loop."""
     with Image.open(BytesIO(payload), formats=["JPEG"]) as image:
         if max(image.size) > 1600:
             raise ValueError
-        path.parent.mkdir(parents=True, exist_ok=True)
         pixels = image.convert("RGB")
         pixels.info.clear()
-        pixels.save(path, quality=92)
+        buffer = BytesIO()
+        pixels.save(buffer, format="JPEG", quality=92)
+        return buffer.getvalue()
 
 
-@asynccontextmanager
-async def label_attachment(hass, directory, payload):
-    """Expose the cropped label to AI Task only for the duration of this request."""
-    path = Path(directory) / f".wine-manager-{uuid4().hex}.jpg"
-    writing = hass.async_add_executor_job(save_crop, path, payload)
-    try:
-        await asyncio.shield(writing)
-        yield {
-            "media_content_id": media_source.generate_media_source_id(
-                media_source.DOMAIN, f"local/{path.name}"
-            ),
-            "media_content_type": "image/jpeg",
-        }
-    finally:
-        # Disconnecting the client cancels the handler, not the executor thread.
-        if not writing.done():
-            await asyncio.gather(writing, return_exceptions=True)
-        await asyncio.shield(hass.async_add_executor_job(path.unlink, True))
+async def read_label(hass, entity_id, context, jpeg):
+    """Give HA an already resolved attachment. Its media resolver uses disk files."""
+    await async_check_permissions(hass, entity_id, None, context)
+    entity = hass.data[DATA_COMPONENT].get_entity(entity_id)
+    features = ai_task.AITaskEntityFeature
+    required = features.GENERATE_DATA | features.SUPPORT_ATTACHMENTS
+    if not entity or required not in entity.supported_features:
+        raise ValueError
+
+    # Providers need a readable Path. Linux memfd has no directory entry and is
+    # released on close, including cancellation, timeout or a process crash.
+    with (
+        os.fdopen(os.memfd_create("wine-manager.jpg"), "wb") as stream,
+        async_get_chat_session(hass, context=context) as session,
+    ):
+        stream.write(jpeg)
+        stream.flush()
+        attachment = conversation.Attachment(
+            media_content_id="wine_manager:label",
+            mime_type="image/jpeg",
+            path=Path(f"/proc/self/fd/{stream.fileno()}"),
+        )
+        task = ai_task.GenDataTask(
+            name="Wine Manager · Étiquette",
+            instructions=INSTRUCTIONS,
+            structure=STRUCTURE,
+            attachments=[attachment],
+        )
+        return await entity.internal_async_generate_data(session, task, context)
 
 
 class ScanView(HomeAssistantView):
@@ -285,10 +299,9 @@ class ScanView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         entries = hass.config_entries.async_loaded_entries("wine_manager")
         entity = entries[0].options.get("label_task") if entries else None
-        directory = hass.config.media_dirs.get("local")
-        if not entity or request.query.get("entity") != entity or not directory:
+        if not entity or request.query.get("entity") != entity:
             return self.json_message(
-                "Vérifiez la tâche IA et le dossier média local.", 503
+                "Vérifiez la tâche IA de lecture des étiquettes.", 503
             )
         if (
             request.content_type != "image/jpeg"
@@ -300,24 +313,16 @@ class ScanView(HomeAssistantView):
         cellar = entries[0].runtime_data
         payload = await request.read()
         try:
-            async with label_attachment(hass, directory, payload) as attachment:
-                try:
-                    async with asyncio.timeout(60):
-                        result = await ai_task.async_generate_data(
-                            hass,
-                            entity_id=entity,
-                            task_name="Wine Manager · Étiquette",
-                            instructions=INSTRUCTIONS,
-                            structure=STRUCTURE,
-                            attachments=[attachment],
-                            context=context,
-                        )
-                    reading = parse_reading(result.data)
-                    cellar.remember_profile(context.user_id, reading["suggestions"])
-                    return self.json(reading)
-                except Exception:  # noqa: BLE001 - AI providers may include the photo in errors.
-                    return self.json_message(
-                        "Lecture indisponible. Réessayez ou saisissez le vin.", 503
-                    )
+            jpeg = await hass.async_add_executor_job(clean_crop, payload)
         except (OSError, ValueError, Image.DecompressionBombError):
-            return self.json_message("Photo illisible ou stockage indisponible.", 400)
+            return self.json_message("Photo illisible.", 400)
+        try:
+            async with asyncio.timeout(60):
+                result = await read_label(hass, entity, context, jpeg)
+            reading = parse_reading(result.data)
+            cellar.remember_profile(context.user_id, reading["suggestions"])
+            return self.json(reading)
+        except Exception:  # noqa: BLE001 - AI providers may include the photo in errors.
+            return self.json_message(
+                "Lecture indisponible. Réessayez ou saisissez le vin.", 503
+            )

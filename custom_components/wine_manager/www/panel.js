@@ -318,29 +318,12 @@ class WineManagerPanel extends HTMLElement {
     );
   }
 
-  async discardPhoto(image_id) {
-    await this._hass
-      .callWS({ type: "image/delete", image_id })
-      .catch(() => this.notify("La photo reste dans Home Assistant."));
-  }
-
-  async save(change, revision, dialog, photo) {
+  async save(change, revision, dialog) {
     if (this.busy || !this.admin) return;
     if (dialog && revision !== this.data.revision)
       return this.error(dialog, "La cave a changé. Rouvrez la fiche ou le formulaire.");
     this.busy = true;
-    let uploaded;
     try {
-      if (photo) {
-        const body = new FormData();
-        const extension = photo.type === "image/png" ? ".png" : ".jpg";
-        body.append("file", photo, this.config.label_name + extension);
-        const res = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
-        if (!res.ok) return this.error(dialog, "Image refusée. Choisissez un fichier JPEG ou PNG.");
-        uploaded = (await res.json()).id;
-        if (!dialog.open || !dialog.isConnected) return this.discardPhoto(uploaded);
-        change.wine.image = uploaded;
-      }
       const updated = await this._hass.callWS({ type: "wine_manager/write", revision, change });
       const { action, quantity: n, rack } = change;
       if (action === "drink") {
@@ -373,9 +356,6 @@ class WineManagerPanel extends HTMLElement {
       }
       return updated;
     } catch (error) {
-      // Only remove a fresh upload on a definitive rejection. A lost reply may hide a successful write.
-      if (uploaded && ["invalid", "unauthorized", "unavailable"].includes(error.code))
-        await this.discardPhoto(uploaded);
       const text = error.message || "Enregistrement impossible. Vérifiez la connexion.";
       if (dialog) this.error(dialog, text);
       else this.notify(text);
@@ -673,10 +653,10 @@ class WineManagerPanel extends HTMLElement {
     return { read, selectWine };
   }
 
-  editor(id, rack, label) {
+  editor(id, rack) {
     const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", "Annuler", true);
-    if (!id && !label) box.dialog.prepend(this.scanButton(box.dialog, rack));
-    wineEditor(this, box, id, rack, label);
+    if (!id) box.dialog.prepend(this.scanButton(box.dialog, rack));
+    wineEditor(this, box, id, rack);
   }
 
   async settings() {

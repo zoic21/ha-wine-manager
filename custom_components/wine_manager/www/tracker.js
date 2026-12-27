@@ -1,20 +1,18 @@
 import { el, button, bottles, openCave, shortTitle } from "./inventory.js";
 
 function preview(result) {
-  const { count, bottles: total, photos, racks, duplicates, empty, missing, sample } = result;
+  const { count, bottles: total, racks, duplicates, empty, sample } = result;
   const stats = el("div", { className: "scan-stock" });
   for (const [label, value] of [
     ["Bouteilles", total],
     ["Références", count],
-    ["Étiquettes", photos],
+    ["Déjà en cave", duplicates],
     ["Nouvelles clayettes", racks],
   ])
     stats.append(el("div", {}, label, el("strong", {}, String(value))));
   const notes = [];
   if (result.name_only) notes.push("Nom repris comme domaine · " + result.name_only);
-  if (duplicates) notes.push("Déjà en cave · " + duplicates);
   if (empty) notes.push("Sans stock · " + empty);
-  if (missing) notes.push("Photos indisponibles · " + missing);
   if (notes.length) stats.append(el("span", {}, notes.join("   •   ")));
   if (!count) return [stats, el("p", {}, "Aucune nouvelle référence à importer.")];
   const rows = el(
@@ -58,7 +56,7 @@ export function importTracker(p) {
       el(
         "p",
         {},
-        "Choisissez le ZIP avec les étiquettes ou le CSV sans photos. Les vins déjà en cave seront ignorés.",
+        "Choisissez le ZIP Wine Tracker ou le fichier wines.csv. Les vins déjà en cave seront ignorés.",
       ),
       choose,
       input,
@@ -99,7 +97,7 @@ export function importTracker(p) {
       });
       if (response.status === 413) {
         summary.replaceChildren();
-        p.error(dialog, "Fichier trop volumineux. Essayez wines.csv sans les photos.");
+        p.error(dialog, "Fichier trop volumineux. Essayez le fichier wines.csv.");
         return;
       }
       const result = await response.json();

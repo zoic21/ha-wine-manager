@@ -133,6 +133,7 @@ async def test_read_label(wine_server, reader, caplog):
         assert task.llm_api is None and len(task.attachments) == 1
         assert task.attachments[0].mime_type == "image/jpeg"
         assert b"private metadata" in image and b"private metadata" not in reader.jpeg
+        assert task.attachments[0].path.parent == Path("/proc/self/fd")
         assert not task.attachments[0].path.exists()
         reader.result = {
             "wine": "Sancerre",
@@ -157,8 +158,50 @@ async def test_read_label(wine_server, reader, caplog):
         assert not list(media.glob(".wine-manager-*.jpg"))
         media.rmdir()
         media.touch()
-        assert (await session.post(endpoint, headers=admin, data=image)).status == 400
+        reader.result = ROCHES
+        assert (await session.post(endpoint, headers=admin, data=image)).status == 200
+        assert media.stat().st_size == 0
     assert not entry.runtime_data.data["history"]
+
+
+@pytest.mark.asyncio
+async def test_cancel_scan_releases_memory(wine_server, reader, monkeypatch):
+    from homeassistant.core import Context
+
+    from custom_components.wine_manager.scan import read_label
+
+    hass, _, _ = wine_server
+    started = asyncio.Event()
+    paths = []
+
+    async def hold(task, chat_log):
+        paths.append(task.attachments[0].path)
+        started.set()
+        await asyncio.Future()
+
+    monkeypatch.setattr(reader, "_async_generate_data", hold)
+    jpeg = photo()
+    request = asyncio.create_task(read_label(hass, reader.entity_id, Context(), jpeg))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    assert paths[0].readlink().name.startswith("memfd:wine-manager")
+    assert paths[0].read_bytes() == jpeg
+    request.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await request
+    assert not paths[0].exists()
+
+
+@pytest.mark.asyncio
+async def test_scan_requires_attachment_support(wine_server, reader):
+    from homeassistant.core import Context
+
+    from custom_components.wine_manager.scan import read_label
+
+    hass, _, _ = wine_server
+    reader.supported_features = ai_task.AITaskEntityFeature.GENERATE_DATA
+    with pytest.raises(ValueError):
+        await read_label(hass, reader.entity_id, Context(), photo())
+    assert not reader.calls
 
 
 async def read_photo(panel):
@@ -211,8 +254,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     await region.click()
     await page.get_by_role("dialog", name="Région").get_by_role("textbox").fill("Rhône")
     await page.get_by_role("option", name="Vallée du Rhône", exact=True).click()
-    await dialog.get_by_role("button", name="Agrandir l’étiquette").click()
-    await dialog.get_by_role("button", name="Réduire l’étiquette").click()
+    await expect(dialog.locator("img, canvas, input[type=file]")).to_have_count(0)
     await dialog.get_by_role("button", name="Suggestions de l’IA").click()
     await expect(dialog.locator(".scan-suggestions")).to_contain_text("96 %")
     await dialog.locator(".scan-suggestions ha-switch").click()
@@ -243,16 +285,16 @@ async def test_scan_new_reference(wine_server, reader, page):
     await expect(panel.locator("ha-card.drawer .taste")).to_contain_text(
         "Cassis, poivre"
     )
-    assert "image" in wine
+    assert "image" not in wine
+    await expect(panel.locator(".drawer .paper b")).to_have_text("Domaine des Rives")
+    await expect(panel.locator(".drawer img")).to_have_count(0)
     assert len(reader.calls) == 1
     with Image.open(BytesIO(reader.jpeg)) as cropped:
         assert cropped.size == (512, 704)
-    assert await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
     await panel.locator(".scan-receipt").get_by_role("button", name="Annuler").click()
     await expect(panel.locator(".totals strong").first).to_have_text("32")
     assert len(cellar.data["wines"]) == 8 and cellar.data["history"][-1]["cancelled_at"]
     await expect(panel.locator("ha-card.drawer")).to_have_count(0)
-    assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
 
 
 @pytest.mark.asyncio
@@ -394,14 +436,12 @@ async def test_live_camera_and_manual_fallback(wine_server, reader, page):
         dialog.get_by_text("Lecture indisponible.", exact=False)
     ).to_be_visible()
     await dialog.get_by_role("button", name="Saisie manuelle").click()
-    await expect(
-        dialog.get_by_role("button", name="Étiquette sélectionnée")
-    ).to_be_visible()
+    await expect(dialog.get_by_role("textbox", name="Domaine")).to_be_visible()
+    await expect(dialog.locator("input[type=file], img, canvas")).to_have_count(0)
     await dialog.get_by_role("textbox", name="Cuvée").fill("Manuel")
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)
     assert not entry.runtime_data.data["history"]
-    assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
 
 
 @pytest.mark.asyncio
@@ -548,7 +588,6 @@ async def test_cancel_capture_and_stale_review(wine_server, reader, page):
     await box.get_by_role("button", name="Ajouter 1 bouteille").click()
     await expect(box.get_by_text("La cave a changé.", exact=False)).to_be_visible()
     assert not entry.runtime_data.data["history"]
-    assert not await panel.evaluate("p=>p._hass.callWS({type:'image/list'})")
 
 
 @pytest.mark.asyncio

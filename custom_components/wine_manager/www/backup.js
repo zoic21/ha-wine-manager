@@ -13,7 +13,7 @@ export async function exportCellar(p, download, error) {
     if (!response.ok) return failed((await response.json()).message);
     const filename = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
     const href = URL.createObjectURL(await response.blob());
-    const link = el("a", { href, download: filename || "wine-manager.zip" });
+    const link = el("a", { href, download: filename || "wine-manager.json" });
     link.click();
     setTimeout(() => URL.revokeObjectURL(href), 60000);
   } catch {
@@ -40,22 +40,22 @@ function preview(data) {
     ["Bouteilles", data.bottles],
     ["Références", data.wines],
     ["Clayettes", data.racks],
-    ["Photos", data.photos],
+    ["Mouvements", data.movements],
   ])
     stats.append(el("div", {}, label, el("strong", {}, String(value))));
-  const when = data.date.length === 10
-    ? localDate(data.date)
-    : new Date(data.date).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
-  stats.append(el("span", {}, when + " · " + data.movements + (data.movements === 1 ? " mouvement" : " mouvements")));
+  if (data.date.length > 10) {
+    const when = new Date(data.date).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+    stats.append(el("span", {}, when));
+  }
   return stats;
 }
 
 export function importCellar(p) {
   const { dialog, form, footer } = p.dialog("Importer la cave", "Annuler", true);
-  const input = el("input", { type: "file", accept: ".zip,application/zip", hidden: true });
+  const input = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   const choose = button("Choisir un fichier", () => input.click(), "outlined", "folder-open-outline");
-  const zipHint = "ZIP Wine Manager · 512 Mo maximum";
-  const name = el("small", {}, zipHint);
+  const fileHint = "JSON Wine Manager · 32 Mo maximum";
+  const name = el("small", {}, fileHint);
   const nights = el("div", { className: "nightly" });
   const summary = el("div", { ariaLive: "polite" });
   const send = button("Importer", () => request(true), "accent");
@@ -93,7 +93,7 @@ export function importCellar(p) {
         if (choose.disabled) return;
         day = picker.data.nightlyBackup;
         file = undefined;
-        name.textContent = zipHint;
+        name.textContent = fileHint;
         if (!day) {
           summary.replaceChildren();
           form.hidden = send.disabled = true;
@@ -133,7 +133,7 @@ export function importCellar(p) {
       const response = await p._hass.fetchWithAuth(endpoint + "?" + params, {
         method: "POST",
         body: file,
-        headers: { "Content-Type": "application/octet-stream" },
+        headers: file ? { "Content-Type": "application/json" } : {},
       });
       const result = response.status === 413 ? { message: "Fichier trop volumineux." } : await response.json();
       if (!response.ok) {
@@ -149,9 +149,6 @@ export function importCellar(p) {
         p.notify("Cave restaurée · " + bottles(result.bottles));
       } else if (dialog.open) {
         summary.replaceChildren(preview(result));
-        if (result.missing) summary.append(el("ha-alert", { alertType: "warning" },
-          "Photos indisponibles · " + result.missing + ". Les fiches seront restaurées sans ces photos.",
-        ));
         replace = result.replace;
         send.lastChild.textContent = replace ? "Remplacer" : "Importer";
         send.disabled = replace;

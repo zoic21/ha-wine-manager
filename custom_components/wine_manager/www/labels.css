@@ -8,7 +8,6 @@
 .cover[data-color="Bulles"],.cover[data-color="Autre"] { --ink:#282439;--accent:#5b4359;--paper:#fffcf2;--velvet:#252138; }
 .cover[data-color="Orange"] { --ink:#4c2814;--accent:#8f4a16;--velvet:#85401d; }
 .cover[data-color="Rouge"][data-estate="1"] { --velvet:#252138; }
-.cover img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
 .paper {
   position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
   align-items:center;text-align:center;padding:6%;gap:min(2cqw,2cqh);overflow:hidden;

@@ -1,22 +1,19 @@
-"""Portable cave, real HA endpoints, storage, photos and browser downloads."""
+"""Portable cave, real HA endpoints, storage and browser downloads."""
 
 import json
 from copy import deepcopy
-from io import BytesIO
 from unittest.mock import AsyncMock
-from zipfile import ZipFile
 
+import probatio as vol
 import pytest
-from homeassistant.components import image_upload
 from homeassistant.exceptions import HomeAssistantError
 from playwright.async_api import expect
 from test_cellar import WINE, change, example
-from test_inventory import PHOTO
 from test_panel import check_width, open_panel
-from test_scan import SOURCE, photo
+from test_scan import SOURCE
 
 
-async def labelled(cellar):
+async def populated(cellar):
     key, racks = await example(cellar)
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
     cellar.data["history"][-1]["action"] = "gift"  # Legacy 1.0.0 backup.
@@ -25,12 +22,7 @@ async def labelled(cellar):
         cellar, "create", rack=racks[2], wine=dict(WINE, vintage=2016), quantity=1
     )
     await change(cellar, "undo")
-    data = deepcopy(cellar.data)
-    first, second, third = list(data["wines"].values())[:3]
-    async with cellar.import_batch(data, None) as upload:
-        first["source_url"] = SOURCE
-        first["image"] = second["image"] = await upload(BytesIO(photo()))
-        third["image"] = await upload(BytesIO(PHOTO["buffer"]), "image/png")
+    await change(cellar, "edit", id=key, wine=dict(WINE, source_url=SOURCE))
     return key, racks
 
 
@@ -39,8 +31,7 @@ async def test_roundtrip(wine_server, backup_client):
     hass, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
-    images = hass.data[image_upload.DOMAIN]
-    key, racks = await labelled(cellar)
+    key, racks = await populated(cellar)
     await change(
         cellar, "move", id=key, rack=racks[1], destination=racks[3], quantity=1
     )
@@ -53,41 +44,30 @@ async def test_roundtrip(wine_server, backup_client):
         tasting={"rating": 3.5, "notes": "Fruité"},
     )
     before = deepcopy(cellar.data)
-    old = set(images.data)
     response = await session.get(endpoint)
-    assert response.status == 200 and response.content_type == "application/zip"
+    assert response.status == 200 and response.content_type == "application/json"
     assert response.headers["Cache-Control"] == "no-store"
     raw = await response.read()
-    with ZipFile(BytesIO(raw)) as archive:
-        doc = json.loads(archive.read("cave.json"))
-        assert doc["version"] == 1 and len(archive.namelist()) == 3
-        assert archive.read(doc["wines"][key]["image"]) == photo()
-        assert doc["wines"][key]["source_url"] == SOURCE
-        assert all(
-            "user" not in move and "revision" not in move for move in doc["history"]
-        )
+    assert response.headers["Content-Disposition"].endswith('.json"')
+    doc = json.loads(raw)
+    assert doc["version"] == 1 and doc["format"] == "wine_manager"
+    assert doc["wines"][key]["source_url"] == SOURCE
+    assert all("image" not in wine for wine in doc["wines"].values())
+    assert all("user" not in move and "revision" not in move for move in doc["history"])
     assert before == cellar.data
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
     revision = cellar.data["revision"]
     url = f"{endpoint}?revision={revision}"
     preview = await (await session.post(url, data=raw)).json()
-    assert preview["replace"] and preview["bottles"] == 31 and preview["photos"] == 2
+    assert preview["replace"] and preview["bottles"] == 31 and "photos" not in preview
     assert (await session.post(url + "&action=restore", data=raw)).status == 400
-    assert set(images.data) == old and cellar.data["revision"] == revision
+    assert cellar.data["revision"] == revision
     assert (await session.post(url + "&action=replace", data=raw)).status == 200
     assert (await session.post(url + "&action=replace", data=raw)).status == 400
     assert await hass.config_entries.async_reload(entry.entry_id)
     current = entry.runtime_data
     assert current.data["revision"] == revision + 1
     assert current.snapshot()["wines"][key]["rating"] == 3.5
-    assert len(images.data) == 2 and not old.intersection(images.data)
-    for key, wine in before["wines"].items():
-        if "image" in wine:
-            wine["image"] = current.data["wines"][key]["image"]
-            path = images.image_dir / wine["image"] / "original"
-            assert await hass.async_add_executor_job(path.read_bytes) == archive_bytes(
-                raw, doc["wines"][key]["image"]
-            )
     for move in before["history"]:
         move.update(user=None, revision=0)
     before["revision"] = revision + 1
@@ -104,50 +84,37 @@ async def test_roundtrip(wine_server, backup_client):
     await change(current, "undo")
 
 
-def archive_bytes(raw, name):
-    with ZipFile(BytesIO(raw)) as archive:
-        return archive.read(name)
-
-
-def pack(doc, extra=None):
-    stream = BytesIO()
-    with ZipFile(stream, "w") as archive:
-        archive.writestr("cave.json", json.dumps(doc))
-        if extra:
-            archive.writestr(*extra)
-    return stream.getvalue()
-
-
 @pytest.mark.asyncio
-async def test_invalid_archive_preserves_cave(wine_server, backup_client):
-    hass, entry, _ = wine_server
+async def test_invalid_export_preserves_cave(wine_server, backup_client, monkeypatch):
+    from custom_components.wine_manager import backup
+
+    _, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=3)
     saved = deepcopy(cellar.data)
     raw = await (await session.get(endpoint)).read()
-    doc = json.loads(archive_bytes(raw, "cave.json"))
+    doc = json.loads(raw)
     key, rack = next(iter(doc["wines"])), next(iter(doc["racks"]))
     wine = doc["wines"][key]
-    label = "photos/" + key + ".jpg"
-    with_photo = dict(doc, wines={key: dict(wine, image=label)})
     invalid = [
-        b"bad zip",
-        pack({"format": "foreign"}),
-        pack(dict(doc, version=2)),
-        pack(dict(doc, history=[])),
-        pack(dict(doc, history=[dict(doc["history"][0], tasting={"rating": 4})])),
-        pack(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
-        pack(dict(doc, racks={rack: {"name": "Rangée", "capacity": 1}})),
-        pack(dict(doc, wines={key: dict(wine, stock={rack: -1})})),
-        pack(dict(doc, wines={key: dict(wine, source_url="javascript:alert(1)")})),
-        pack(dict(doc, wines={key: dict(wine, stock={rack: 4})})),
-        pack(dict(doc, wines={key: dict(wine, image="../label.jpg")})),
-        pack(dict(doc, wines={key: dict(wine, image="0" * 32)})),
-        pack(with_photo),
-        pack(with_photo, (label, b"not a photo")),
-        pack(with_photo, (label, photo()[:-1000])),
-        pack(doc, ("other.txt", "extra")),
+        b"bad json",
+        b"PK\x03\x04",
+        b"[]",
+        b"null",
+        b"{}",
+        b'{"wines": [42]}',
+        json.dumps({"format": "foreign", "wines": {}}).encode(),
+        json.dumps(dict(doc, version=2)),
+        json.dumps(dict(doc, history=[])),
+        json.dumps(dict(doc, history=[dict(doc["history"][0], tasting={"rating": 4})])),
+        json.dumps(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
+        json.dumps(dict(doc, racks={rack: {"name": "Rangée", "capacity": 1}})),
+        json.dumps(dict(doc, wines={key: dict(wine, stock={rack: -1})})),
+        json.dumps(
+            dict(doc, wines={key: dict(wine, source_url="javascript:alert(1)")})
+        ),
+        json.dumps(dict(doc, wines={key: dict(wine, stock={rack: 4})})),
     ]
     for payload in invalid:
         response = await session.post(
@@ -155,18 +122,70 @@ async def test_invalid_archive_preserves_cave(wine_server, backup_client):
         )
         assert response.status == 400, await response.text()
     assert saved == cellar.data == await cellar.store.async_load()
-    assert not hass.data[image_upload.DOMAIN].data
+
+    monkeypatch.setattr(backup, "MAX_JSON", len(raw) - 1)
+    assert (await session.get(endpoint)).status == 409
+    url = endpoint + "?revision=1&action=replace"
+    assert (await session.post(url, data=raw)).status == 400
+
+    async def chunks():
+        yield raw[:-1]
+        yield raw[-1:]
+
+    assert (await session.post(url, data=chunks())).status == 400
+    assert saved == cellar.data == await cellar.store.async_load()
 
 
 @pytest.mark.asyncio
-async def test_missing_original_stops_export(wine_server, backup_client):
-    _, entry, _ = wine_server
+async def test_legacy_images_never_reach_panel_or_export(wine_server, backup_client):
+    hass, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
-    await change(cellar, "create", wine=dict(WINE, image="1" * 32), quantity=1)
-    response = await session.get(endpoint)
-    assert response.status == 409 and WINE["wine"] in (await response.json())["message"]
-    assert cellar.data == await cellar.store.async_load()
+    key, _ = await populated(cellar)
+    saved = deepcopy(cellar.data)
+    legacy = deepcopy(saved)
+    for wine in legacy["wines"].values():
+        wine["image"] = "1" * 32
+    await cellar.store.async_save(legacy)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    assert cellar.snapshot()["wines"] == saved["wines"]
+    assert cellar.data == saved == await cellar.store.async_load()
+    with pytest.raises(vol.Invalid):
+        await change(cellar, "edit", id=key, wine=dict(WINE, image="1" * 32))
+    doc = await (await session.get(endpoint)).json()
+    assert doc["wines"] == saved["wines"]
+    doc["wines"][key]["image"] = f"photos/{key}.jpg"
+    url = f"{endpoint}?revision={saved['revision']}"
+    assert (await session.post(url, json=doc)).status == 200
+    assert cellar.data == saved
+    assert (await session.post(url + "&action=replace", json=doc)).status == 200
+    assert cellar.data["wines"] == saved["wines"]
+    assert await cellar.store.async_load() == cellar.data
+
+
+@pytest.mark.asyncio
+async def test_upgrade_preserves_original_if_write_fails(wine_server, monkeypatch):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    legacy = await cellar.store.async_load()
+    (wine,) = legacy["wines"].values()
+    wine["image"] = "a" * 32
+    await cellar.store.async_save(legacy)
+    with monkeypatch.context() as patch:
+        patch.setattr(cellar.store, "async_save", AsyncMock(side_effect=OSError))
+        with pytest.raises(OSError):
+            await cellar.load()
+        assert await cellar.store.async_load() == legacy
+    await cellar.load()
+    assert "image" not in next(iter(cellar.data["wines"].values()))
+    assert cellar.data["history"] == legacy["history"]
+    with monkeypatch.context() as patch:
+        save = AsyncMock()
+        patch.setattr(cellar.store, "async_save", save)
+        await cellar.load()
+        save.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -205,27 +224,25 @@ async def test_permissions_and_failed_write(wine_server, backup_client, monkeypa
     )
     url = f"{endpoint}?revision=0&day=2026-12-24&action=restore"
     assert (await session.post(url, headers=headers)).status in (401, 403)
-    await labelled(cellar)
+    await populated(cellar)
     raw = await (await session.get(endpoint)).read()
     url = f"{endpoint}?revision={cellar.data['revision']}&action=replace"
-    images = hass.data[image_upload.DOMAIN]
-    previous = set(images.data)
+    previous = deepcopy(cellar.data)
     with monkeypatch.context() as patch:
         patch.setattr(cellar.store, "async_save", AsyncMock(side_effect=OSError))
         assert (await session.post(url, data=raw)).status == 500
-        assert set(images.data) == previous
+        assert cellar.data == previous == await cellar.store.async_load()
     with monkeypatch.context() as patch:
         patch.setattr(
             cellar.store, "async_load", AsyncMock(side_effect=HomeAssistantError)
         )
         assert (await session.post(url, data=raw)).status == 500
-        assert len(images.data) == 4 and previous.issubset(images.data)
+        assert cellar.uncertain and cellar.data == previous
         assert (await session.get(endpoint)).status == 409
         assert (await session.post(url, data=raw)).status == 500
     assert await hass.config_entries.async_reload(entry.entry_id)
-    for wine in entry.runtime_data.data["wines"].values():
-        if "image" in wine:
-            assert wine["image"] in images.data and wine["image"] not in previous
+    assert entry.runtime_data.data["wines"] == previous["wines"]
+    assert entry.runtime_data.data["revision"] == previous["revision"] + 1
 
 
 @pytest.mark.asyncio
@@ -242,17 +259,26 @@ async def test_backup_panel(wine_server, page):
         await dialog.get_by_role("button", name="Exporter la cave").click()
     download = await downloading.value
     assert download.suggested_filename.startswith("wine-manager-")
+    assert download.suggested_filename.endswith(".json")
     payload = (await download.path()).read_bytes()
+    assert json.loads(payload)["wines"] == cellar.data["wines"]
     source = {
-        "name": "Cave familiale " + "é" * 90 + ".zip",
-        "mimeType": "application/zip",
+        "name": "Cave familiale " + "é" * 90 + ".json",
+        "mimeType": "application/json",
         "buffer": payload,
     }
 
     async def preview():
         await dialog.get_by_role("button", name="Importer la cave").click()
+        await expect(dialog.locator("input[type=file]")).to_have_attribute(
+            "accept", ".json,application/json"
+        )
         await dialog.locator("input[type=file]").set_input_files(source)
-        await expect(dialog.locator(".scan-stock strong").first).to_have_text("3")
+        await expect(dialog.locator(".scan-stock strong")).to_have_text(
+            ["3", "1", "1", "1"]
+        )
+        await expect(dialog.locator(".scan-stock span")).to_be_visible()
+        await expect(dialog.get_by_text("Photos", exact=False)).to_have_count(0)
         await check_width(panel)
 
     await preview()

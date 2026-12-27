@@ -55,24 +55,13 @@ function nameField(schema, changed) {
   return { control, input, choose, set };
 }
 
-export function wineEditor(p, box, id, rack, label) {
+export function wineEditor(p, box, id, rack) {
   const { dialog, form } = box;
   form.remove();
   dialog.classList.add("wine-editor");
   const { wines, revision } = p.data;
   const data = wines[id] || { format: 75, color: "Rouge" };
   const suggest = wineFields(wines);
-  const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
-  const photoText = label ? "Étiquette sélectionnée" : data.image ? "Changer l’étiquette" : "Choisir une étiquette";
-  const caption = el("span", {}, photoText);
-  const photo = button(caption, () => file.click(), "plain", "image-outline");
-  photo.slot = "headerActionItems";
-  photo.ariaLabel = photo.title = photoText;
-  file.onchange = () => {
-    caption.textContent = photo.ariaLabel = photo.title = file.files.length ? "Étiquette sélectionnée" : photoText;
-  };
-  dialog.append(photo, file);
-
   const warning = el("div", { className: "scan-warning duplicate" });
   const producer = nameField(suggest("producer"), checkName);
   const wine = nameField(suggest("wine"), checkName);
@@ -124,7 +113,7 @@ export function wineEditor(p, box, id, rack, label) {
   let profile = {};
   const read = () => {
     const values = { producer: producer.input.value?.trim(), wine: wine.input.value?.trim(),
-      ...profile, ...scoreForm.data, image: data.image };
+      ...profile, ...scoreForm.data };
     for (const [key, input] of Object.entries(forms)) values[key] = wineValue(key, input.data[key]);
     values.source_url = values.source_url?.trim();
     return clean(values);
@@ -164,7 +153,7 @@ export function wineEditor(p, box, id, rack, label) {
       return p.error(dialog, "Indiquez un lien HTTP ou HTTPS valide dans Source, ou laissez ce champ vide.");
     if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
     return p.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
-      revision, dialog, file.files[0] || label);
+      revision, dialog);
   });
 }
 

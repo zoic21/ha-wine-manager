@@ -104,7 +104,6 @@ async def async_setup_entry(hass, entry):
         module_url=f"/{DOMAIN}/{name}/panel.js",
         config={
             "entry_id": entry.entry_id,
-            "label_name": cellar.label_name,
             "options": dict(entry.options),
             "countries": sorted(COUNTRIES),
             "meal_patterns": MEAL_PATTERNS,

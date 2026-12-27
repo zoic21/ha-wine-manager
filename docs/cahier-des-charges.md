@@ -39,7 +39,7 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 **Accès validé** — Toute modification est réservée aux administrateurs et contrôlée par l’intégration. Les autres comptes consultent la cave, recherchent, filtrent et localisent les bouteilles.
 
-**Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. Le domaine est obligatoire à la création et à la modification. Il précède la cuvée, facultative. Distinguer les références par domaine, cuvée, couleur, millésime et format. Sans cuvée, tenir également compte de l’appellation. Une référence épuisée reste disponible pour un réassort. Une photo facultative peut illustrer la fiche dès J2.
+**Données** — Les références et les clayettes ont des identifiants stables, indépendants du nom et de la position. Le domaine est obligatoire à la création et à la modification. Il précède la cuvée, facultative. Distinguer les références par domaine, cuvée, couleur, millésime et format. Sans cuvée, tenir également compte de l’appellation. Une référence épuisée reste disponible pour un réassort.
 
 Afficher directement les **cépages** avec l’origine du vin. Permettre de rechercher, ajouter et retirer chaque cépage d’un assemblage indépendamment. Les valeurs personnalisées complètent les suggestions de la cave. Présélectionner **75 cl** et accepter un autre format de la liste ou une contenance libre entre 1 et 10 000 cl.
 
@@ -47,7 +47,7 @@ Le pays, la région, l’appellation et le classement sont facultatifs. Conserve
 
 ### Trois vues du même stock
 
-La grille et la liste affichent des étiquettes virtuelles en [Gravure](captures/gravure-mobile.png) par défaut ou en [Monogramme](captures/monogramme-mobile.png). Ces captures proviennent de Home Assistant avec des données fictives. Dans la grille, donner la priorité au domaine, puis afficher la cuvée si elle existe et le millésime ou « NM ». Réduire le décor quand le domaine passe sur deux lignes. Afficher la photo sur la fiche et conserver l’étiquette virtuelle si la photo manque ou ne se charge pas. Le changement de style ne modifie ni les données ni les originaux. Choisir l’une des huit gravures selon le seul nom normalisé du domaine. Conserver l’étiquette virtuelle à taille fixe pendant le redimensionnement du volet sur ordinateur.
+La grille et la liste affichent des étiquettes virtuelles en [Gravure](captures/gravure-mobile.png) par défaut ou en [Monogramme](captures/monogramme-mobile.png). Ces captures proviennent de Home Assistant avec des données fictives. Dans la grille, donner la priorité au domaine, puis afficher la cuvée si elle existe et le millésime ou « NM ». Réduire le décor quand le domaine passe sur deux lignes. Réutiliser le même rendu sur toutes les fiches, dans les sélecteurs et chez le sommelier. Générer chaque étiquette dans le navigateur, sans fichier par vin. Choisir l’une des huit gravures selon le seul nom normalisé du domaine. Conserver l’étiquette virtuelle à taille fixe pendant le redimensionnement du volet sur ordinateur.
 
 | Vue | Comportement attendu | Maquettes |
 | --- | --- | --- |
@@ -84,21 +84,23 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](captures
 
 ## J3 · Ajout par photo et reconnaissance de l’étiquette
 
-1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir et de passer à la saisie manuelle.
+1. Depuis l’appareil photo de l’en-tête ou **Ajouter → Scanner une étiquette**, prendre une photo ou en choisir une dans la galerie. Permettre de reprendre la photo, de l’agrandir pendant le cadrage et de passer à la saisie manuelle. Réserver le cadrage à la lecture IA, le garder en mémoire et libérer la pièce jointe à la fin de la lecture, y compris en cas d’erreur ou d’annulation.
 2. Préremplir les champs lisibles dans une fiche modifiable. Rechercher le domaine, la cuvée éventuelle, l’appellation, le millésime, la couleur, tous les cépages et le format. Si le format manque, proposer 75 cl sans le compter comme une mention lue. Présenter les autres formats compatibles de la cave jusqu’au choix explicite de la contenance. Un format par défaut ou une cuvée absente nécessite une confirmation avant de compléter un stock. Reprendre le pays, la région viticole et le classement uniquement s’ils sont inscrits sur l’étiquette. Laisser les informations absentes à compléter. Signaler les lectures incertaines à côté du champ concerné.
 3. Comparer la fiche aux références existantes. Pour une correspondance fiable, proposer de compléter le stock et afficher le total avant et après ajout. Si la couleur manque ou reste incertaine, proposer les références compatibles et laisser l’utilisateur choisir ou corriger la fiche. Une couleur confirmée exclut les autres couleurs.
 4. Regrouper à part le profil gustatif et les suggestions de garde, température de service, carafage et accords. L’utilisateur choisit de les enregistrer. L’IA ne renseigne ni le prix, ni la date d’achat, ni les appréciations personnelles.
-5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et conserver l’étiquette recadrée comme illustration. Proposer d’annuler ou de scanner le vin suivant.
+5. Proposer une bouteille par défaut, laisser choisir la quantité et la clayette, puis saisir éventuellement le prix unitaire. Réutiliser les contrôles de J2. À la validation, enregistrer le mouvement et afficher la même étiquette générée que pour un ajout manuel. Proposer d’annuler ou de scanner le vin suivant.
 
 | Cas de recette | Résultat attendu |
 | --- | --- |
-| [Les Roches 2021](maquettes/scan-fiche.webp) | Sept champs sont préremplis. Deux bouteilles ne tiennent pas sur la clayette 3, qui n’a qu’une place libre. Vérifier le refus sans écriture. Choisir la 4 et valider. Une fiche et une entrée de deux bouteilles portent le total à 34. |
+| [Les Roches 2021](captures/lecture-mobile.png) | Sept champs sont préremplis. Deux bouteilles ne tiennent pas sur la clayette 3, qui n’a qu’une place libre. Vérifier le refus sans écriture. Choisir la 4 et valider. Une fiche et une entrée de deux bouteilles portent le total à 34. |
 | [Les Terrasses 2022](maquettes/scan-doublon.webp) | Ajouter une bouteille sur la clayette 4 fait passer le stock du vin de six à sept. La note et la fiche existantes sont conservées. |
 | [Sancerre 2023](maquettes/scan-millesime.webp) | L’année incertaine doit être confirmée ou corrigée. La correction vers 2024 crée une autre référence et préserve le stock de 2023. |
 | Photo refusée, IA indisponible ou réponse incomplète | La saisie manuelle reste accessible. Aucun mouvement n’est créé sans validation. |
 | Abandon, double appui ou nouvelle tentative après coupure | L’abandon laisse la cave intacte. Une seule entrée est comptée pour un ajout validé. |
 
-[Prise de vue](maquettes/scan-photo.webp) · [Galerie](maquettes/scan-galerie.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp) · [Fiche après ajout](maquettes/scan-resultat.webp)
+Captures de Home Assistant avec des données fictives · [Vérification après lecture](captures/lecture-mobile.png) · [Fiche après ajout](captures/apres-lecture-mobile.png)
+
+Maquettes initiales du scanner · [Prise de vue](maquettes/scan-photo.webp) · [Galerie](maquettes/scan-galerie.webp) · [Suggestions facultatives](maquettes/scan-suggestions.webp). Les miniatures photographiques de ces maquettes sont abandonnées après le cadrage.
 
 ### Compléter une fiche à la demande
 
@@ -176,29 +178,29 @@ Captures de Home Assistant avec une cave fictive · [Viande blanche sur mobile](
 **Contrôles de récupération sur une instance de test**
 
 - Partir de six bouteilles, en ouvrir une et interrompre la vérification de l’écriture. Refuser les modifications jusqu’au rechargement. Retrouver cinq bouteilles, en ajouter deux et vérifier les sept bouteilles et les trois mouvements.
-- Recharger une cave dont le stockage est endommagé, puis absent. Éviter la création d’une cave vide. Après restauration, retrouver l’entrée d’intégration, les fiches, les quantités, le journal et les photos.
-- Vérifier qu’un import à l’issue incertaine conserve ses photos. Remplacer une étiquette et contrôler que les images partagées ou d’origine inconnue restent disponibles.
+- Recharger une cave dont le stockage est endommagé, puis absent. Éviter la création d’une cave vide. Après restauration, retrouver l’entrée d’intégration, les fiches, les quantités et le journal.
+- Charger une ancienne cave avec des photos. Retirer les références aux images du stockage et du panneau sans modifier les vins, les mouvements ni les anciens fichiers Home Assistant.
 
 ### Transfert de la cave Wine Manager
 
-Depuis les réglages, un administrateur peut exporter un ZIP daté et le restaurer sur une autre installation. Le fichier `cave.json` contient le format `wine_manager`, la version 1, la date d’export, les fiches, les clayettes et le journal. Chaque fiche illustrée désigne un original du dossier `photos/`. Les références épuisées, les annulations et les prix sont conservés. Les utilisateurs, les révisions techniques, les conversations et les réglages Home Assistant restent locaux.
+Depuis les réglages, un administrateur peut exporter un unique fichier JSON daté de 32 Mo maximum et le restaurer sur une autre installation. Le fichier contient le format `wine_manager`, la version 1, la date d’export, les fiches, les clayettes et le journal. Les références épuisées, les annulations, les dégustations et les prix sont conservés. Les utilisateurs, les révisions techniques, les conversations et les réglages Home Assistant restent locaux.
 
-**Recette** — Vérifier l’aperçu sans écriture sur une cave vide et une cave remplie. Exiger une confirmation explicite pour remplacer cette dernière. Refuser les comptes non administrateurs, les données incohérentes, les photos manquantes, une capacité insuffisante et une confirmation devenue obsolète. Comparer les stocks par clayette, l’historique, les statistiques et les originaux après rechargement. Une erreur de stockage ne doit pas laisser de fiche sans photo ni effacer l’ancienne cave.
+**Recette** — Vérifier l’aperçu sans écriture sur une cave vide et une cave remplie. Exiger une confirmation explicite pour remplacer cette dernière. Refuser les comptes non administrateurs, les données incohérentes, une capacité insuffisante et une confirmation devenue obsolète. Comparer les stocks par clayette, l’historique et les statistiques après rechargement. Accepter le fichier `cave.json` extrait d’un ancien ZIP sans reprendre les photos. Une erreur de stockage ne doit pas effacer l’ancienne cave.
 
 ### Sauvegardes automatiques de la cave
 
-À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Préserver les originaux des étiquettes encore utilisés par la cave ou par une sauvegarde. Dans **Réglages → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les photos disponibles avant de confirmer la restauration.
+À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Dans **Réglages → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les mouvements avant de confirmer la restauration.
 
 **Recette**
 
 - Créer quatre sauvegardes successives puis perdre tout le stock. Vérifier après sept nuits à vide et plusieurs rechargements que les trois dernières copies sont identiques octet par octet. Répéter avec des fiches épuisées et avec un JSON entièrement réinitialisé.
 - Restaurer une date antérieure, retrouver les bouteilles et le journal puis vérifier la reprise de la rotation. Simuler une écriture interrompue, un stockage absent ou différent de la cave en mémoire et vérifier que les copies précédentes restent intactes.
-- Remplacer une étiquette puis restaurer la copie qui la référence. Vérifier aussi la disparition d’un original, le changement de date après confirmation et le refus d’une restauration si le stock a changé pendant l’aperçu.
+- Restaurer une ancienne copie en ignorant les références aux images. Vérifier aussi le changement de date après confirmation et le refus d’une restauration si le stock a changé pendant l’aperçu.
 
 Captures dans Home Assistant avec une cave fictive · [Commandes mobiles](captures/sauvegarde-mobile.png) · [Restauration mobile](captures/restauration-mobile.png) · [Restauration sur ordinateur](captures/restauration-ordinateur.png)
 
 ## Reprise de Wine Tracker
 
-Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine, la couleur et l’emplacement ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les étiquettes et les accords textuels. Le stock actuel est ventilé par emplacement. Quand le producteur est absent, reprendre le nom du vin comme domaine, laisser la cuvée vide et signaler le nombre de cas dans l’aperçu. Vérifier également les anciennes fiches dont le nom seul était stocké comme cuvée avant d’importer. Les couleurs, les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. Conserver l’identité d’origine d’un vin importé quand sa fiche est complétée pour éviter de recompter ses bouteilles lors du réimport du même fichier. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
+Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine, la couleur et l’emplacement ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les accords textuels. Ignorer les images sans ouvrir les fichiers correspondants. Le stock actuel est ventilé par emplacement. Quand le producteur est absent, reprendre le nom du vin comme domaine, laisser la cuvée vide et signaler le nombre de cas dans l’aperçu. Vérifier également les anciennes fiches dont le nom seul était stocké comme cuvée avant d’importer. Les couleurs, les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. Conserver l’identité d’origine d’un vin importé quand sa fiche est complétée pour éviter de recompter ses bouteilles lors du réimport du même fichier. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
 
-**Recette** — Vérifier l’aperçu sans écriture, l’annulation avant confirmation, le refus aux comptes non administrateurs, les limites des clayettes et l’absence de doublons après un second import. Contrôler le stock et les images après rechargement. L’import, l’estimation des scores puis une question avec contrainte de prix ont été testés dans Home Assistant de 320 à 1 440 px en clair et sombre. Les tests utilisent un export fictif au format Wine Tracker 1.11.0 et des réponses IA simulées. La vérification sur un export utilisateur avec son fournisseur IA reste à faire.
+**Recette** — Vérifier l’aperçu sans écriture, l’annulation avant confirmation, le refus aux comptes non administrateurs, les limites des clayettes et l’absence de doublons après un second import. Contrôler le stock et l’absence de photo après rechargement. L’import, l’estimation des scores puis une question avec contrainte de prix ont été testés dans Home Assistant de 320 à 1 440 px en clair et sombre. Les tests utilisent un export fictif au format Wine Tracker 1.11.0 et des réponses IA simulées. La vérification sur un export utilisateur avec son fournisseur IA reste à faire.

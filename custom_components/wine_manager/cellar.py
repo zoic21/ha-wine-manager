@@ -1,9 +1,7 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
-import logging
 from collections import deque
-from contextlib import asynccontextmanager
 from datetime import date
 from operator import eq
 from pathlib import Path
@@ -12,19 +10,14 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 import probatio as vol
-from aiohttp.web_request import FileField
-from homeassistant.components import image_upload
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 from homeassistant.generated.countries import COUNTRIES
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from multidict import CIMultiDict, CIMultiDictProxy
 
 from .nightly import NightlyBackups
-
-_LOGGER = logging.getLogger(__name__)
 
 
 class UnconfirmedWrite(HomeAssistantError):
@@ -40,6 +33,20 @@ class UnconfirmedWrite(HomeAssistantError):
 def has_storage(path):
     """Before the first upgrade, even a quarantined file indicates an existing cellar."""
     return path.exists() or any(path.parent.glob(path.name + ".corrupt.*"))
+
+
+def without_photos(data):
+    """Drop obsolete label references from pre-upgrade stores and backups."""
+    wines = data["wines"]
+    if not any("image" in wine for wine in wines.values()):
+        return data
+    return {
+        **data,
+        "wines": {
+            key: {k: v for k, v in wine.items() if k != "image"}
+            for key, wine in wines.items()
+        },
+    }
 
 
 def valid_tasting(move, wines):
@@ -168,7 +175,6 @@ WINE = {
     vol.Optional("end"): YEAR,
     vol.Optional("price"): positive_number,
     vol.Optional("rating"): RATING,
-    vol.Optional("image"): ID,
     vol.Optional("source_url"): vol.All(
         str, str.strip, vol.Length(max=2048), source_url
     ),
@@ -382,7 +388,7 @@ def apply(data, change, capacity, user_id, *, signatures=None):
     if key and key not in wines:
         raise ValueError("Référence introuvable.")
     if action == "taste":
-        # The checked cellar revision pins the index even after a ZIP restore.
+        # The checked cellar revision pins the index even after a restore.
         index = change["movement"]
         history = data["history"]
         if index >= len(history):
@@ -454,7 +460,6 @@ class Cellar:
         self.hass = hass
         self.entry = entry
         self.signal = f"wine_manager.{entry.entry_id}"
-        self.label_name = f"wine-manager-{entry.entry_id}"
         self.store = Store(
             hass,
             1,
@@ -486,6 +491,10 @@ class Cellar:
                 "Stockage de la cave absent ou invalide. Restaurez une sauvegarde "
                 "de Home Assistant avant de recharger Wine Manager."
             )
+        clean = await self.hass.async_add_executor_job(without_photos, data)
+        if clean is not data:
+            await self._persist(clean, data)
+            data = clean
         if not initialized:
             self.hass.config_entries.async_update_entry(
                 self.entry, data={**self.entry.data, "initialized": True}
@@ -564,77 +573,17 @@ class Cellar:
                 )
             else:
                 apply(candidate, change, self.entry.options.get("capacity"), user_id)
-            previous = self.data
-            result = await self.commit(
+            return await self.commit(
                 candidate, refresh_ratings=change["action"] == "taste"
             )
-            if change["action"] in ("edit", "undo"):
-                key = change.get("id") or previous["history"][-1]["wine"]
-                old = previous["wines"][key].get("image")
-                if old and old != candidate["wines"].get(key, {}).get("image"):
-                    await self.discard_labels({old})
-            return result
 
-    @asynccontextmanager
-    async def import_batch(self, candidate, capacity):
-        """Create labels under the same lock as the stock, then commit once."""
+    async def commit_import(self, candidate, capacity):
+        """Recheck a prepared import under the lock before writing the entire batch."""
         async with self.lock:
             self.check_revision(candidate["revision"])
             if self.entry.options.get("capacity") != capacity:
                 raise ValueError("La capacité a changé. Relancez l’import.")
-            uploaded = set()
-
-            async def upload(photo, mime="image/jpeg"):
-                name = self.label_name + (".png" if mime == "image/png" else ".jpg")
-                file = FileField(
-                    "file", name, photo, mime, CIMultiDictProxy(CIMultiDict())
-                )
-                images = self.hass.data[image_upload.DOMAIN]
-                item = await images.async_create_item({"file": file})
-                uploaded.add(item["id"])
-                return item["id"]
-
-            try:
-                yield upload
-                await self.commit_import(candidate)
-            finally:
-                if self.data is not candidate and not self.uncertain:
-                    await self.discard_labels(uploaded)
-
-    async def commit_import(self, candidate):
-        old = {w["image"] for w in self.data["wines"].values() if "image" in w}
-        await self.commit(candidate)
-        await self.discard_labels(old)
-
-    async def discard_labels(self, candidates):
-        """Only remove our own, now unused labels after a confirmed change."""
-        if not candidates:
-            return
-        images = self.hass.data[image_upload.DOMAIN]
-        names = {self.label_name + ".jpg", self.label_name + ".png"}
-        used = {w.get("image") for w in self.data["wines"].values()}
-        unused = {
-            key
-            for key in candidates - used
-            if images.data.get(key, {}).get("name") in names
-        }
-        if not unused:
-            return
-        try:
-            unused -= await self.hass.async_add_executor_job(self.backups.labels)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            _LOGGER.warning(
-                "Sauvegarde illisible, étiquettes conservées par précaution"
-            )
-            return
-        for image_id in unused:
-            try:
-                await images.async_delete_item(image_id)
-            except (HomeAssistantError, OSError, ValueError):
-                # Cleanup cannot turn a committed edit into a rejection.
-                _LOGGER.warning(
-                    "Impossible de supprimer l’ancienne étiquette de la cave"
-                )
+            await self.commit(candidate)
 
     async def _persist(self, candidate, previous):
         # HA Store can log a failed write without raising. A cancelled or unreadable

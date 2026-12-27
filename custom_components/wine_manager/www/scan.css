@@ -49,17 +49,10 @@
 .scan-info { text-align: center; font-size: 13px; line-height: 1.5; margin-bottom: 0; overflow-wrap: anywhere; }
 .scan-header { margin-bottom: 12px; color: var(--primary-color); }
 .scan-header strong { font-size: 13px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); }
-.scan-identity { display: grid; grid-template-columns: min(30%, 96px) minmax(0, 1fr); gap: 14px; align-items: start; }
-.scan-thumb { position: relative; border-radius: 12px; overflow: hidden; width: 100%; background: #172326; }
-.scan-thumb img { display: block; aspect-ratio: 3/4; width: 100%; object-fit: contain; }
-.scan-thumb ha-icon { position: absolute; bottom: 4px; right: 4px; padding: 5px; background: #000a; color: #fff; --mdc-icon-size: 18px; border-radius: 7px; }
-.scan-thumb.large, .scan-thumb.large + div, .scan-thumb.large ~ .scan-known { grid-column: 1 / -1; }
-.scan-thumb.large img { height: auto; max-height: 64dvh; }
 .scan-known, .scan-fields { display: grid; gap: 8px; min-width: 0; }
 .scan-fields.attributes { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 8px; }
 .scan-fields > div { min-width: 0; }
 .scan-fields ha-form, .scan-suggestions ha-form { margin: 0; --ha-input-padding-bottom: 0; }
-.scan-identity .scan-fields { gap: 12px; }
 .scan-known span:empty { display: none; }
 .scan-known { line-height: 1.25; gap: 6px; overflow-wrap: anywhere; }
 .scan-known b { font-size: 18px; }
@@ -91,7 +84,6 @@ ha-expansion-panel[hidden] { display: none; }
 .scan-next ha-button:last-child { flex: 2; }
 .scan-fields[hidden], .scan-known[hidden], .scan-stock[hidden], ha-dialog ha-button[hidden] { display: none; }
 @container (max-width: 385px) {
-  .scan-identity { gap: 8px; }
   .scan-fields.attributes { gap: 10px 6px; }
   .scan-actions ha-button[appearance=plain] { --ha-button-height: 40px; }
   .scan-next ha-button ha-icon { display: none; }
@@ -167,14 +159,12 @@ ha-expansion-panel[hidden] { display: none; }
   .wine-editor ha-dialog-footer { --ha-space-3: 6px; }
   .wine-editor ha-dialog-footer ha-button::part(base) { padding-inline: 9px; }
   .wine-editor .editor-ai::part(base) { padding-inline:2px; }
-  .wine-editor [slot=headerActionItems] { --ha-font-size-m: 13px; }
 }
 /* The native country picker needs at least 200px. */
 @media (max-width: 465px), (min-width: 781px) and (max-width: 955px) {
   .editor-origin .editor-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 379px) {
-  .wine-editor [slot=headerActionItems] span { display:none; }
   .wine-editor ha-dialog-footer ha-button::part(base) { padding-inline: 5px; }
   .wine-editor ha-dialog-footer { --ha-space-3: 4px; }
 }

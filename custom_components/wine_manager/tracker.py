@@ -10,7 +10,6 @@ from zlib import error as ZlibError
 
 import probatio as vol
 from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_admin
-from PIL import Image, ImageOps
 
 from .cellar import (
     COUNT,
@@ -114,42 +113,6 @@ def food_pairings(dishes):
     return None
 
 
-def label(archive, filename):
-    """Read only a named image, without extracting any archive paths."""
-    if (
-        not archive
-        or not isinstance(filename, str)
-        or "/" in filename
-        or "\\" in filename
-    ):
-        return None
-    try:
-        info = archive.getinfo("images/" + filename)
-        if info.file_size > 12 * 1024**2:
-            return None
-        with (
-            archive.open(info) as source,
-            Image.open(source, formats=["JPEG", "PNG", "WEBP"]) as image,
-        ):
-            if image.width * image.height > 20000000:
-                return None
-            image.thumbnail((1024, 1024))
-            ImageOps.exif_transpose(image, in_place=True)
-            data = BytesIO()
-            image.convert("RGB").save(data, "JPEG", quality=86)
-            data.seek(0)
-            return data
-    except (
-        KeyError,
-        OSError,
-        ValueError,
-        BadZipFile,
-        ZlibError,
-        Image.DecompressionBombError,
-    ):
-        return None
-
-
 def preview_item(data, key):
     """Show the same reference and total that will appear in the cellar."""
     wine = data["wines"][key]
@@ -208,7 +171,7 @@ def validated_rows(rows, prices, summary):
 def prepare_stock(data, rows, prices, capacity, user_id):
     signatures = known_signatures(data)
     racks = {normalized(r["name"]): k for k, r in data["racks"].items()}
-    created, filenames = {}, {}
+    created = {}
     summary = {"bottles": 0, "duplicates": 0, "empty": 0, "racks": 0, "name_only": 0}
     for number, row, qty, wine, name in validated_rows(rows, prices, summary):
         signature = identity(wine)
@@ -232,33 +195,17 @@ def prepare_stock(data, rows, prices, capacity, user_id):
             raise ValueError(f"Fiche {number} · {name} · {err}") from err
         move = data["history"][-1]
         move["action"] = "import"
-        key = created[signature] = move["wine"]
+        created[signature] = move["wine"]
         signatures.add(signature)
-        if row.get("image"):
-            filenames.setdefault(key, []).append(row["image"])
         summary["bottles"] += qty
 
     summary["count"] = len(created)
     summary["sample"] = [preview_item(data, key) for key in list(created.values())[:5]]
-    return summary, filenames
-
-
-def read_labels(archive, filenames):
-    photos = {}
-    size = 0
-    for key, candidates in filenames.items():
-        for filename in candidates:
-            if image := label(archive, filename):
-                size += image.getbuffer().nbytes
-                if size > 64 * 1024**2:
-                    raise ValueError("Trop d’étiquettes. Importez le CSV sans images.")
-                photos[key] = image
-                break
-    return photos
+    return summary
 
 
 def build_plan(data, stream, prices, capacity, user_id):
-    """Run parsing, label conversion and validation off the event loop."""
+    """Run parsing and validation off the event loop."""
     zipped = stream.read(2) == b"PK"
     stream.seek(0)
     with ZipFile(stream) if zipped else nullcontext() as archive:
@@ -268,17 +215,7 @@ def build_plan(data, stream, prices, capacity, user_id):
             raise ValueError(
                 "Format Wine Tracker non reconnu. Utilisez le ZIP original ou wines.csv."
             ) from err
-        summary, filenames = prepare_stock(data, rows, prices, capacity, user_id)
-        photos = read_labels(archive, filenames) if archive else {}
-        summary["photos"] = len(photos)
-        summary["missing"] = len(filenames) - len(photos) if archive else 0
-        return summary, photos
-
-
-async def save(cellar, data, photos, capacity):
-    async with cellar.import_batch(data, capacity) as upload:
-        for key, photo in photos.items():
-            data["wines"][key]["image"] = await upload(photo)
+        return prepare_stock(data, rows, prices, capacity, user_id)
 
 
 class TrackerView(HomeAssistantView):
@@ -306,7 +243,7 @@ class TrackerView(HomeAssistantView):
         try:
             data = cellar.draft(int(request.query.get("revision", "-1")))
             capacity = cellar.entry.options.get("capacity")
-            summary, photos = await hass.async_add_executor_job(
+            summary = await hass.async_add_executor_job(
                 build_plan,
                 data,
                 stream,
@@ -317,7 +254,7 @@ class TrackerView(HomeAssistantView):
             cellar.check_revision(data["revision"])
             if request.query.get("confirm") == "1" and summary["count"]:
                 await asyncio.shield(
-                    hass.async_create_task(save(cellar, data, photos, capacity))
+                    hass.async_create_task(cellar.commit_import(data, capacity))
                 )
             return self.json(summary)
         except UnconfirmedWrite as err:

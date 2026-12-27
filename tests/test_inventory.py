@@ -1,25 +1,15 @@
 """J2 acceptance paths through the real frontend."""
 
 import asyncio
-import base64
 import os
 from datetime import UTC, datetime
 from io import BytesIO
 
 import pytest
 import pytest_asyncio
-from homeassistant.components import image_upload
 from playwright.async_api import async_playwright, expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
-
-PHOTO = {
-    "name": "test.png",
-    "mimeType": "image/png",
-    "buffer": base64.b64decode(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-    ),
-}
 
 
 @pytest.mark.asyncio
@@ -202,7 +192,7 @@ async def test_create(wine_server):
         await box.get_by_role("spinbutton", name="Début de garde").fill("2028")
         await expect(box.get_by_text("Ma dégustation")).to_have_count(0)
         await expect(box.get_by_role("spinbutton", name="Note sur 5")).to_have_count(0)
-        await box.locator('input[type="file"]').set_input_files(PHOTO)
+        await expect(box.locator('input[type="file"]')).to_have_count(0)
         await (
             box.locator("ha-control-number-buttons").get_by_role("button").last.click()
         )
@@ -219,13 +209,15 @@ async def test_create(wine_server):
             "Domaine des Mûriers"
         )
         await expect(panel.locator(".face img")).to_have_count(0)
-        assert "image" in wine
+        assert "image" not in wine
         await panel.get_by_role("radio", name="Liste", exact=True).click()
         await expect(panel.locator(".list .paper")).to_be_visible()
         await expect(panel.locator(".face img")).to_have_count(0)
         await panel.locator(".face").click()
-        await expect(panel.locator(".drawer img")).to_be_visible()
-        await panel.locator(".drawer img").evaluate("img => img.decode()")
+        await expect(panel.locator(".drawer img")).to_have_count(0)
+        await expect(panel.locator(".drawer .paper b")).to_have_text(
+            "Domaine des Mûriers"
+        )
         await expect(panel.get_by_text("25 €")).to_be_visible()
         await panel.get_by_role("button", name="Modifier le vin").click()
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
@@ -236,17 +228,15 @@ async def test_create(wine_server):
         )
         await expect(box).to_have_count(0)
         assert next(iter(entry.runtime_data.data["wines"].values()))["price"] == 12.5
-        old_image = wine["image"]
         await panel.locator(".face").click()
         await panel.get_by_role("button", name="Modifier le vin").click()
-        await box.locator('input[type="file"]').set_input_files(PHOTO)
+        await expect(box.locator('input[type="file"]')).to_have_count(0)
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
         await box.get_by_role("button", name="Enregistrer").click()
         await expect(box).to_have_count(0)
         wine = next(iter(entry.runtime_data.data["wines"].values()))
         assert wine["price"] == 15 and "rating" not in wine
-        assert wine["image"] != old_image
-        assert set(hass.data[image_upload.DOMAIN].data) == {wine["image"]}
+        assert "image" not in wine
         await panel.locator(".face").click()
         await expect(panel.get_by_role("button", name="Offrir")).to_have_count(0)
         await panel.get_by_role(
@@ -513,7 +503,7 @@ async def test_restock_location(wine_server, mobile_page):
 
 
 @pytest.mark.asyncio
-async def test_cancel_photo_upload(wine_server, mobile_page):
+async def test_cancel_manual_creation(wine_server, mobile_page):
     hass, entry, url = wine_server
     page = mobile_page
     panel = await open_panel(page, hass, url)
@@ -521,27 +511,12 @@ async def test_cancel_photo_upload(wine_server, mobile_page):
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     await box.get_by_role("textbox", name="Domaine").fill("Domaine des Pins")
     await box.get_by_role("textbox", name="Cuvée", exact=True).fill("Gamay")
-    await box.locator('input[type="file"]').set_input_files(PHOTO)
+    await expect(box.locator('input[type="file"]')).to_have_count(0)
 
-    async def cancel_before_response(route):
-        response = await route.fetch()
-        assert response.ok
-        await (
-            box.locator("ha-dialog-footer")
-            .get_by_role("button", name="Annuler")
-            .click()
-        )
-        await expect(box).to_have_count(0)
-        await route.fulfill(response=response)
-
-    await page.route("**/api/image/upload", cancel_before_response)
-    await box.locator('ha-button[slot="primaryAction"]').evaluate(
-        "button => button.onclick()"
-    )
+    await box.locator("ha-dialog-footer").get_by_role("button", name="Annuler").click()
     await expect(box).to_have_count(0)
     assert not entry.runtime_data.data["wines"]
     assert not entry.runtime_data.data["history"]
-    assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
 
 
 @pytest.mark.asyncio
@@ -567,14 +542,14 @@ async def test_live_inventory_preserves_search_and_detail(wine_server, mobile_pa
 
 
 @pytest.mark.asyncio
-async def test_undo_manual_photo(wine_server, mobile_page):
+async def test_undo_manual_creation(wine_server, mobile_page):
     hass, entry, url = wine_server
     panel = await open_panel(mobile_page, hass, url)
     box = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Ajouter", exact=True).click()
     await box.get_by_role("textbox", name="Domaine").fill("Domaine des Pins")
     await box.get_by_role("textbox", name="Cuvée", exact=True).fill("Gamay")
-    await box.locator('input[type="file"]').set_input_files(PHOTO)
+    await expect(box.locator('input[type="file"]')).to_have_count(0)
     await (
         box.locator("ha-dialog-footer")
         .get_by_role("button", name="Ajouter", exact=True)
@@ -582,12 +557,10 @@ async def test_undo_manual_photo(wine_server, mobile_page):
     )
     await expect(panel.locator(".face .paper b")).to_have_text("Domaine des Pins")
     await expect(panel.locator(".face img")).to_have_count(0)
-    assert await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
     await mobile_page.locator("ha-toast").get_by_role("button", name="Annuler").click()
     await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
     assert not entry.runtime_data.data["wines"]
     assert entry.runtime_data.data["history"][-1]["cancelled_at"]
-    assert not await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
 
 
 @pytest.mark.asyncio

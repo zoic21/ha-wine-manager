@@ -6,9 +6,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
-from homeassistant.components import image_upload
 from playwright.async_api import expect
-from test_backup import labelled
+from test_backup import populated
 from test_cellar import WINE, change
 from test_panel import check_width, open_panel
 
@@ -173,31 +172,28 @@ async def test_bad_copy_does_not_block_an_older_restore(wine_server, backup_clie
 
 
 @pytest.mark.asyncio
-async def test_referenced_labels_expire_with_last_copy(wine_server, backup_client):
-    hass, entry, _ = wine_server
+async def test_legacy_night_restores_without_images(wine_server, backup_client):
+    import json
+
+    _, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
-    images = hass.data[image_upload.DOMAIN]
-    await labelled(cellar)
-    ids = set(images.data)
+    key, _ = await populated(cellar)
     await night(cellar, 0)
-    third = list(cellar.data["wines"])[2]
-    wine = cellar.data["wines"][third].copy()
-    del wine["stock"]
-    old = wine.pop("image")
-    await change(cellar, "edit", id=third, wine=wine)
-    assert set(images.data) == ids
-    url = endpoint + "?day=2026-12-21&action=replace&revision="
-    result = await session.post(url + str(cellar.data["revision"]))
-    assert result.status == 200 and (await result.json())["photos"] == 2
-    assert cellar.data["wines"][third]["image"] == old and set(images.data) == ids
-    await change(cellar, "edit", id=third, wine=wine)
-    for i in (1, 2):
+    path = cellar.backups.folder / "2026-12-21.json.gz"
+    doc = json.loads(gzip.decompress(path.read_bytes()))
+    assert doc["data"]["wines"] == cellar.data["wines"]
+    doc["data"]["wines"][key]["image"] = "a" * 32
+    path.write_bytes(gzip.compress(json.dumps(doc).encode()))
+    url = f"{endpoint}?day=2026-12-21&action=replace&revision={cellar.data['revision']}"
+    result = await session.post(url)
+    assert result.status == 200 and "photos" not in await result.json()
+    assert "image" not in cellar.data["wines"][key]
+    assert cellar.data == await cellar.store.async_load()
+    for i in (1, 2, 3):
         await night(cellar, i)
-        assert set(images.data) == ids
-    await night(cellar, 3)
-    assert set(images.data) == ids - {old}
-    assert (await session.post(url + str(cellar.data["revision"]))).status == 400
+    assert not path.exists()
+    assert (await session.post(url)).status == 400
 
 
 @pytest.mark.asyncio
@@ -221,19 +217,16 @@ async def test_protect_previous_files_after_disk_loss(wine_server):
 
 
 @pytest.mark.asyncio
-async def test_unavailable_photo_and_stale_preview(wine_server, backup_client):
-    hass, entry, _ = wine_server
+async def test_stale_nightly_preview(wine_server, backup_client):
+    _, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
-    key, racks = await labelled(cellar)
+    key, racks = await populated(cellar)
     await night(cellar, 0)
-    await hass.data[image_upload.DOMAIN].async_delete_item(
-        cellar.data["wines"][key]["image"]
-    )
     url = f"{endpoint}?revision={cellar.data['revision']}&day="
     assert (await session.post(url + "../bad")).status == 400
     result = await (await session.post(url + "2026-12-21")).json()
-    assert result["photos"] == 1 and result["missing"] == 1
+    assert result["bottles"] == 32 and "missing" not in result
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
     assert (await session.post(url + "2026-12-21&action=replace")).status == 400
     assert total(cellar.data) == 31
@@ -261,6 +254,7 @@ async def test_restore_night_in_panel(wine_server, page):
     await choose.click()
     await page.get_by_role("menuitem", name="23 décembre 2026").click()
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("2")
+    await expect(dialog.locator(".scan-stock span")).to_have_count(0)
     await dialog.locator("ha-switch").click()
     await choose.click()
     await page.get_by_role("menuitem", name="21 décembre 2026").click()

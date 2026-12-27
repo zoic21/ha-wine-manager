@@ -182,7 +182,7 @@ button.shelf-title:hover{text-decoration:underline}
 .drawer-frame{margin:0 0 0 auto;inset:0;padding:0;border:0;overflow:visible;background:transparent;
   color:var(--primary-text-color);width:clamp(360px,var(--wine-width,460px),100cqw - 300px);height:100%;max-width:100%;max-height:100%}
 .drawer-frame::backdrop{background:#10182066}
-.drawer-frame .identity .cover:not(:has(img)){width:132px}
+.drawer-frame .identity .cover{width:132px}
 .drawer{box-sizing:border-box;overflow:visible;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;border:0;
   border-radius:0;padding:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) 0}
 .drawer ha-dialog-header{flex:none}
