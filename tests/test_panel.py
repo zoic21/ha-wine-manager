@@ -39,7 +39,7 @@ async def open_panel(page, hass, url, *, group="system-admin"):
 
 async def check_width(panel):
     assert await panel.evaluate("""panel =>
-        [panel, ...panel.shadowRoot.querySelectorAll('main, .actions, .views, ha-chip-set, ha-list-nav, ha-card, ha-form')]
+        [panel, ...panel.shadowRoot.querySelectorAll('h1, main, .actions, .views, ha-chip-set, ha-list-nav, ha-card, ha-form')]
           .every(el => el.scrollWidth <= el.clientWidth + 1)""")
 
 
@@ -64,6 +64,8 @@ async def test_panel(wine_server, width, theme):
         shell = panel.locator("hass-tabs-subpage")
         nav = shell.get_by_role("navigation")
         await expect(nav.get_by_role("link")).to_have_count(4)
+        await expect(shell.locator("ha-menu-button")).to_have_count(1)
+        await expect(shell.locator("ha-icon-button-arrow-prev")).to_have_count(0)
         if width < 600:
             await shell.evaluate(
                 "el => el.style.setProperty('--safe-area-inset-bottom', '34px')"
@@ -201,6 +203,11 @@ async def test_readings_and_access(wine_server):
             viewport={"width": 320, "height": 640}, is_mobile=True
         )
         panel = await open_panel(page, hass, url, group="system-users")
+        await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
+        shell = panel.locator("hass-tabs-subpage")
+        await shell.get_by_role("link", name="Historique").click()
+        await expect(panel.get_by_role("heading", name="Mouvements")).to_be_visible()
+        await shell.locator("ha-icon-button-arrow-prev").click()
         await expect(panel.get_by_text("Aucune clayette")).to_be_visible()
         await expect(panel.get_by_role("button", name="Réglages")).to_have_count(0)
         measures = panel.locator(".measures")

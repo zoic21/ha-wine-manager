@@ -156,7 +156,7 @@ class WineManagerPanel extends HTMLElement {
     this.main = el("main");
     this.layout = el(
       "hass-tabs-subpage",
-      { hass: this._hass, backPath: "/", tabs },
+      { hass: this._hass, mainPage: this.admin, tabs },
       title,
       actions,
       this.main,
@@ -186,7 +186,8 @@ class WineManagerPanel extends HTMLElement {
   navigate(path) {
     const url = "/wine-manager" + (path || "/cave");
     if (location.pathname === url || (url === this.page.path && !this.discussing)) return this.renderPage();
-    history.pushState(null, "", url);
+    // Home Assistant uses "from" to go back instead of opening the default dashboard.
+    history.pushState({ from: location.pathname }, "", url);
     window.dispatchEvent(new CustomEvent("location-changed"));
   }
 
