@@ -46,11 +46,13 @@ jobs:
       - run: python -m pytest -q
 
   release:
-    name: Publier la préversion testée
+    name: Publier la version testée
     needs: [hacs, integration]
     if: >-
-      github.event_name == 'push' && contains(fromJSON('["refs/heads/main", "refs/heads/dev"]'), github.ref) &&
-      startsWith(github.event.head_commit.message, 'Préversion Wine Manager ')
+      github.event_name == 'push' && (
+        startsWith(github.event.head_commit.message, 'Préversion Wine Manager ') ||
+        (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Version stable Wine Manager '))
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,20 +60,26 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Publier la préversion testée
+      - name: Publier le commit vérifié
         env:
           GH_TOKEN: ${{ github.token }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
           version=$(jq -er '.version' custom_components/wine_manager/manifest.json)
-          [[ "$MESSAGE" == "Préversion Wine Manager $version" ]]
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF" == refs/heads/main && "$MESSAGE" == "Version stable Wine Manager $version" ]]; then
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            flags=(--latest)
+          else
+            [[ "$MESSAGE" == "Préversion Wine Manager $version" ]]
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]
+            flags=(--prerelease --latest=false)
+          fi
           notes="$RUNNER_TEMP/notes.md"
           awk -v heading="## $version" '
             /^## / { if (found) exit; found = ($0 == heading); next }
             found { print }
           ' CHANGELOG.md > "$notes"
           grep -q '[^[:space:]]' "$notes"
-          gh release create "$version" --target "$GITHUB_SHA" --prerelease --latest=false \
+          gh release create "$version" --target "$GITHUB_SHA" "${flags[@]}" \
             --title "Wine Manager $version" --notes-file "$notes"
