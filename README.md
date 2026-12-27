@@ -31,6 +31,22 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
+## Étiquettes virtuelles
+
+Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
+
+La grille et la liste utilisent des étiquettes virtuelles. Dans la grille, le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les motifs sont décoratifs et fournis avec l’intégration. Le rendu est local, sans IA ni création de fichier par vin.
+
+Ouvrez une fiche pour consulter la photo de l’étiquette. Sans photo, la fiche reprend le style choisi. Changer de style conserve les originaux et leur inclusion dans l’export ZIP.
+
+Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
+
+<p>
+  <a href="docs/captures/gravure-mobile.png"><img src="docs/captures/gravure-mobile.png" width="31%" alt="Gravure dans la grille mobile"></a>
+  <a href="docs/captures/monogramme-mobile.png"><img src="docs/captures/monogramme-mobile.png" width="31%" alt="Monogramme dans la même grille"></a>
+  <a href="docs/captures/etiquettes-reglages.png"><img src="docs/captures/etiquettes-reglages.png" width="31%" alt="Sélecteur du style dans les réglages de Wine Manager"></a>
+</p>
+
 ## Compléter une fiche
 
 Dans **Ma cave**, ouvrez **Filtrer et trier** en grille ou en liste, activez **À compléter** puis touchez **Appliquer**. Le filtre affiche les vins en stock auxquels il manque le domaine, le pays, la région, les cépages ou les accords. Un accord écrit ou un seul score, même à 0 %, suffit pour les accords. Les champs manquants apparaissent sur la carte et dans la fiche. Une fois la fiche complétée et enregistrée, elle disparaît des résultats filtrés.
@@ -157,7 +173,7 @@ Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut s
 
 Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, faites glisser le bord gauche du volet ou utilisez les flèches du clavier quand la poignée est sélectionnée. Un double-clic sur la poignée rétablit la largeur initiale.
 
-Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/navigation-mobile.webp) · [Fiche sur mobile](docs/captures/volet-mobile.webp) · [Fiche sur ordinateur](docs/captures/volet-ordinateur.webp)
+Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/gravure-mobile.png) · [Fiche sur mobile](docs/captures/volet-mobile.webp) · [Fiche sur ordinateur](docs/captures/volet-ordinateur.webp)
 
 ## Maquettes
 
@@ -165,7 +181,7 @@ Les maquettes ci-dessous illustrent les parcours envisagés avec une cave fictiv
 
 ### Ma cave
 
-La grille conserve les photos des étiquettes. Les boutons **−** et **+** ajustent le stock. La pastille sur la photo indique les clayettes du vin et ouvre le plan de la cave.
+Ces premières maquettes utilisent des photos. La grille actuelle affiche des [étiquettes virtuelles](#étiquettes-virtuelles). Les boutons **−** et **+** ajustent le stock. La pastille sur l’étiquette indique les clayettes du vin et ouvre le plan de la cave.
 
 ![Grille sur ordinateur avec les compteurs de stock et de maturité, les huit références et les commandes de stock](docs/maquettes/ordinateur-cave.webp)
 

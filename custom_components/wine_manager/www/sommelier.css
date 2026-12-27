@@ -27,9 +27,7 @@
 .illustration>img,.illustration .cover{position:absolute;height:100%;width:100%;object-fit:cover;object-position:center 75%}
 .illustration>img{grid-column:1/2}
 .illustration .cover{grid-column:2;background:linear-gradient(90deg,#211710,#4a3428 8%,#281b14 28%,#130d0c 80%,#372518 95%,#1d130d)}
-.illustration .paper{inset:17% 0;border-radius:48% / 5%;--mdc-icon-size:30px}
-.illustration .paper b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.illustration .paper small{font-size:clamp(12px,1.3cqw,16px)}
+.illustration .paper{inset:17% 0;border-radius:48% / 5%}
 .pairing-info{display:grid;gap:16px;padding:clamp(18px,3cqw,34px);min-width:0}
 .pairing-info .line>strong{font-size:13px;letter-spacing:1px;color:var(--primary-color);text-transform:uppercase}
 .pairing-info h3{font-size:clamp(26px,4cqw,40px);letter-spacing:-.9px}
@@ -60,14 +58,10 @@
   background:var(--card-background-color);font-size:16px}
 .pick:hover,.pick:focus-visible{border-color:var(--primary-color)}
 .pick>.cover{width:min(24%,100px);border-radius:9px}
-.pick .paper{inset:0 4%}
-.pick .paper b{font-size:13px}
-.pick .paper ha-icon{--mdc-icon-size:20px}
 .pick>ha-icon{margin-left:auto;color:var(--secondary-text-color)}
 .wine-sub{font-size:14px;color:var(--secondary-text-color)}
 .wine-sub .dot{margin-right:6px}
 .also .cover{width:56px}
-.also .paper b{display:none}
 .chat{grid-template-columns:26% minmax(0,1fr);align-items:start}
 .chat>ha-card{min-width:0;isolation:isolate}
 .recent,.conversation,.turn{display:grid;gap:12px;overflow-wrap:anywhere}
@@ -120,7 +114,6 @@
   .pairing-info{padding:12px}
   .chat-head ha-icon-button{--ha-icon-button-size:38px}
   .pick .cover{width:52px}
-  .pick .paper b{display:none}
 }
 @media(max-height:520px){
   .chat-head,.chat>ha-card:first-child{position:static}

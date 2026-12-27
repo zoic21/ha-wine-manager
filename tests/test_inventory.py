@@ -110,6 +110,73 @@ async def test_inventory(wine_server, width, scheme):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_label_styles(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=6)
+    other = {
+        "producer": "Château de la Rivière et des Deux Vallées",
+        "format": 75,
+        "color": "Blanc",
+    }
+    rack = next(iter(cellar.data["racks"]))
+    await change(cellar, "create", wine=other, rack=rack, quantity=2)
+    saved = await cellar.store.async_load()
+    panel = await open_panel(page, hass, url)
+    labels = panel.locator(".grid .paper")
+    dialog = panel.locator(".wine-dialog")
+    settings = panel.get_by_role("button", name="Réglages")
+    picker = dialog.get_by_role("button", name="Style des étiquettes")
+
+    async def verify():
+        await expect(labels.locator("b")).to_have_text(
+            [WINE["producer"], other["producer"]]
+        )
+        await expect(labels.locator("em")).to_have_text([WINE["wine"]])
+        await expect(labels.locator("small")).to_have_text(["2022", "NM"])
+        await page.evaluate("document.fonts.ready")
+        await check_width(panel)
+        assert await labels.evaluate_all("""labels => labels.every(paper => {
+            const name = paper.querySelector("b"), cuvee = paper.querySelector("em");
+            const box = name.getBoundingClientRect();
+            return name.scrollHeight <= name.clientHeight + 2 &&
+              (!cuvee || (box.bottom <= cuvee.getBoundingClientRect().top &&
+               parseFloat(getComputedStyle(name).fontSize) > parseFloat(getComputedStyle(cuvee).fontSize)));
+        })""")
+
+    await verify()
+    await expect(labels.first).to_have_attribute("data-initial", "M")
+    await expect(labels.last).to_have_attribute("data-initial", "R")
+    await settings.click()
+    await picker.click()
+    await page.get_by_role("menuitem", name="Monogramme").click()
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
+    assert not entry.options
+    await settings.click()
+    await picker.click()
+    await page.get_by_role("menuitem", name="Monogramme").click()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(panel).to_have_attribute("monogram", "")
+    await verify()
+    await page.reload(wait_until="domcontentloaded")
+    await expect(panel).to_have_attribute("monogram", "")
+    await verify()
+    assert entry.options["label_style"] == "monogram"
+    await panel.get_by_role("radio", name="Liste", exact=True).click()
+    await expect(panel.locator(".list .paper").first).to_be_visible()
+    await settings.click()
+    await picker.click()
+    await page.get_by_role("menuitem", name="Gravure").click()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(panel).not_to_have_attribute("monogram", "")
+    await verify()
+    assert entry.options["label_style"] == "engraving"
+    assert await entry.runtime_data.store.async_load() == saved
+
+
+@pytest.mark.asyncio
 async def test_create(wine_server):
     hass, entry, url = wine_server
     async with async_playwright() as pw:
@@ -144,9 +211,17 @@ async def test_create(wine_server):
         await expect(panel.locator(".totals strong").first).to_have_text("2")
         wine = next(iter(entry.runtime_data.data["wines"].values()))
         assert wine["start"] == 2028 and wine["rating"] == 4.5 and wine["price"] == 12.5
-        await expect(panel.locator(".face img")).to_be_visible()
+        await expect(panel.locator(".face .paper b")).to_have_text(
+            "Domaine des Mûriers"
+        )
+        await expect(panel.locator(".face img")).to_have_count(0)
         assert "image" in wine
+        await panel.get_by_role("radio", name="Liste", exact=True).click()
+        await expect(panel.locator(".list .paper")).to_be_visible()
+        await expect(panel.locator(".face img")).to_have_count(0)
         await panel.locator(".face").click()
+        await expect(panel.locator(".drawer img")).to_be_visible()
+        await panel.locator(".drawer img").evaluate("img => img.decode()")
         await expect(panel.get_by_text("25 €")).to_be_visible()
         await panel.get_by_role("button", name="Modifier le vin").click()
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
@@ -478,7 +553,8 @@ async def test_undo_manual_photo(wine_server, mobile_page):
         .get_by_role("button", name="Ajouter", exact=True)
         .click()
     )
-    await expect(panel.locator(".face img")).to_be_visible()
+    await expect(panel.locator(".face .paper b")).to_have_text("Domaine des Pins")
+    await expect(panel.locator(".face img")).to_have_count(0)
     assert await panel.evaluate("p => p._hass.callWS({type:'image/list'})")
     await mobile_page.locator("ha-toast").get_by_role("button", name="Annuler").click()
     await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()

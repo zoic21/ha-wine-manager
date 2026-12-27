@@ -16,6 +16,7 @@
         "title": "Réglages de la cave",
         "data": {
           "view": "Affichage par défaut",
+          "label_style": "Style des étiquettes",
           "show_conditions": "Afficher les mesures disponibles",
           "capacity": "Capacité en bouteilles",
           "temperature": "Température",
@@ -31,6 +32,12 @@
     }
   },
   "selector": {
+    "label_style": {
+      "options": {
+        "engraving": "Gravure",
+        "monogram": "Monogramme"
+      }
+    },
     "view": {
       "options": {
         "grid": "Grille",

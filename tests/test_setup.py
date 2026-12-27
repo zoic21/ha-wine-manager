@@ -24,6 +24,7 @@ async def test_setup(wine_server):
     options["capacity"] = 48
     await hass.config_entries.options.async_configure(flow["flow_id"], options)
     await hass.async_block_till_done()
+    options = {**options, "label_style": "engraving"}
     for _ in range(2):
         assert await hass.config_entries.async_reload(entry.entry_id)
         assert panels["wine-manager"].config["options"] == options

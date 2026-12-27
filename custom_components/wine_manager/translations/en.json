@@ -16,6 +16,7 @@
         "title": "Cellar settings",
         "data": {
           "view": "Default view",
+          "label_style": "Wine label style",
           "show_conditions": "Show available readings",
           "capacity": "Bottle capacity",
           "temperature": "Temperature",
@@ -31,6 +32,12 @@
     }
   },
   "selector": {
+    "label_style": {
+      "options": {
+        "engraving": "Engraving",
+        "monogram": "Monogram"
+      }
+    },
     "view": {
       "options": {
         "grid": "Grid",

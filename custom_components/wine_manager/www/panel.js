@@ -114,6 +114,7 @@ class WineManagerPanel extends HTMLElement {
       this.sommelier = undefined;
     }
     this.config = panel.config;
+    this.toggleAttribute("monogram", this.config.options.label_style === "monogram");
     this.view = this.config.options.view || "grid";
     if (this.layout) this.renderPage();
   }
@@ -184,6 +185,7 @@ class WineManagerPanel extends HTMLElement {
     }, { capture: true });
     this.shadowRoot.append(
       el("link", { rel: "stylesheet", href: new URL("./inventory.css", import.meta.url).href }),
+      el("link", { rel: "stylesheet", href: new URL("./labels.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./scan.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./reports.css", import.meta.url).href }),
       el("link", { rel: "stylesheet", href: new URL("./sommelier.css", import.meta.url).href }),
@@ -713,8 +715,13 @@ class WineManagerPanel extends HTMLElement {
       dialog.addEventListener("closed", cancel, { once: true });
       const view = step.data_schema.find((field) => field.name === "view");
       view.selector.select.options = Object.entries(views).map(([value, [label]]) => ({ value, label }));
+      const style = step.data_schema.find((field) => field.name === "label_style");
+      style.selector.select.options = [
+        { value: "engraving", label: "Gravure" },
+        { value: "monogram", label: "Monogramme" },
+      ];
       form.schema = step.data_schema;
-      form.data = { view: "grid", show_conditions: true, ...this.config.options };
+      form.data = { view: "grid", label_style: "engraving", show_conditions: true, ...this.config.options };
       save.disabled = false;
       save.onclick = async () => {
         if (save.disabled) return;

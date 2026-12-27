@@ -1,5 +1,11 @@
 import { fields, scores, taste, countryName } from "./forms.js";
 
+// Register once per version of the panel. The browser loads each font on first use.
+for (const [family, file] of [["WineEstate", "estate.woff"], ["WineCuvee", "cuvee.woff"]]) {
+  const url = new URL(file, import.meta.url);
+  document.fonts.add(new FontFace(family, `url("${url}")`, { display: "swap" }));
+}
+
 // Inventory views share a single snapshot. Only the integration writes stock.
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
 export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
@@ -99,19 +105,25 @@ export function rating(w) {
   return w.rating == null ? "" : el("span", { className: "rating" }, icon("star"), score.format(w.rating));
 }
 
-export function label(w) {
+export function label(w, { photo = true } = {}) {
   const cover = el("span", { className: "cover" });
-  cover.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
-  cover.append(
-    el(
-      "span",
-      { className: "paper", ariaHidden: "true" },
-      icon("fruit-grapes-outline"),
-      el("b", {}, w.wine || w.producer),
-      el("small", {}, w.vintage || "NM"),
-    ),
+  const domain = w.producer || w.wine || "";
+  const cuvee = w.producer && w.wine;
+  const name = norm(domain).replace(/^(domaine|chateau|maison|clos) (de la |du |de |des |d['’])?/, "");
+  const paper = el(
+    "span",
+    { className: "paper", ariaHidden: "true" },
+    el("b", {}, domain),
+    cuvee ? el("em", {}, cuvee) : "",
+    el("small", {}, String(w.vintage || "NM")),
   );
-  if (w.image) {
+  // Use the same initial and one of the four engravings for every vintage.
+  paper.dataset.initial = name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() || "";
+  cover.dataset.color = w.color;
+  cover.dataset.estate = Array.from(name).reduce((sum, ch) => sum + ch.codePointAt(0), 0) % 4;
+  cover.classList.toggle("long-name", domain.length > 20);
+  cover.append(paper);
+  if (photo && w.image) {
     const img = el("img", { alt: "", loading: "lazy", src: "/api/image/serve/" + w.image + "/512x512-label.jpg" });
     img.onerror = () => img.remove();
     cover.append(img);
@@ -147,10 +159,12 @@ function card(p, [id, w]) {
   const position = locations.map((k) => p.data.racks[k].name).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
+  const cover = label(w, { photo: false });
+  cover.toggleAttribute("data-multiple", locations.length > 1);
   const face = el(
     "button",
     { className: "face", ariaLabel: "Fiche de " + description(w), onclick: () => p.details(id) },
-    label(w),
+    cover,
     el(
       "span",
       { className: "summary" },

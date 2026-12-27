@@ -57,6 +57,15 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                     }
                 ),
                 vol.Required(
+                    "label_style", default="engraving"
+                ): selector.SelectSelector(
+                    {
+                        "options": ["engraving", "monogram"],
+                        "translation_key": "label_style",
+                        "mode": "dropdown",
+                    }
+                ),
+                vol.Required(
                     "show_conditions", default=True
                 ): selector.BooleanSelector(),
                 vol.Optional("capacity"): selector.NumberSelector(

@@ -1,0 +1,77 @@
+/* One local illustration per estate, independent of filters or sort order. */
+.cover {
+  display:block;position:relative;container-type:size;aspect-ratio:1.46;overflow:hidden;
+  --ink:#471420;--accent:#742436;--paper:#fff9e9;--velvet:#561326;
+}
+.cover[data-color="Blanc"] { --ink:#35381e;--accent:#66512b;--paper:#fffcf0;--velvet:#133f38; }
+.cover[data-color="Rosé"] { --ink:#682e22;--accent:#93452e;--paper:#fff6eb;--velvet:#883f49; }
+.cover[data-color="Bulles"],.cover[data-color="Autre"] { --ink:#282439;--accent:#5b4359;--paper:#fffcf2;--velvet:#252138; }
+.cover[data-color="Orange"] { --ink:#4c2814;--accent:#8f4a16;--velvet:#85401d; }
+.cover[data-color="Rouge"][data-estate="1"] { --velvet:#252138; }
+.cover[data-estate="2"] { --row:33.333%; }
+.cover[data-estate="0"] { --row:66.667%; }
+.cover[data-estate="1"] { --row:100%; }
+.cover img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
+.paper {
+  position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;text-align:center;padding:6%;gap:min(2cqw,2cqh);overflow:hidden;
+  color:var(--ink);background:linear-gradient(98deg,#a8763236,transparent 19% 81%,#a8763236),var(--paper);
+  outline:1px solid #ac7b3b;outline-offset:-2.5cqw;
+}
+.paper::before {
+  content:"";width:85%;aspect-ratio:304/88;flex:none;background:var(--accent);
+  mask:url(./estates.png) center var(--row,0%) / 100% 400% no-repeat;
+}
+.paper b,.paper em {
+  max-width:100%;overflow:hidden;overflow-wrap:anywhere;white-space:normal;
+  text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  font:clamp(12px,12cqw,25px)/1.04 WineEstate,Georgia,serif;
+}
+.paper em {
+  font:clamp(10px,9cqw,17px)/1.26 WineCuvee,Georgia,serif;color:var(--accent);
+  -webkit-line-clamp:1;
+}
+.paper small {
+  display:flex;align-items:center;gap:.48em;letter-spacing:.1em;
+  color:inherit;font:clamp(10px,10cqw,18px)/1 WineEstate,Georgia,serif;
+}
+.paper small::before,.paper small::after {
+  content:"";width:1.5em;height:1px;background:#b5843f;
+}
+:host([monogram]) .paper {
+  --accent:#f6d79d;color:#fff6dc;outline-color:#d6ae6e;
+  background:url(./guilloche.svg) center/100% 100% no-repeat,
+    linear-gradient(140deg,#ffffff19,transparent 38%,#0005),var(--velvet);
+}
+:host([monogram]) .paper::before {
+  content:attr(data-initial);display:grid;place-items:center;mask:none;aspect-ratio:140/92;
+  width:49%;color:#ffe8b1;font:14cqw/1 Georgia,serif;background:url(./seal.svg) center/contain no-repeat;
+}
+:host([monogram]) .paper small { color:#ffe8b1;font-family:inherit; }
+
+/* Only the ornament shrinks when the estate name wraps. */
+.grid .paper { padding:7% 6% 6%;gap:1cqw;letter-spacing:normal; }
+:host(:not([monogram])) .grid .paper::after {
+  content:"";position:absolute;inset:3.6cqw;border:1px solid #ac7b3b73;border-radius:2cqw;
+}
+.grid .paper::before { width:78%;height:32cqh;flex-shrink:1;min-height:0; }
+.grid .paper b,.grid .paper em,.grid .paper small { flex:none; }
+.grid .paper b { font-size:9.5cqw; }
+.grid .paper b:not(:has(+ em)) { margin-block:auto; }
+.grid .paper em { font-size:7cqw; }
+.grid .paper small { margin-top:1.4cqw;font-size:7.3cqw; }
+.grid .long-name .paper b { font-size:8.2cqw; }
+.grid .long-name .paper::before { width:66%; }
+:host([monogram]) .grid .paper::before { width:34%;font-size:10cqw; }
+:host([monogram]) .grid .long-name .paper::before { width:26%;font-size:7.6cqw; }
+:host([monogram]) .grid .paper small { font-size:6.3cqw;letter-spacing:.17em; }
+
+@container (max-width:200px) {
+  .grid .cover[data-multiple] .paper::before { margin-left:12%; }
+}
+@container (max-width:84px) {
+  .paper { gap:3px;outline-offset:-2px; }
+  .paper b,.paper em,.paper small::before,.paper small::after { display:none; }
+  .paper small { font-size:clamp(8px,20cqw,11px);letter-spacing:0; }
+  :host([monogram]) .paper::before { width:78%;font-size:22cqw; }
+}

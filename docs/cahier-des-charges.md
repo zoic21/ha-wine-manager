@@ -22,9 +22,10 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 - Installer l’intégration personnalisée `wine_manager` manuellement ou via un dépôt personnalisé HACS. La configurer dans Home Assistant et conserver les données localement. Utiliser des identifiants stables pour les références et les emplacements.
 - Ouvrir le panneau depuis la barre latérale. Garder un seul en-tête. Pour les administrateurs, utiliser le menu natif de Home Assistant et afficher les réglages, l’appareil photo et **Ajouter**. Pour les autres comptes, laisser Home Assistant gérer la flèche de retour selon le contexte de navigation.
-- Utiliser les onglets de Home Assistant pour **Ma cave**, **Sommelier**, **Historique** et **Statistiques**. Sur [mobile](captures/navigation-mobile.webp), ils restent en bas de l’écran, au-dessus de la zone réservée aux gestes. Sur ordinateur, ils restent en haut. Le retour du navigateur et la flèche, lorsqu’elle est visible, retrouvent l’onglet précédent.
+- Utiliser les onglets de Home Assistant pour **Ma cave**, **Sommelier**, **Historique** et **Statistiques**. Sur [mobile](captures/gravure-mobile.png), ils restent en bas de l’écran, au-dessus de la zone réservée aux gestes. Sur ordinateur, ils restent en haut. Le retour du navigateur et la flèche, lorsqu’elle est visible, retrouvent l’onglet précédent.
 - Reprendre le bleu du thème Home Assistant pour les actions principales et la sélection. Utiliser des boutons ronds pastel pour le stock et associer un libellé aux couleurs de maturité. Suivre le thème clair ou sombre et privilégier les [composants natifs](../AGENTS.md).
 - Ouvrir **Ma cave** en grille par défaut. Les réglages permettent de choisir **Grille**, **Liste** ou **Clayettes** au démarrage et d’afficher les mesures disponibles. La capacité et les capteurs de température et d’humidité sont facultatifs. Ne jamais afficher de valeur fictive si une mesure manque.
+- Dans les [réglages](captures/etiquettes-reglages.png), proposer **Style des étiquettes** à l’administrateur. Conserver le choix pour tout le foyer après enregistrement et rechargement. Annuler laisse le style précédent en place.
 
 **Recette** — Partir d’une installation vierge sans IA ni capteur. Ouvrir la cave vide, accéder à l’ajout manuel puis revenir au panneau. Choisir la liste dans les réglages, enregistrer et rouvrir le panneau. Le choix doit être conservé. Recharger l’intégration sans dupliquer le panneau ni ses écoutes.
 
@@ -45,6 +46,8 @@ Afficher directement les **cépages** sous le millésime et le format. Permettre
 Le pays, la région, l’appellation, le classement et la date d’achat sont facultatifs. La date d’achat s’applique à la référence et reste inchangée lors d’un réassort. Le pays utilise la liste native Home Assistant. Les régions et appellations proposées dépendent du pays choisi. Accepter une valeur libre et la proposer aux prochaines saisies. Réutiliser les données de la cave pour les cuvées, domaines, classements, cépages, températures, durées de carafage et accords. Le calendrier, les listes et la saisie manuelle fonctionnent sans IA.
 
 ### Trois vues du même stock
+
+La grille et la liste affichent des étiquettes virtuelles en [Gravure](captures/gravure-mobile.png) par défaut ou en [Monogramme](captures/monogramme-mobile.png). Ces captures proviennent de Home Assistant avec des données fictives. Dans la grille, donner la priorité au domaine, puis afficher la cuvée si elle existe et le millésime ou « NM ». Réduire le décor quand le domaine passe sur deux lignes. Afficher la photo sur la fiche et conserver l’étiquette virtuelle si la photo manque ou ne se charge pas. Le changement de style ne modifie ni les données ni les originaux.
 
 | Vue | Comportement attendu | Maquettes |
 | --- | --- | --- |

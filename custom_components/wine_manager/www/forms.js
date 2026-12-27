@@ -27,6 +27,7 @@ export const fields = {
   purchase_date: "Date d’achat",
   ...scores,
   view: "Affichage par défaut",
+  label_style: "Style des étiquettes",
   show_conditions: "Afficher les mesures disponibles",
   capacity: "Capacité en bouteilles",
   temperature: "Température",
