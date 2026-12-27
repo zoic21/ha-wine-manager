@@ -13,7 +13,7 @@ from playwright.async_api import expect
 from test_cellar import WINE, change, example
 from test_inventory import PHOTO
 from test_panel import check_width, open_panel
-from test_scan import photo
+from test_scan import SOURCE, photo
 
 
 async def labelled(cellar):
@@ -28,6 +28,7 @@ async def labelled(cellar):
     data = deepcopy(cellar.data)
     first, second, third = list(data["wines"].values())[:3]
     async with cellar.import_batch(data, None) as upload:
+        first["source_url"] = SOURCE
         first["image"] = second["image"] = await upload(BytesIO(photo()))
         third["image"] = await upload(BytesIO(PHOTO["buffer"]), "image/png")
     return key, racks
@@ -53,6 +54,7 @@ async def test_roundtrip(wine_server, backup_client):
         doc = json.loads(archive.read("cave.json"))
         assert doc["version"] == 1 and len(archive.namelist()) == 3
         assert archive.read(doc["wines"][key]["image"]) == photo()
+        assert doc["wines"][key]["source_url"] == SOURCE
         assert all(
             "user" not in move and "revision" not in move for move in doc["history"]
         )
@@ -128,6 +130,7 @@ async def test_invalid_archive_preserves_cave(wine_server, backup_client):
         pack(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
         pack(dict(doc, racks={rack: {"name": "Rangée", "capacity": 1}})),
         pack(dict(doc, wines={key: dict(wine, stock={rack: -1})})),
+        pack(dict(doc, wines={key: dict(wine, source_url="javascript:alert(1)")})),
         pack(dict(doc, wines={key: dict(wine, stock={rack: 4})})),
         pack(dict(doc, wines={key: dict(wine, image="../label.jpg")})),
         pack(dict(doc, wines={key: dict(wine, image="0" * 32)})),

@@ -67,12 +67,20 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/cap
 - Dans **Cépages**, touchez **Ajouter** pour chercher un cépage puis recommencez pour chaque variété de l’assemblage. La croix retire uniquement le cépage choisi. Vous pouvez ajouter une variété absente de la liste.
 - Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les domaines, cuvées, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
 - La **date d’achat** est facultative et commune aux bouteilles de la référence. Un réassort ne la remplace pas. L’import ne suppose pas qu’une date d’entrée en cave est une date d’achat.
-- Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** utilise la tâche IA configurée pour les étiquettes. La commande fonctionne aussi sur une fiche importée. Elle propose les informations manquantes sans toucher aux valeurs déjà renseignées. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
+- Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** propose uniquement les informations manquantes, y compris sur une fiche importée. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Il est en lecture seule. La rubrique **Ma dégustation** reste personnelle.
 
-La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut la photo, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
+### Retrouver la fiche technique du domaine
 
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Édition mobile](docs/captures/edition-cepages-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
+Dans **Réglages**, vous pouvez choisir une **Tâche IA pour les fiches et les accords**. Si vous laissez ce champ vide, Wine Manager utilise la tâche des étiquettes. Pour réserver la recherche web aux fiches et aux accords, activez-la sur cette seconde tâche dans Home Assistant et désactivez-la sur celle des étiquettes. La recherche dépend du fournisseur et peut entraîner un coût supplémentaire.
+
+Après un scan, vérifiez la cuvée et le millésime puis ouvrez **Modifier le vin → Compléter avec l’IA**. Wine Manager demande à l’IA de consulter en priorité la fiche technique PDF du domaine, puis la page officielle de la cuvée. Il lui demande d’écarter les données d’un autre millésime et de laisser **Source** vide si elle n’a pas pu consulter une fiche correspondante.
+
+Avant d’enregistrer, vérifiez le site affiché sous **Source** puis ouvrez **Fiche technique** pour comparer les informations. Wine Manager contrôle le format du lien, sans vérifier le contenu du site ni télécharger le document. Vous pouvez aussi coller, corriger ou retirer le lien à la main. Après enregistrement, les personnes qui consultent le vin peuvent ouvrir la fiche technique dans un nouvel onglet.
+
+La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la photo, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
+
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Champ Source sur ordinateur](docs/captures/source-ordinateur.webp) · [Édition mobile](docs/captures/edition-cepages-mobile.png) · [Fiche mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ia-ordinateur.png)
 
 ## Exporter et importer la cave
 
@@ -139,7 +147,7 @@ Le **Sommelier** propose huit accords locaux, même sans IA. Vous pouvez choisir
 
 [Aperçu sur mobile](docs/captures/accords-mobile.webp) · [Aperçu sur ordinateur](docs/captures/accords-ordinateur.webp)
 
-La lecture d’une étiquette peut proposer huit scores indépendants dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Comme **Compléter avec l’IA**, cette commande conserve les scores déjà saisis, y compris 0 %. Pour réestimer un accord, effacez sa valeur au préalable. L’estimation envoie à la tâche IA du scan la description du vin et ses accords, sans photo, prix ni notes de dégustation. Vérifiez le résultat puis enregistrez.
+La lecture d’une étiquette peut proposer huit scores indépendants dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Comme **Compléter avec l’IA**, cette commande conserve les scores déjà saisis, y compris 0 %. Pour réestimer un accord, effacez sa valeur au préalable. L’estimation utilise la même tâche que le complément de fiche et demande uniquement les scores manquants. Vérifiez le résultat puis enregistrez.
 
 Le pourcentage affiché est une appréciation de l’accord. Sous 50 %, le vin est écarté uniquement pour ce plat. Par exemple, un vin peut convenir au bœuf et être écarté pour une volaille. Sans score, le sommelier privilégie les accords écrits, puis le type de vin. Pour un dessert, en l’absence de score et d’accord écrit, il faut une sucrosité d’au moins 70 sur 100. La maturité et votre note affinent le classement, sans nouvel appel à l’IA.
 

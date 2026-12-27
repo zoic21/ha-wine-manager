@@ -194,6 +194,11 @@ ha-bottom-sheet .drawer{padding:16px 0 0;border-radius:var(--ha-dialog-border-ra
 .drawer section strong{font-size:15px}
 .drawer .identity{display:flex;align-items:flex-start}
 .drawer .details{margin-block:auto}
+.wine-source{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;line-height:1.35;
+  color:var(--primary-color);text-decoration:none;overflow-wrap:anywhere;width:fit-content;max-width:100%}
+.wine-source ha-icon{flex:none;--mdc-icon-size:18px}
+.wine-source small{display:block;color:var(--secondary-text-color);font-size:12px}
+.wine-source:hover,.wine-source:focus-visible{text-decoration:underline}
 .drawer .serving{display:flex;flex-wrap:wrap;gap:8px 16px}
 .serving strong,.serving span:last-of-type{flex-basis:100%}
 .meal-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex-basis:100%;font-size:13px}

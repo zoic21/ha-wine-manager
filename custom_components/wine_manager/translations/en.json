@@ -22,6 +22,7 @@
           "temperature": "Temperature",
           "sommelier_agent": "Sommelier agent (no home control)",
           "label_task": "AI task for reading wine labels",
+          "profile_task": "AI task for wine details and pairings (optional)",
           "humidity": "Humidity"
         }
       }

@@ -3,7 +3,31 @@
 import asyncio
 from threading import Event
 
+import probatio as vol
 import pytest
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "javascript:alert(1)",
+        "file:///tmp/fiche.pdf",
+        "//domaine.example/fiche",
+        "https://user:pass@domaine.example/fiche",
+        "https://127.0.0.1/fiche",
+        "https://[invalide",
+        "https://domaine.example/fiche\n.pdf",
+        "https://domaine.example/" + "a" * 2048,
+    ],
+)
+def test_invalid_source(link):
+    from custom_components.wine_manager.cellar import WINE
+    from custom_components.wine_manager.scan import validated_values
+
+    with pytest.raises(vol.Invalid):
+        WINE["source_url"](link)
+    data = {"source_url": link, "grapes": "Syrah"}
+    assert validated_values(data, data) == {"grapes": "Syrah"}
 
 
 def test_ambiguous_numbers_and_uncertainty():

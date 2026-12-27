@@ -10,6 +10,7 @@ import {
   title,
   quantity,
   detail,
+  sourceLink,
   tasteProfile,
 } from "./inventory.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
@@ -513,6 +514,7 @@ const descriptors = [
   "region",
   "area",
   "classification",
+  "source_url",
   "grapes",
   "start",
   "end",
@@ -527,6 +529,10 @@ const descriptors = [
 export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
   const preview = el("div");
+  const source = el("div");
+  form.after(source);
+  const showSource = () => source.replaceChildren(sourceLink(form.data.source_url?.trim()));
+  form.addEventListener("value-changed", showSource);
   let profile = {};
   const read = () =>
     clean({
@@ -534,6 +540,7 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
       ...extra.data,
       ...scoreForm.data,
       ...profile,
+      source_url: form.data.source_url?.trim(),
       format: wineValue("format", form.data.format),
       grapes: wineValue("grapes", form.data.grapes),
     });
@@ -553,6 +560,7 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
     preview.replaceChildren(tasteProfile(profile));
     form.data = { ...rest, format: formValue("format", rest.format), grapes: formValue("grapes", rest.grapes) };
     origin();
+    showSource();
   }
   fill(data);
   const status = el(
@@ -592,7 +600,7 @@ export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
   undo.ariaLabel = "Retirer les suggestions";
   undo.hidden = true;
   form.before(el("div", { className: "complete-wine" }, complete, info, review, undo));
-  if (p.config.options.label_task) section.append(estimate);
+  if (p.config.options.profile_task || p.config.options.label_task) section.append(estimate);
   else {
     complete.disabled = true;
     info.textContent = "Sélectionnez une tâche IA dans les réglages.";

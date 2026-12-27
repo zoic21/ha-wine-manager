@@ -17,6 +17,7 @@ import {
   pageSize,
   results,
   detail,
+  sourceURL,
   colors,
   periods,
   orders,
@@ -676,6 +677,7 @@ class WineManagerPanel extends HTMLElement {
         wide(field("country"), field("region", country)),
         field("area", country),
         wide(number("price", 0, 1000000, 0.01), purchaseDate),
+        { name: "source_url", selector: { text: { type: "url" } } },
       ];
     };
     form.addEventListener("value-changed", () => {
@@ -712,6 +714,8 @@ class WineManagerPanel extends HTMLElement {
       if (position && !args) return;
       const wine = readWine();
       if (!wine.producer?.trim()) return this.error(dialog, "Indiquez le domaine.");
+      if (wine.source_url && !sourceURL(wine.source_url))
+        return this.error(dialog, "Indiquez un lien HTTP ou HTTPS valide dans Source, ou laissez ce champ vide.");
       if (!wine.format) return this.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
       return this.save(
         id ? { action: "edit", id, wine } : { action: "create", wine, ...args },

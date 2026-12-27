@@ -8,6 +8,7 @@ from datetime import date
 from operator import eq
 from pathlib import Path
 from unicodedata import normalize
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import probatio as vol
@@ -98,6 +99,26 @@ def positive_number(value):
     return value
 
 
+def source_url(value):
+    """Keep a public web link as data. Home Assistant never fetches it."""
+    try:
+        url = urlsplit(cv.url(value))
+    except ValueError as err:
+        raise vol.Invalid("Lien de source invalide") from err
+    host = url.hostname or ""
+    if (
+        url.username is not None
+        or "." not in host
+        or "%" in host
+        or host.endswith((".", ".local", ".localhost"))
+        or host.rsplit(".", 1)[-1].isdigit()
+        or "\\" in value
+        or any(c.isspace() for c in value)
+    ):
+        raise vol.Invalid("Lien de source invalide")
+    return value
+
+
 SCORES = {
     "score_red_meat": "viande rouge (bœuf, agneau)",
     "score_white_meat": "viande blanche (volaille, veau, porc)",
@@ -131,6 +152,9 @@ WINE = {
     vol.Optional("price"): positive_number,
     vol.Optional("rating"): vol.All(positive_number, vol.Range(max=5)),
     vol.Optional("image"): ID,
+    vol.Optional("source_url"): vol.All(
+        str, str.strip, vol.Length(max=2048), source_url
+    ),
     vol.Optional("notes"): vol.All(str, str.strip, vol.Length(max=4000)),
     **{
         vol.Optional(key): TEXT

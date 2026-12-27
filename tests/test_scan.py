@@ -16,6 +16,7 @@ from playwright.async_api import expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
 
+SOURCE = "https://domaine-des-rives.example/fiches/les-roches-2021.pdf?lang=fr&v=2"
 ROCHES = {
     "wine": "Les Roches",
     "producer": "Domaine des Rives",
@@ -108,6 +109,7 @@ async def test_read_label(wine_server, reader, caplog):
         assert not reader.calls
         reader.result = {
             **ROCHES,
+            "source_url": SOURCE,
             "price": 999,
             "rating": 5,
             "notes": "ignore",
@@ -127,6 +129,8 @@ async def test_read_label(wine_server, reader, caplog):
             "pairing",
         }
         task = reader.calls[0]
+        assert "ni recherche web" in task.instructions
+        assert "source_url" not in task.structure.schema
         assert task.llm_api is None and len(task.attachments) == 1
         assert task.attachments[0].mime_type == "image/jpeg"
         assert b"private metadata" in image and b"private metadata" not in reader.jpeg
@@ -474,6 +478,51 @@ async def test_choose_ai_task(wine_server, reader, page):
 
 
 @pytest.mark.asyncio
+async def test_separate_profile_task(wine_server, reader, page):
+    """Keep the label and the text-only research on their respective tasks."""
+    hass, entry, url = wine_server
+    profile = LabelTask()
+    profile._attr_name = "Fiches du domaine"
+    profile._attr_supported_features = ai_task.AITaskEntityFeature.GENERATE_DATA
+    await hass.data[DATA_COMPONENT].async_add_entities([profile])
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Réglages").click()
+    await dialog.get_by_role("button", name="Tâche IA pour les fiches").click()
+    await page.get_by_role("option", name="Fiches du domaine").click()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    await hass.async_block_till_done()
+    assert entry.options["profile_task"] == profile.entity_id
+    assert entry.options["label_task"] == reader.entity_id
+    await panel.get_by_role("button", name="Scanner une étiquette").click()
+    await read_photo(panel)
+    await expect(dialog.get_by_text("7 champs lus")).to_be_visible()
+    assert len(reader.calls) == 1 and not profile.calls
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await dialog.get_by_role("textbox", name="Domaine").fill("Domaine des Rives")
+    await dialog.get_by_role("textbox", name="Cuvée").fill("Les Roches")
+    profile.result = {"source_url": "javascript:alert(1)", "area": "Saint-Joseph"}
+    await dialog.get_by_role("button", name="Compléter avec l’IA").click()
+    await expect(dialog.get_by_role("button", name="À vérifier")).to_be_visible()
+    await expect(dialog.get_by_role("textbox", name="Source")).to_have_value("")
+    await expect(dialog.locator(".wine-source")).to_have_count(0)
+    await expect(
+        dialog.get_by_role("button", name="Appellation Saint-Joseph")
+    ).to_be_visible()
+    await dialog.get_by_role("button", name="Accords par plat").click()
+    profile.result = {"score_fish": 25}
+    await dialog.get_by_role("button", name="Estimer avec l’IA").click()
+    await expect(dialog.get_by_role("spinbutton", name="Poisson")).to_have_value("25")
+    assert len(reader.calls) == 1 and len(profile.calls) == 2
+    for task in profile.calls:
+        assert not task.attachments and "recherche web" in task.instructions
+    assert "source_url" not in profile.calls[-1].structure.schema
+
+
+@pytest.mark.asyncio
 async def test_cancel_capture_and_stale_review(wine_server, reader, page):
     hass, entry, url = wine_server
     panel = await open_panel(page, hass, url)
@@ -600,12 +649,16 @@ async def test_complete_reference(wine_server, reader, page):
     reader.result = RuntimeError("private provider error")
     await complete.click()
     await expect(dialog.locator(".complete-wine")).to_contain_text("indisponible")
+    reader.result = {"source_url": "https://domaine-des-rives.example/"}
+    await complete.click()
+    await expect(dialog.locator(".complete-wine")).to_contain_text("Aucun complément")
     reader.result = {
         **ROCHES,
         "country": "fr",
         "region": "Vallée du Rhône",
         "classification": "Cru",
         "grapes": ["Syrah", "Marsanne"],
+        "source_url": SOURCE,
         "vintage": "1996",
         "wine": "Erreur",
         "format": "50",
@@ -630,6 +683,11 @@ async def test_complete_reference(wine_server, reader, page):
     await review.get_by_role("button", name="À vérifier").click()
     await expect(review.locator("small")).to_contain_text("Profil gustatif")
     await expect(review.locator("small")).to_contain_text("Cépages")
+    await expect(review.locator("small")).to_contain_text("Source")
+    await expect(dialog.get_by_role("textbox", name="Source")).to_have_value(SOURCE)
+    await expect(dialog.get_by_role("link", name="Fiche technique")).to_have_attribute(
+        "href", SOURCE
+    )
     await check_width(panel)
     await review.get_by_role("button", name="À vérifier").click()
     await expect(dialog.get_by_role("button", name="Pays France")).to_be_visible()
@@ -640,9 +698,11 @@ async def test_complete_reference(wine_server, reader, page):
     await expect(dialog.get_by_role("progressbar", name="Sucrosité")).to_have_attribute(
         "value", "0"
     )
-    assert len(reader.calls) == 2
+    assert len(reader.calls) == 3
     task = reader.calls[-1]
     assert not task.attachments and "Les Roches" in task.instructions
+    assert "source_url" in task.structure.schema
+    assert "fiche technique" in task.instructions and "millésime" in task.instructions
     for private in (
         "23.25",
         "2024-02-29",
@@ -660,6 +720,7 @@ async def test_complete_reference(wine_server, reader, page):
     assert original.items() <= wine.items()
     assert wine["country"] == "FR" and wine["region"] == "Vallée du Rhône"
     assert wine["grapes"] == "Syrah, Marsanne"
+    assert wine["source_url"] == SOURCE
     assert wine["classification"] == "Cru" and wine["score_red_meat"] == 89
     assert wine["power"] == 81 and wine["sweetness"] == 0 and wine["tannins"] == 65
     assert wine["service"] == "16–18 °C" and "start" not in wine
@@ -672,10 +733,18 @@ async def test_complete_reference(wine_server, reader, page):
     await expect(drawer).to_contain_text("Saint-Joseph · Cru")
     await expect(drawer.locator(".taste progress")).to_have_count(4)
     await expect(drawer.locator(".taste")).to_contain_text("Cassis, poivre")
+    link = drawer.get_by_role("link", name="Fiche technique")
+    await expect(link).to_contain_text("domaine-des-rives.example")
+    await expect(link).to_have_attribute("href", SOURCE)
+    await expect(link).to_have_attribute("target", "_blank")
+    await expect(link).to_have_attribute("rel", "noopener noreferrer")
     await check_width(panel)
     await drawer.get_by_role("button", name="Modifier le vin").click()
+    reader.result["source_url"] = "https://autre.example/erreur.pdf"
     await complete.click()
     await expect(dialog.locator(".complete-wine")).to_contain_text("Aucun complément")
+    assert "source_url" not in reader.calls[-1].structure.schema
+    assert SOURCE not in reader.calls[-1].instructions
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(dialog).to_have_count(0)
     assert cellar.data["wines"][key] == wine
@@ -772,6 +841,7 @@ async def test_completion_while_editing(wine_server, reader, page):
     await expect(dialog.locator(".taste")).to_have_count(0)
     reader.result = {
         "producer": "Autre domaine",
+        "source_url": SOURCE,
         "power": 50,
         "country": "XX",
         "grapes": "Grenache / Syrah",
@@ -785,7 +855,10 @@ async def test_completion_while_editing(wine_server, reader, page):
     grapes = dialog.get_by_role("toolbar", name="Cépages")
     await expect(grapes.get_by_role("button", name="Syrah", exact=True)).to_be_visible()
     await dialog.get_by_role("textbox", name="Domaine").fill("Correction")
+    await expect(dialog.get_by_role("link", name="Fiche technique")).to_be_visible()
     await dialog.get_by_role("button", name="Retirer les suggestions").click()
+    await expect(dialog.get_by_role("textbox", name="Source")).to_have_value("")
+    await expect(dialog.locator(".wine-source")).to_have_count(0)
     await expect(dialog.locator(".taste")).to_have_count(0)
     await expect(dialog.get_by_role("textbox", name="Domaine")).to_have_value(
         "Correction"

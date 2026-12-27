@@ -29,6 +29,28 @@ export function icon(name, slot = "") {
   return el("ha-icon", { icon: "mdi:" + name, slot });
 }
 
+export function sourceURL(value) {
+  if (!value || value.length > 2048 || !/^https?:\/\/[^/?#]/i.test(value) || /[\s\\]/.test(value)) return;
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || /\.(local|localhost)$/.test(url.hostname)) return;
+    if (/\.[a-z][a-z0-9-]*$/.test(url.hostname)) return url;
+  } catch {
+    // A manually entered URL can be incomplete while typing.
+  }
+}
+
+export function sourceLink(value) {
+  const url = sourceURL(value);
+  if (!url) return "";
+  return el(
+    "a",
+    { className: "wine-source", href: url.href, target: "_blank", rel: "noopener noreferrer", title: url.href },
+    icon("open-in-new"),
+    el("span", {}, "Fiche technique", el("small", {}, url.hostname)),
+  );
+}
+
 export function iconButton(label, glyph, onclick) {
   return el("ha-icon-button", { label, title: label, onclick }, icon(glyph));
 }
@@ -755,6 +777,7 @@ export function detail(p, id, receipt) {
     header.append(edit);
   }
   const info = identity(w);
+  if (w.source_url) info.append(sourceLink(w.source_url));
   if (p.filters.incomplete && p.page.render === inventory && p.view !== "racks") {
     const missing = missingFields(w);
     if (missing.length)

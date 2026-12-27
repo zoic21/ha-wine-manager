@@ -47,6 +47,18 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                     user_input["capacity"] = int(capacity)
                 return self.async_create_entry(title="", data=user_input)
 
+        def task_selector(*features):
+            return selector.EntitySelector(
+                {
+                    "filter": {
+                        "domain": "ai_task",
+                        "supported_features": [
+                            ["ai_task.AITaskEntityFeature.GENERATE_DATA", *features]
+                        ],
+                    }
+                }
+            )
+
         schema = vol.Schema(
             {
                 vol.Required("view", default="grid"): selector.SelectSelector(
@@ -88,19 +100,10 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                         ],
                     }
                 ),
-                vol.Optional("label_task"): selector.EntitySelector(
-                    {
-                        "filter": {
-                            "domain": "ai_task",
-                            "supported_features": [
-                                [
-                                    "ai_task.AITaskEntityFeature.GENERATE_DATA",
-                                    "ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS",
-                                ]
-                            ],
-                        }
-                    }
+                vol.Optional("label_task"): task_selector(
+                    "ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS"
                 ),
+                vol.Optional("profile_task"): task_selector(),
             }
         )
         return self.async_show_form(

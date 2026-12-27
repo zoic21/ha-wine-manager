@@ -261,7 +261,8 @@ async def estimate_scores(hass, connection, msg):
     """Suggest meal scores or missing fields without saving a wine."""
     if not (cellar := current(hass, connection, msg)):
         return
-    entity = cellar.entry.options.get("label_task")
+    options = cellar.entry.options
+    entity = options.get("profile_task") or options.get("label_task")
     profile = msg["profile"]
     complete = msg["complete"]
     if not entity or not (
