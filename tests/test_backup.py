@@ -44,6 +44,14 @@ async def test_roundtrip(wine_server, backup_client):
     await change(
         cellar, "move", id=key, rack=racks[1], destination=racks[3], quantity=1
     )
+    await change(cellar, "drink", id=key, rack=racks[3], quantity=1)
+    await change(
+        cellar,
+        "taste",
+        id=key,
+        movement=len(cellar.data["history"]) - 1,
+        tasting={"rating": 3.5, "notes": "Fruité"},
+    )
     before = deepcopy(cellar.data)
     old = set(images.data)
     response = await session.get(endpoint)
@@ -63,7 +71,7 @@ async def test_roundtrip(wine_server, backup_client):
     revision = cellar.data["revision"]
     url = f"{endpoint}?revision={revision}"
     preview = await (await session.post(url, data=raw)).json()
-    assert preview["replace"] and preview["bottles"] == 32 and preview["photos"] == 2
+    assert preview["replace"] and preview["bottles"] == 31 and preview["photos"] == 2
     assert (await session.post(url + "&action=restore", data=raw)).status == 400
     assert set(images.data) == old and cellar.data["revision"] == revision
     assert (await session.post(url + "&action=replace", data=raw)).status == 200
@@ -71,6 +79,7 @@ async def test_roundtrip(wine_server, backup_client):
     assert await hass.config_entries.async_reload(entry.entry_id)
     current = entry.runtime_data
     assert current.data["revision"] == revision + 1
+    assert current.snapshot()["wines"][key]["rating"] == 3.5
     assert len(images.data) == 2 and not old.intersection(images.data)
     for key, wine in before["wines"].items():
         if "image" in wine:
@@ -127,6 +136,7 @@ async def test_invalid_archive_preserves_cave(wine_server, backup_client):
         pack({"format": "foreign"}),
         pack(dict(doc, version=2)),
         pack(dict(doc, history=[])),
+        pack(dict(doc, history=[dict(doc["history"][0], tasting={"rating": 4})])),
         pack(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
         pack(dict(doc, racks={rack: {"name": "Rangée", "capacity": 1}})),
         pack(dict(doc, wines={key: dict(wine, stock={rack: -1})})),

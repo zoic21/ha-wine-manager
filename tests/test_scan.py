@@ -1,7 +1,6 @@
 """J3 in Home Assistant. Only the provider's recognition response is simulated."""
 
 import asyncio
-import re
 from io import BytesIO
 from pathlib import Path
 
@@ -689,7 +688,6 @@ async def test_complete_reference(wine_server, reader, page):
         "href", SOURCE
     )
     await check_width(panel)
-    await review.get_by_role("button", name="À vérifier").click()
     await expect(dialog.get_by_role("button", name="Pays France")).to_be_visible()
     await expect(
         dialog.get_by_role("button", name="Région Vallée du Rhône")
@@ -791,9 +789,7 @@ async def test_country_and_region(wine_server, page):
     ).to_be_visible()
     await dialog.get_by_role("button", name="Classement").click()
     await page.get_by_role("option", name="Grand Cru", exact=True).click()
-    await dialog.get_by_role("textbox", name="Date d’achat").click()
-    await page.get_by_role("button", name=re.compile("^12 ")).click()
-    await page.get_by_role("button", name="OK", exact=True).click()
+    await expect(dialog.get_by_role("textbox", name="Date d’achat")).to_have_count(0)
     await (
         dialog.locator("ha-dialog-footer")
         .get_by_role("button", name="Ajouter", exact=True)
@@ -802,9 +798,7 @@ async def test_country_and_region(wine_server, page):
     await expect(dialog).to_have_count(0)
     wine = next(iter(entry.runtime_data.data["wines"].values()))
     assert wine["country"] == "FR" and wine["region"] == "Vallée des Pins"
-    assert wine["classification"] == "Grand Cru" and wine["purchase_date"].endswith(
-        "-12"
-    )
+    assert wine["classification"] == "Grand Cru" and "purchase_date" not in wine
     await panel.locator(".face").click()
     await panel.get_by_role("button", name="Modifier le vin").click()
     await dialog.get_by_role("button", name="Région").click()
@@ -851,6 +845,7 @@ async def test_completion_while_editing(wine_server, reader, page):
         "Autre domaine"
     )
     await expect(dialog.get_by_role("button", name="Pays", exact=True)).to_be_visible()
+    await dialog.get_by_role("button", name="À vérifier").click()
     await expect(dialog.locator(".taste")).to_contain_text("50/100")
     grapes = dialog.get_by_role("toolbar", name="Cépages")
     await expect(grapes.get_by_role("button", name="Syrah", exact=True)).to_be_visible()

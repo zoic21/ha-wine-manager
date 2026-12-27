@@ -7,6 +7,8 @@ import {
   description,
   el,
   icon,
+  iconButton,
+  winePreview,
   pageButtons,
   label,
   listItem,
@@ -95,6 +97,50 @@ function wineRow(p, id, caption, badge) {
   return row;
 }
 
+// A review annotates the existing opening, even when the last bottle has gone.
+export function tastingDialog(p, id, movement, tasting, opened) {
+  const { revision, wines } = p.data;
+  const box = p.dialog(opened ? bottles(opened) + (opened === 1 ? " ouverte" : " ouvertes") : "Dégustation",
+    opened ? "Plus tard" : "Annuler", true);
+  const { dialog, form } = box;
+  dialog.type = "alert";
+  dialog.classList.add("tasting-dialog");
+  if (opened) {
+    const undo = button("Annuler la sortie", () => p.save({ action: "undo" }, revision, dialog));
+    undo.slot = "headerActionItems";
+    dialog.append(undo);
+  }
+  const question = "Qu’avez-vous pensé de ce vin ?";
+  const stars = el("div", { className: "stars", role: "group", ariaLabel: question });
+  form.schema = [{ name: "notes", selector: { text: { multiline: true } } }];
+  form.data = { notes: tasting?.notes || "" };
+  dialog.append(winePreview(wines[id]), el("h2", {}, question), stars, form);
+  let rating = tasting?.rating;
+  const save = p.submit(box, "Enregistrer", () => {
+    if (rating == null) return;
+    return p.save({ action: "taste", id, movement, tasting: { rating, notes: form.data.notes?.trim() || "" } }, revision, dialog);
+  });
+  function showRating() {
+    save.disabled = rating == null;
+    Array.from(stars.children).forEach((item, index) => {
+      const glyph = rating >= index + 1 ? "star" : rating > index ? "star-half-full" : "star-outline";
+      item.firstChild.icon = "mdi:" + glyph;
+      item.classList.toggle("lit", rating > index);
+      item.setAttribute("aria-pressed", String(Math.ceil(rating) === index + 1));
+    });
+    stars.ariaLabel = rating == null ? question : "Note " + rating.toLocaleString("fr-FR") + " sur 5";
+  }
+  for (let i = 1; i <= 5; i++) {
+    const star = iconButton(i + " sur 5", "star-outline", () => {
+      rating = rating === i ? i - 0.5 : i;
+      showRating();
+    });
+    star.title = i + " sur 5 · Appuyez à nouveau pour retirer un demi-point";
+    stars.append(star);
+  }
+  showRating();
+}
+
 export function historyPage(p) {
   const query = p.journal;
   const compact = p.clientWidth < 650;
@@ -172,7 +218,17 @@ export function historyPage(p) {
           : el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
       );
       row.classList.add("movement");
-      movements.append(row);
+      if (item.action === "drink" && (p.admin || item.tasting)) {
+        const text = item.tasting ? item.tasting.rating.toLocaleString("fr-FR") + " / 5" : "Noter";
+        const review = p.admin
+          ? button(text, () => tastingDialog(p, item.wine, item.movement, item.tasting), "plain",
+              item.tasting ? "star" : "star-outline")
+          : el("span", { className: "rating" }, icon("star"), text);
+        if (item.tasting?.notes) {
+          row.querySelector("[slot=supporting-text]").append(el("span", { className: "review-note" }, item.tasting.notes));
+        }
+        movements.append(el("div", { className: "review-row" }, row, review));
+      } else movements.append(row);
     }
     if (total) list.append(movements);
     else list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));

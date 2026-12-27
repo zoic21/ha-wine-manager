@@ -22,6 +22,7 @@ from .cellar import (
     COUNT,
     ID,
     NAME,
+    TASTING,
     TEXT,
     WINE,
     UnconfirmedWrite,
@@ -84,6 +85,7 @@ MOVEMENT = vol.Schema(
         vol.Optional("price"): positive_number,
         vol.Optional("cancelled_at"): timestamp,
         vol.Optional("source"): REFERENCE,
+        vol.Optional("tasting"): TASTING,
     }
 )
 
@@ -102,6 +104,8 @@ def check_history(history, stock, wines, racks):
             if destination not in racks or destination == rack or move["created"]:
                 raise ValueError
         elif destination is not None:
+            raise ValueError
+        if "tasting" in move and (move["action"] != "drink" or "cancelled_at" in move):
             raise ValueError
         if "source" in move and "format" not in move["source"]:
             raise ValueError

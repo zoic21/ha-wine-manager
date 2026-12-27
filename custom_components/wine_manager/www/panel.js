@@ -1,11 +1,11 @@
-import { fields, clean, text, number, select, grid, group, purchaseDate } from "./forms.js";
+import { fields, clean, text, number, select } from "./forms.js";
 import { sommelier } from "./sommelier.js";
 import { importTracker } from "./tracker.js";
 import { exportCellar, importCellar } from "./backup.js";
 import { completeAll } from "./completion.js";
-import { wineFields } from "./catalog.js";
-import { scan, suggestionEditor } from "./scan.js";
-import { historyPage, statistics } from "./reports.js";
+import { wineEditor } from "./editor.js";
+import { scan } from "./scan.js";
+import { historyPage, statistics, tastingDialog } from "./reports.js";
 import {
   el,
   icon,
@@ -18,7 +18,6 @@ import {
   pageSize,
   results,
   detail,
-  sourceURL,
   colors,
   periods,
   orders,
@@ -342,13 +341,25 @@ class WineManagerPanel extends HTMLElement {
         change.wine.image = uploaded;
       }
       const updated = await this._hass.callWS({ type: "wine_manager/write", revision, change });
-      if (dialog) dialog.open = false;
       const { action, quantity: n, rack } = change;
+      if (action === "drink") {
+        const ask = () => {
+          if (!this.isConnected || this.data.revision !== updated) return;
+          tastingDialog(this, change.id, this.data.movements - 1, undefined, n);
+        };
+        if (dialog?.open) {
+          dialog.addEventListener("closed", ask, { once: true });
+          dialog.open = false;
+        } else if (!dialog) ask();
+        return updated;
+      }
+      if (dialog) dialog.open = false;
       if (action === "undo") this.notify("Mouvement annulé");
+      else if (action === "taste") this.notify("Dégustation enregistrée");
       else if (action === "edit" || action === "rack")
         this.notify(action === "rack" ? "Clayette enregistrée" : "Fiche enregistrée");
       else {
-        const verb = action === "move" ? "déplacée" : action === "drink" ? "ouverte" : "ajoutée";
+        const verb = action === "move" ? "déplacée" : "ajoutée";
         const target = this.data.racks[change.destination || rack];
         const location = target ? rackName(target) : "Clayette 1";
         this.notify(
@@ -659,72 +670,9 @@ class WineManagerPanel extends HTMLElement {
   }
 
   editor(id, rack, label) {
-    const revision = this.data.revision;
     const box = this.dialog(id ? "Modifier le vin" : "Ajouter un vin", "Annuler", true);
-    const { dialog, form } = box;
-    if (!id && !label) dialog.prepend(this.scanButton(dialog, rack));
-    const data = { ...(this.data.wines[id] || { format: 75, color: "Rouge" }) };
-    delete data.stock;
-    const field = wineFields(this.data.wines);
-    const wide = (...schema) => ({ ...grid(...schema), column_min_width: "200px" });
-    let country;
-    const origin = () => {
-      country = form.data.country;
-      form.schema = [
-        wide({ ...field("producer"), required: true }, field("wine")),
-        grid(number("vintage", 1000, 9999), field("format")),
-        field("grapes"),
-        wide(select("color", colors), field("classification")),
-        wide(field("country"), field("region", country)),
-        field("area", country),
-        wide(number("price", 0, 1000000, 0.01), purchaseDate),
-        { name: "source_url", selector: { text: { type: "url" } } },
-      ];
-    };
-    form.addEventListener("value-changed", () => {
-      if (country !== form.data.country) origin();
-    });
-    const file = el("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
-    const photo = button(
-      label ? "Étiquette sélectionnée" : data.image ? "Changer l’étiquette" : "Choisir une étiquette",
-      () => file.click(),
-      "plain",
-      "image-outline",
-    );
-    file.onchange = () => {
-      photo.lastChild.textContent = file.files.length ? "Étiquette sélectionnée" : "Choisir une étiquette";
-    };
-    dialog.append(photo, file);
-    const position = id ? null : this.position(dialog, { rack });
-    const extra = this.form([
-      group(
-        "Garde, service et accords",
-        grid(number("start", 1000, 9999), number("end", 1000, 9999)),
-        wide(field("service"), field("decant")),
-        field("pairing"),
-      ),
-      group("Ma dégustation", number("rating", 0, 5, 0.5), {
-        name: "notes",
-        selector: { text: { multiline: true } },
-      }),
-    ]);
-    dialog.append(extra);
-    const readWine = suggestionEditor(this, box, data, extra, origin);
-    this.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
-      const args = position?.read();
-      if (position && !args) return;
-      const wine = readWine();
-      if (!wine.producer?.trim()) return this.error(dialog, "Indiquez le domaine.");
-      if (wine.source_url && !sourceURL(wine.source_url))
-        return this.error(dialog, "Indiquez un lien HTTP ou HTTPS valide dans Source, ou laissez ce champ vide.");
-      if (!wine.format) return this.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
-      return this.save(
-        id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
-        revision,
-        dialog,
-        file.files[0] || label,
-      );
-    });
+    if (!id && !label) box.dialog.prepend(this.scanButton(box.dialog, rack));
+    wineEditor(this, box, id, rack, label);
   }
 
   async settings() {

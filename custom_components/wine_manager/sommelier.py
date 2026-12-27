@@ -231,7 +231,7 @@ async def ask(cellar, user, context, questions, previous):
     hass = cellar.hass
     data = cellar.data
     keys, prompt = await hass.async_add_executor_job(
-        shortlist, data["wines"], questions, previous, dt_util.now().year
+        shortlist, cellar.snapshot()["wines"], questions, previous, dt_util.now().year
     )
     if cellar.closed or cellar.data is not data:
         raise SommelierError("La cave a changé. Relancez la question.")

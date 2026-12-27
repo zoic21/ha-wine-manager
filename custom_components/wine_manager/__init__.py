@@ -46,6 +46,7 @@ async def async_setup(hass, config):
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
+        "editor.js",
         "backup.js",
         "tracker.js",
         "sommelier.js",

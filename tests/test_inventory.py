@@ -97,12 +97,9 @@ async def test_inventory(wine_server, width, scheme):
         await button("Ouvrir").click()
         await expect(panel.locator(".totals strong").first).to_have_text("31")
         assert cellar.data["wines"][key]["stock"] == {racks[1]: 3, racks[3]: 2}
+        await button("Annuler la sortie").click()
         await expect(panel.locator(".wine-dialog")).to_have_count(0)
-        await (
-            page.locator("ha-toast")
-            .get_by_role("button", name="Annuler", exact=True)
-            .click()
-        )
+        assert cellar.data["history"][-1]["cancelled_at"]
         await expect(panel.locator(".totals strong").first).to_have_text("32")
         await panel.locator(".position").first.click()
         await check_width(panel)
@@ -199,10 +196,12 @@ async def test_create(wine_server):
         await box.get_by_role("textbox", name="Domaine").fill("Domaine des Mûriers")
         await box.get_by_role("spinbutton", name="Millésime").fill("2022")
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("12.5")
-        await box.get_by_role("button", name="Garde, service et accords").click()
+        await expect(
+            box.get_by_role("button", name="Service et carafage")
+        ).to_have_attribute("aria-expanded", "false")
         await box.get_by_role("spinbutton", name="Début de garde").fill("2028")
-        await box.get_by_role("button", name="Ma dégustation").click()
-        await box.get_by_role("spinbutton", name="Note sur 5").fill("4.5")
+        await expect(box.get_by_text("Ma dégustation")).to_have_count(0)
+        await expect(box.get_by_role("spinbutton", name="Note sur 5")).to_have_count(0)
         await box.locator('input[type="file"]').set_input_files(PHOTO)
         await (
             box.locator("ha-control-number-buttons").get_by_role("button").last.click()
@@ -215,7 +214,7 @@ async def test_create(wine_server):
 
         await expect(panel.locator(".totals strong").first).to_have_text("2")
         wine = next(iter(entry.runtime_data.data["wines"].values()))
-        assert wine["start"] == 2028 and wine["rating"] == 4.5 and wine["price"] == 12.5
+        assert wine["start"] == 2028 and "rating" not in wine and wine["price"] == 12.5
         await expect(panel.locator(".face .paper b")).to_have_text(
             "Domaine des Mûriers"
         )
@@ -245,7 +244,7 @@ async def test_create(wine_server):
         await box.get_by_role("button", name="Enregistrer").click()
         await expect(box).to_have_count(0)
         wine = next(iter(entry.runtime_data.data["wines"].values()))
-        assert wine["price"] == 15 and wine["rating"] == 4.5
+        assert wine["price"] == 15 and "rating" not in wine
         assert wine["image"] != old_image
         assert set(hass.data[image_upload.DOMAIN].data) == {wine["image"]}
         await panel.locator(".face").click()
@@ -455,9 +454,13 @@ async def test_double_tap_last_bottle(wine_server, mobile_page, monkeypatch, slo
     panel = await open_panel(page, hass, url)
     await expect(panel.locator(".area").last).to_contain_text("150 cl")
     minus = panel.locator(".step ha-icon-button").first
+    bounds = await minus.bounding_box()
     await minus.tap()
     await expect(panel.locator(".totals strong").first).to_have_text("1")
-    await minus.tap()
+    # Repeat the same physical tap, even if the review prompt already covers the next bottle.
+    await page.touchscreen.tap(
+        bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
+    )
     await panel.evaluate("p => p._hass.callWS({type:'get_config'})")
     await hass.async_block_till_done()
     assert len(cellar.data["history"]) == 3
@@ -813,3 +816,106 @@ async def test_engraving_and_grouped_drop(wine_server, page):
     await box.get_by_role("button", name="Déplacer", exact=True).click()
     await expect(box).to_have_count(0)
     assert cellar.data["wines"][key]["stock"] == {source: 24, target: 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(360, "dark"), (1440, "light")], indirect=True)
+async def test_rate_from_history_and_opening(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(
+        cellar,
+        "create",
+        wine={"producer": "Maison des Pins", "color": "Blanc"},
+        quantity=2,
+    )
+    panel = await open_panel(page, hass, url)
+    box = panel.locator(".tasting-dialog")
+    minus = panel.locator(".step ha-icon-button").first
+    await minus.click()
+    await expect(box.get_by_role("button", name="Enregistrer")).to_be_disabled()
+    await box.get_by_role("button", name="Plus tard").click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".totals strong").first).to_have_text("1")
+    await panel.get_by_role("link", name="Historique").click()
+    await panel.get_by_role("button", name="Noter", exact=True).click()
+    await expect(box.get_by_role("button", name="Annuler la sortie")).to_have_count(0)
+    await box.get_by_role("button", name="4 sur 5", exact=True).click()
+    await box.get_by_role("textbox").fill("Bien équilibré")
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".review-note")).to_have_text("Bien équilibré")
+    await panel.get_by_role("button", name="4 / 5", exact=True).click()
+    await expect(box.get_by_role("textbox")).to_have_value("Bien équilibré")
+    await box.get_by_role("textbox").fill("Bien équilibré, fruité")
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".review-note")).to_have_text("Bien équilibré, fruité")
+    await check_width(panel)
+    await panel.get_by_role("link", name="Ma cave").click()
+    await expect(panel.locator(".rating")).to_have_text("4,0")
+    await minus.click()
+    await box.get_by_role("button", name="5 sur 5", exact=True).click()
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    await panel.get_by_role("link", name="Historique").click()
+    await expect(panel.locator(".review-row")).to_have_count(2)
+    await panel.locator(".movement").first.click()
+    await expect(panel.locator("ha-card.drawer")).to_contain_text(
+        "Moyenne · 2 dégustations"
+    )
+    await expect(panel.locator("ha-card.drawer .rating")).to_have_text("4,5")
+    assert len(cellar.data["history"]) == 3
+    assert not next(iter(cellar.data["wines"].values()))["stock"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(360, "dark"), (1280, "light")], indirect=True)
+async def test_edit_long_domain(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    name = "Château des Hautes Terrasses de la Vallée des Mûriers"
+    producer = name + " No. 3 d’Angélus"
+    wine = dict(
+        WINE,
+        producer=producer,
+        wine="N°3 d’Angélus",
+        country="FR",
+        purchase_date="2024-02-29",
+        source_url="https://muriers.example/fiche.pdf",
+    )
+    await change(cellar, "create", wine=wine, quantity=1)
+    panel = await open_panel(page, hass, url)
+    await panel.locator(".face").click()
+    await panel.get_by_role("button", name="Modifier le vin").click()
+    dialog = panel.locator(".wine-editor")
+    domain = dialog.get_by_role("textbox", name="Domaine")
+    await expect(domain).to_have_value(producer)
+    await expect(dialog.locator(".duplicate")).to_contain_text("cuvée")
+    assert await domain.evaluate("t => t.scrollHeight <= t.clientHeight + 1")
+    for title in ("Service et carafage", "Accords par plat"):
+        await expect(dialog.get_by_role("button", name=title)).to_have_attribute(
+            "aria-expanded", "false"
+        )
+    await expect(dialog.locator(".taste")).to_have_count(0)
+    await expect(dialog.get_by_text("Date d’achat")).to_have_count(0)
+    await check_width(panel)
+    await dialog.get_by_role("button", name="Corriger").press("Enter")
+    await expect(domain).to_have_value(name)
+    await expect(dialog.get_by_role("textbox", name="Cuvée")).to_have_value(
+        wine["wine"]
+    )
+    await expect(dialog.locator(".duplicate")).to_be_hidden()
+    await dialog.get_by_role("button", name="Choisir · Domaine").click()
+    await page.get_by_role("menuitem", name=producer).click()
+    await expect(domain).to_have_value(producer)
+    await dialog.get_by_role("button", name="Corriger").click()
+    await dialog.get_by_role("button", name="Service et carafage").click()
+    await expect(dialog.get_by_role("button", name="Carafage 30 min")).to_be_visible()
+    await expect(dialog.locator(".editor-ai")).to_be_in_viewport()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    saved = next(iter(cellar.data["wines"].values()))
+    assert saved["producer"] == name
+    for field in wine.keys() - {"producer"}:
+        assert saved[field] == wine[field]

@@ -24,7 +24,6 @@ export const fields = {
   aromas: "Arômes",
   country: "Pays",
   classification: "Classement",
-  purchase_date: "Date d’achat",
   ...scores,
   view: "Affichage par défaut",
   label_style: "Style des étiquettes",
@@ -53,9 +52,8 @@ export const fields = {
   service: "Température de service",
   decant: "Carafage",
   pairing: "Accords",
-  notes: "Dégustation",
+  notes: "Commentaire (facultatif)",
   price: "Prix unitaire (€)",
-  rating: "Note sur 5",
   id: "Vin",
   rack: "Emplacement",
   name: "Nom de la clayette",
@@ -71,7 +69,6 @@ export function clean(data) {
 export function text(name) {
   return { name, selector: { text: {} } };
 }
-export const purchaseDate = { name: "purchase_date", selector: { date: {} } };
 export function number(name, min, max, step = 1) {
   return { name, selector: { number: { mode: "box", min, max, step } } };
 }
@@ -80,7 +77,4 @@ export function select(name, options) {
 }
 export function grid(...schema) {
   return { type: "grid", column_min_width: "116px", schema };
-}
-export function group(title, ...schema) {
-  return { type: "expandable", title, schema };
 }

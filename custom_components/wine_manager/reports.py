@@ -7,13 +7,14 @@ from .cellar import total
 
 def movements(history, tz):
     """Share local dates and cancellation rules between both views."""
-    for move in reversed(history):
+    for index in reversed(range(len(history))):
+        move = history[index]
         if "cancelled_at" not in move:
             local = datetime.fromisoformat(move["date"]).astimezone(tz)
             sense = "in" if move["delta"] > 0 else "out"
             if move["action"] == "move":
                 sense = "move"
-            yield local.date().isoformat(), sense, move
+            yield local.date().isoformat(), sense, move, index
 
 
 def monthly_balances(data, now):
@@ -23,7 +24,7 @@ def monthly_balances(data, now):
         month = first.isoformat()[:7]
         months[month] = {"month": month, "in": 0, "out": 0}
         first = (first - timedelta(days=1)).replace(day=1)
-    for day, sense, move in movements(data["history"], now.tzinfo):
+    for day, sense, move, _ in movements(data["history"], now.tzinfo):
         month = day[:7]
         if month in months and sense != "move":
             months[month][sense] += abs(move["delta"])
@@ -45,7 +46,7 @@ def report(data, now, period=None, direction="all", page=0, size=8):
     available = set()
     rows = []
     count = 0
-    for day, sense, move in movements(data["history"], now.tzinfo):
+    for day, sense, move, index in movements(data["history"], now.tzinfo):
         month = day[:7]
         available.add(month)
         if period != "all" and not month.startswith(period):
@@ -56,7 +57,7 @@ def report(data, now, period=None, direction="all", page=0, size=8):
         if count // size <= page:
             if len(rows) == size:
                 rows.clear()
-            rows.append((day, move))
+            rows.append((day, move, index))
         count += 1
 
     page = min(page, max(0, (count - 1) // size))
@@ -73,6 +74,8 @@ def report(data, now, period=None, direction="all", page=0, size=8):
                 "rack": move["rack"],
                 "action": move["action"],
                 "delta": move["delta"],
+                **({"movement": index} if move["action"] == "drink" else {}),
+                **({"tasting": move["tasting"]} if "tasting" in move else {}),
                 **(
                     {"destination": move["destination"]}
                     if "destination" in move
@@ -80,6 +83,6 @@ def report(data, now, period=None, direction="all", page=0, size=8):
                 ),
                 **({"price": move["price"]} if "price" in move else {}),
             }
-            for day, move in rows
+            for day, move, index in rows
         ],
     }

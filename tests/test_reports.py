@@ -100,6 +100,7 @@ async def test_local_month_and_undo(wine_server):
             "wine": key,
             "rack": rack,
             "action": "drink",
+            "movement": 1,
             "delta": -1,
         }
     ]

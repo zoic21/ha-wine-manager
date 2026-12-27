@@ -460,3 +460,75 @@ async def test_transfer_is_one_reversible_movement(wine_server):
     assert cellar.data["wines"] == before["wines"]
     assert report(cellar.data, now, "all") == report(before, now, "all")
     validate(manifest(cellar.data), 32)
+
+
+@pytest.mark.asyncio
+async def test_tastings_follow_the_opening(wine_server):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.wine_manager.cellar import valid_inventory
+    from custom_components.wine_manager.reports import report
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(
+        cellar, "create", wine=dict(WINE, purchase_date="2020-02-29"), quantity=3
+    )
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "create", wine=dict(WINE, vintage=2019), rack=rack, quantity=1)
+    other = list(cellar.data["wines"])[1]
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
+    await change(cellar, "undo")
+    for n in (1, 2):
+        await change(cellar, "drink", id=key, rack=rack, quantity=n)
+
+    async def rate(index, score, wid=key):
+        return await change(
+            cellar,
+            "taste",
+            movement=index,
+            id=wid,
+            tasting={"rating": score, "notes": "  Excellent  "},
+        )
+
+    stale = cellar.data["revision"]
+    for index in (0, 2, 5):
+        with pytest.raises(ValueError):
+            await rate(index, 4)
+    with pytest.raises(ValueError):
+        await rate(3, 4, other)
+    for score in (-1, 5.1, True):
+        with pytest.raises(vol.Invalid):
+            await rate(3, score)
+    assert cellar.data["revision"] == stale
+    previous = cellar.data
+    await rate(4, 4)
+    assert "tasting" not in previous["history"][4]
+    with pytest.raises(ValueError, match="changé"):
+        await cellar.update(
+            stale,
+            {"action": "taste", "movement": 4, "id": key, "tasting": {"rating": 1}},
+            "owner",
+        )
+    await rate(3, 2)
+    assert cellar.snapshot()["wines"][key]["rating"] == 3
+    await rate(3, 5)
+    assert len(cellar.data["history"]) == 5
+    await change(
+        cellar, "edit", id=key, wine={"color": "Rouge", "producer": "Autre domaine"}
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    w = cellar.snapshot()["wines"][key]
+    assert not w["stock"] and w["tasting_count"] == 2
+    assert w["legacy_rating"] == WINE["rating"] and w["notes"] == WINE["notes"]
+    assert w["purchase_date"] == "2020-02-29"
+    assert w["rating"] == 4.5
+    page = report(cellar.data, dt_util.now(), "all", direction="out")
+    assert [m["movement"] for m in page["items"]] == [4, 3]
+    assert page["items"][1]["tasting"] == {"rating": 5, "notes": "Excellent"}
+    assert page["items"][0]["tasting"]["rating"] == 4
+    for invalid in (None, {}, {"rating": "5"}, {"rating": 6}, {"rating": True}):
+        bad_move = dict(cellar.data["history"][-1], tasting=invalid)
+        assert not valid_inventory(dict(cellar.data, history=[bad_move]))

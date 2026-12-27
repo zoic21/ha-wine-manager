@@ -83,6 +83,14 @@ async def test_confirmed_snapshot_and_concurrent_edit(wine_server, reader):
     with pytest.raises(ValueError):
         job.start(initial["revision"], initial["token"], Context())
     assert not reader.calls
+    review = {"rating": 3.5, "notes": "Mon avis sur la bouteille"}
+    await change(
+        cellar,
+        "taste",
+        movement=len(cellar.data["history"]) - 1,
+        id=key,
+        tasting=review,
+    )
     gate = reader.result = asyncio.Future()
     status = job.status()
     for _ in range(2):
@@ -96,6 +104,9 @@ async def test_confirmed_snapshot_and_concurrent_edit(wine_server, reader):
     assert job.status()["updated"] == 7 and job.status()["skipped"] == 1
     assert len(reader.calls) == 8
     assert cellar.data["wines"][key]["region"] == "Saisie manuelle"
+    assert cellar.data["history"][-1]["tasting"] == review
+    assert cellar.snapshot()["wines"][key]["rating"] == review["rating"]
+    assert all(review["notes"] not in task.instructions for task in reader.calls)
     assert cellar.data["wines"][key]["stock"] == {racks[1]: 3, racks[3]: 2}
 
 

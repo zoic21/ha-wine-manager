@@ -10,11 +10,10 @@ import {
   title,
   quantity,
   detail,
-  sourceLink,
   tasteProfile,
 } from "./inventory.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
-import { fields, scores, taste, clean, number, select, grid, purchaseDate } from "./forms.js";
+import { fields, scores, taste, clean, number, select } from "./forms.js";
 
 function crop(source) {
   const width = source.naturalWidth || source.width;
@@ -336,7 +335,6 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   const after = el("strong");
   const placement = el("div", { className: "scan-placement" });
   const price = p.form([number("price", 0, 1000000, 0.01)]);
-  const purchased = p.form([purchaseDate]);
   const optIn = p.form([{ name: "useSuggestions", selector: { boolean: {} } }], { useSuggestions: false });
   const suggestionBox = el(
     "ha-expansion-panel",
@@ -373,7 +371,6 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
     const cost = clean(price.data);
     const wine = clean({
       ...values,
-      ...purchased.data,
       ...(optIn.data.useSuggestions ? suggestions : {}),
       ...cost,
     });
@@ -467,13 +464,13 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
       if (existing) after.textContent = bottles(quantity(wines[existing]) + n);
     },
   });
-  placement.append(price, purchased);
+  placement.append(price);
 
   function show(id) {
     existing = id;
     const w = wines[id];
     heading.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
-    purchased.hidden = editor.hidden = attributes.hidden = Boolean(w);
+    editor.hidden = attributes.hidden = Boolean(w);
     suggestionBox.hidden = Boolean(w) || !Object.keys(suggestions).length;
     known.hidden = summary.hidden = !w;
     if (w) {
@@ -500,166 +497,4 @@ function review(p, rack, file, { fields: values, uncertain, suggestions }) {
   }
   const exact = !pending.size && identified && entries.find(([, w]) => same(values, w));
   show(exact?.[0]);
-}
-
-const extraKeys = ["start", "end", "service", "decant", "pairing", "rating", "notes"];
-const scoreKeys = Object.keys(scores);
-const profileKeys = [...Object.keys(taste), "aromas"];
-const descriptors = [
-  "producer",
-  "wine",
-  "vintage",
-  "color",
-  "country",
-  "region",
-  "area",
-  "classification",
-  "source_url",
-  "grapes",
-  "start",
-  "end",
-  "service",
-  "decant",
-  "pairing",
-  ...scoreKeys,
-  ...profileKeys,
-];
-
-// Split the original wine and each proposal across the same groups of fields.
-export function suggestionEditor(p, { dialog, form }, data, extra, origin) {
-  const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
-  const preview = el("div");
-  const source = el("div");
-  form.after(source);
-  const showSource = () => source.replaceChildren(sourceLink(form.data.source_url?.trim()));
-  form.addEventListener("value-changed", showSource);
-  let profile = {};
-  const read = () =>
-    clean({
-      ...form.data,
-      ...extra.data,
-      ...scoreForm.data,
-      ...profile,
-      source_url: form.data.source_url?.trim(),
-      format: wineValue("format", form.data.format),
-      grapes: wineValue("grapes", form.data.grapes),
-    });
-  function fill(values) {
-    const rest = { ...values };
-    const take = (keys) => {
-      const result = {};
-      for (const key of keys) {
-        if (key in rest) result[key] = rest[key];
-        delete rest[key];
-      }
-      return result;
-    };
-    extra.data = take(extraKeys);
-    scoreForm.data = take(scoreKeys);
-    profile = take(profileKeys);
-    preview.replaceChildren(tasteProfile(profile));
-    form.data = { ...rest, format: formValue("format", rest.format), grapes: formValue("grapes", rest.grapes) };
-    origin();
-    showSource();
-  }
-  fill(data);
-  const status = el(
-    "small",
-    { ariaLive: "polite" },
-    "Sous 50 %, le vin est écarté pour ce plat. Laissez vide pour le choix automatique.",
-  );
-  const section = el(
-    "ha-expansion-panel",
-    { className: "scan-suggestions score-editor", header: "Accords par plat (%)" },
-    icon("silverware-fork-knife", "leading-icon"),
-    status,
-    scoreForm,
-  );
-  dialog.append(section, preview);
-
-  const info = el("small", { ariaLive: "polite" });
-  const complete = button("Compléter avec l’IA", () => request(true, info), "outlined", "creation");
-  const estimate = button("Estimer avec l’IA", () => request(false, status), "outlined", "creation");
-  const review = el("ha-expansion-panel", { hidden: true, ariaLive: "polite" });
-  let proposed = {};
-  const undo = button(
-    "Retirer",
-    () => {
-      const current = read();
-      for (const [key, value] of Object.entries(proposed)) {
-        if (current[key] === value) delete current[key];
-      }
-      fill(current);
-      proposed = {};
-      info.textContent = "";
-      review.hidden = undo.hidden = true;
-    },
-    "plain",
-    "undo",
-  );
-  undo.ariaLabel = "Retirer les suggestions";
-  undo.hidden = true;
-  form.before(el("div", { className: "complete-wine" }, complete, info, review, undo));
-  if (p.config.options.profile_task || p.config.options.label_task) section.append(estimate);
-  else {
-    complete.disabled = true;
-    info.textContent = "Sélectionnez une tâche IA dans les réglages.";
-  }
-  const description = () => {
-    const values = read();
-    return Object.fromEntries(descriptors.filter((key) => key in values).map((key) => [key, values[key]]));
-  };
-  async function request(missing, message) {
-    const wine = description();
-    if (!wine.producer?.trim() && !(missing && wine.wine?.trim())) {
-      message.textContent = "Indiquez le domaine.";
-      return;
-    }
-    if (!missing && scoreKeys.every((key) => key in wine)) {
-      message.textContent = "Tous les scores sont renseignés. Effacez un score pour le réestimer.";
-      return;
-    }
-    complete.disabled = estimate.disabled = true;
-    message.textContent = "Estimation en cours…";
-    try {
-      const result = await p._hass.callWS({
-        type: "wine_manager/estimate_scores",
-        profile: wine,
-        complete: missing,
-      });
-      if (!dialog.open || !dialog.isConnected) return;
-      if (JSON.stringify(wine) !== JSON.stringify(description())) {
-        message.textContent = "Fiche modifiée. Relancez l’estimation.";
-        return;
-      }
-      const additions = Object.entries(result).filter(([key]) => !(key in wine));
-      if (!additions.length) {
-        message.textContent = "Aucun complément fiable à proposer.";
-        return;
-      }
-      const values = Object.fromEntries(additions);
-      if (!missing) {
-        scoreForm.data = { ...scoreForm.data, ...values };
-        message.textContent = "Vérifiez les scores avant d’enregistrer.";
-        return;
-      }
-      fill({ ...read(), ...values });
-      const applied = read();
-      for (const [key] of additions) proposed[key] = applied[key];
-      const groups = new Set(
-        Object.keys(proposed).map((k) =>
-          profileKeys.includes(k) ? "Profil gustatif" : scoreKeys.includes(k) ? "Accords par plat" : fields[k],
-        ),
-      );
-      message.textContent = "";
-      review.hidden = undo.hidden = false;
-      review.header = "À vérifier · " + groups.size + (groups.size === 1 ? " rubrique" : " rubriques");
-      review.replaceChildren(el("small", {}, [...groups].join(", ")));
-    } catch {
-      message.textContent = "Estimation indisponible. Réessayez ou continuez la saisie.";
-    } finally {
-      complete.disabled = estimate.disabled = false;
-    }
-  }
-  return read;
 }

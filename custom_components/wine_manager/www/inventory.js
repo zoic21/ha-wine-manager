@@ -12,7 +12,7 @@ export const periods = ["En cave", "Priorité", "À déguster", "À garder", "No
 export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
 export const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
-const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1 });
+const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
 const year = () => new Date().getFullYear();
 export const norm = (s) =>
@@ -868,8 +868,13 @@ export function detail(p, id, receipt) {
   const note = el(
     "section",
     {},
-    el("div", { className: "line" }, el("strong", {}, "Ma dégustation"), rating(w)),
-    w.notes ? el("span", {}, w.notes) : el("small", {}, "Aucune note de dégustation"),
+    el("div", { className: "line" },
+      el("strong", {}, w.tasting_count
+        ? "Moyenne · " + w.tasting_count + (w.tasting_count > 1 ? " dégustations" : " dégustation")
+        : "Ma dégustation"),
+      rating(w)),
+    w.legacy_rating != null ? el("small", {}, "Note antérieure · " + score.format(w.legacy_rating) + " / 5") : "",
+    w.notes ? el("span", {}, w.notes) : w.rating == null ? el("small", {}, "Aucune note de dégustation") : "",
   );
   const card = el(
     "ha-card", { className: "drawer" }, header,

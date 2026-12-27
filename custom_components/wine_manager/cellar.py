@@ -42,6 +42,19 @@ def has_storage(path):
     return path.exists() or any(path.parent.glob(path.name + ".corrupt.*"))
 
 
+def valid_tasting(move, wines):
+    """Only active openings with a known wine can carry a review."""
+    if move["action"] != "drink" or "cancelled_at" in move:
+        return False
+    if not isinstance(move["wine"], str) or move["wine"] not in wines:
+        return False
+    try:
+        TASTING(move["tasting"])
+    except vol.Invalid:
+        return False
+    return True
+
+
 def valid_inventory(data):
     """Check the stored structure without imposing today's form fields on older wines."""
     if not isinstance(data, dict):
@@ -73,6 +86,7 @@ def valid_inventory(data):
             and {"wine", "rack", "action", "revision", "user", "created"} <= m.keys()
             and isinstance(m.get("date"), str)
             and type(m.get("delta")) is int
+            and ("tasting" not in m or valid_tasting(m, wines))
             for m in history
         )
     )
@@ -132,6 +146,9 @@ SCORES = {
 TASTE = ("power", "tannins", "acidity", "sweetness")
 RATINGS = (*SCORES, *TASTE)
 PROFILE = (*TASTE, "aromas")
+RATING = vol.All(positive_number, vol.Range(max=5))
+NOTES = vol.All(str, str.strip, vol.Length(max=4000))
+TASTING = vol.Schema({vol.Required("rating"): RATING, vol.Optional("notes"): NOTES})
 WINE = {
     **{vol.Optional(key): vol.All(whole, vol.Range(min=0, max=100)) for key in RATINGS},
     vol.Optional("country"): vol.All(str, str.strip, str.upper, vol.In(COUNTRIES)),
@@ -150,12 +167,12 @@ WINE = {
     vol.Optional("start"): YEAR,
     vol.Optional("end"): YEAR,
     vol.Optional("price"): positive_number,
-    vol.Optional("rating"): vol.All(positive_number, vol.Range(max=5)),
+    vol.Optional("rating"): RATING,
     vol.Optional("image"): ID,
     vol.Optional("source_url"): vol.All(
         str, str.strip, vol.Length(max=2048), source_url
     ),
-    vol.Optional("notes"): vol.All(str, str.strip, vol.Length(max=4000)),
+    vol.Optional("notes"): NOTES,
     **{
         vol.Optional(key): TEXT
         for key in (
@@ -206,6 +223,12 @@ CHANGE = vol.Schema(
             vol.Required("id"): ID,
             vol.Optional("price"): positive_number,
             **POSITION,
+        },
+        {
+            vol.Required("action"): "taste",
+            vol.Required("id"): ID,
+            vol.Required("movement"): vol.All(whole, vol.Range(min=0)),
+            vol.Required("tasting"): TASTING,
         },
         {vol.Required("action"): "undo"},
     )
@@ -328,12 +351,31 @@ def apply(data, change, capacity, user_id, *, signatures=None):
 
     if key and key not in wines:
         raise ValueError("Référence introuvable.")
+    if action == "taste":
+        # The checked cellar revision pins the index even after a ZIP restore.
+        index = change["movement"]
+        history = data["history"]
+        if index >= len(history):
+            raise ValueError("Dégustation introuvable.")
+        movement = history[index]
+        if (
+            movement["action"] != "drink"
+            or movement["wine"] != key
+            or "cancelled_at" in movement
+        ):
+            raise ValueError("Cette sortie ne peut pas être notée.")
+        history[index] = {**movement, "tasting": change["tasting"]}
+        return
     if action in ("create", "edit"):
         wine = change["wine"]
         signature = check_wine(wines, key, wine, signatures)
         if action == "edit":
             if signature != identity(wines[key]):
                 remember_import(data["history"], key, wines[key])
+            # Older versions recorded an undated review and a purchase date.
+            for field in ("rating", "notes", "purchase_date"):
+                if field in wines[key]:
+                    wine.setdefault(field, wines[key][field])
             wines[key] = {**wine, "stock": wines[key]["stock"]}
             return
         key = uuid4().hex
@@ -363,6 +405,18 @@ def apply(data, change, capacity, user_id, *, signatures=None):
             **({"price": change["price"]} if "price" in change else {}),
         }
     )
+
+
+def tasting_summary(history):
+    """One vote per dated opening. Keep legacy reviews separate and untouched."""
+    stats = {}
+    for move in history:
+        if "tasting" not in move or "cancelled_at" in move:
+            continue
+        key = move["wine"]
+        count, total = stats.get(key, (0, 0))
+        stats[key] = count + 1, total + move["tasting"]["rating"]
+    return {key: (count, total / count) for key, (count, total) in stats.items()}
 
 
 class Cellar:
@@ -406,11 +460,28 @@ class Cellar:
             self.hass.config_entries.async_update_entry(
                 self.entry, data={**self.entry.data, "initialized": True}
             )
+        self._ratings = await self.hass.async_add_executor_job(
+            tasting_summary, data["history"]
+        )
         self.data = data
         self.uncertain = False
 
     def snapshot(self):
-        return {key: self.data[key] for key in ("revision", "wines", "racks")}
+        wines = self.data["wines"].copy()
+        for key, (count, average) in self._ratings.items():
+            wine = wines[key]
+            wines[key] = {
+                **wine,
+                "rating": average,
+                "tasting_count": count,
+                "legacy_rating": wine.get("rating"),
+            }
+        return {
+            "revision": self.data["revision"],
+            "wines": wines,
+            "racks": self.data["racks"],
+            "movements": len(self.data["history"]),
+        }
 
     def check_revision(self, revision):
         if self.uncertain:
@@ -459,7 +530,9 @@ class Cellar:
                 self.check_profile(change, user_id)
             apply(candidate, change, self.entry.options.get("capacity"), user_id)
             previous = self.data
-            result = await self.commit(candidate)
+            result = await self.commit(
+                candidate, refresh_ratings=change["action"] == "taste"
+            )
             if change["action"] in ("edit", "undo"):
                 key = change.get("id") or previous["history"][-1]["wine"]
                 old = previous["wines"][key].get("image")
@@ -551,10 +624,16 @@ class Cellar:
             raise OSError("Écriture refusée.") from failure
         raise ValueError("Impossible d’enregistrer la cave. Vérifiez le stockage.")
 
-    async def commit(self, candidate):
+    async def commit(self, candidate, *, refresh_ratings=True):
         """Persist a validated draft while holding the cellar lock."""
         candidate["revision"] += 1
+        ratings = self._ratings
+        if refresh_ratings:
+            ratings = await self.hass.async_add_executor_job(
+                tasting_summary, candidate["history"]
+            )
         await self._persist(candidate, self.data)
+        self._ratings = ratings
         self.data = candidate
         async_dispatcher_send(self.hass, self.signal, self.snapshot())
         return candidate["revision"]

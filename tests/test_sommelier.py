@@ -103,6 +103,19 @@ async def test_recommendations(wine_server, agent):
         quantity=1,
         rack=list(cellar.data["racks"])[3],
     )
+    openings = [
+        i
+        for i, move in enumerate(cellar.data["history"])
+        if move["action"] == "drink" and move["wine"] == first_id
+    ]
+    for index, stars in zip(openings[:2], (5, 4.5), strict=True):
+        await change(
+            cellar,
+            "taste",
+            movement=index,
+            id=first_id,
+            tasting={"rating": stars, "notes": "Avis privé à l’ouverture"},
+        )
     data = cellar.data
 
     async def send(*questions, previous=None):
@@ -125,7 +138,16 @@ async def test_recommendations(wine_server, agent):
     assert len(selection) == 2
     assert profile.items() <= selection[0].items()
     assert selection[0]["country"] == "FR" and selection[0]["classification"] == "Cru"
-    for private in (first, "Clayette", WINE["notes"], user.id, "2025-11-09"):
+    assert selection[0]["rating"] == 4.75
+    for private in (
+        first,
+        "Clayette",
+        WINE["notes"],
+        user.id,
+        "2025-11-09",
+        "Avis privé à l’ouverture",
+        "legacy_rating",
+    ):
         assert private not in request.text
 
     agent.reply = '```json\n[{"id":0},{"id":true},{"id":1,"accord":"Léger."},{"id":1,"accord":"Encore."},{"id":7,"accord":"Inconnu."}]\n```'

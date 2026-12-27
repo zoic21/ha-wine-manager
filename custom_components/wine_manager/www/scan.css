@@ -105,13 +105,80 @@ ha-expansion-panel[hidden] { display: none; }
 .score-editor ha-form, .score-editor ha-button { margin-top: 12px; }
 
 .complete-wine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; margin: 8px 0 16px; }
-.complete-wine > :first-child, .complete-wine > small { grid-column: 1 / -1; }
+.complete-wine > small { grid-column: 1 / -1; }
 .complete-wine ha-expansion-panel { font-size: 13px; }
 .complete-wine small { line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; }
 .complete-wine small:empty, .scan-placement ha-form[hidden] { display: none; }
-.scan-placement ha-form:last-child, .attributes .blend, .attributes > div:last-child { grid-column: 1 / -1; }
+.attributes .blend, .attributes > div:last-child { grid-column: 1 / -1; }
 @container (max-width: 500px) {
   .attributes .wide { grid-column: 1 / -1; }
 }
 
-.wine-dialog:has(.complete-wine) ha-form { --ha-input-padding-bottom: 0; }
+
+/* Native controls and footer stay in the same dialog on phone and desktop. */
+.wine-editor {
+  --ha-dialog-width-md: 948px;
+  --dialog-content-padding: 0 20px 16px;
+  --ha-input-padding-bottom: 0;
+  --ha-textarea-padding-bottom: 0;
+  --ha-textarea-max-height: none;
+}
+.wine-editor ha-form { margin: 0; }
+.wine-editor .complete-wine:not(:has(ha-expansion-panel:not([hidden]))):has(small:empty) { display:none; }
+.wine-editor .editor-ai { margin-inline-end: auto; }
+.wine-editor .editor-ai::part(base) { padding-inline: 5px; }
+.wine-fields { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:22px 40px; position:relative; }
+.wine-fields::before {
+  content:""; position:absolute; inset-block:0; left:50%; border-inline-start:1px solid var(--divider-color);
+}
+.wine-fields section { display:grid; gap:10px; align-content:start; min-width:0; }
+.wine-fields section>* { min-width:0; }
+.wine-fields h3 { display:flex; align-items:center; gap:8px; margin:0 0 2px; font-size:16px; font-weight:500; }
+.wine-fields h3 ha-icon,.wine-fields ha-expansion-panel>ha-icon { color:var(--primary-color); --mdc-icon-size:20px; }
+.wine-fields ha-expansion-panel { --expansion-panel-content-padding: 0 10px 10px; --expansion-panel-summary-padding: 2px 12px; }
+.wine-fields ha-expansion-panel .editor-row { padding-top:8px; }
+.editor-row { display:grid; gap:10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.wine-name { position:relative; }
+.wine-name ha-textarea { display:block; width:100%; }
+.wine-name ha-textarea::part(wa-hint) { display:none; }
+.wine-name:has(ha-dropdown) ha-textarea::part(wa-base) { padding-inline-end:32px; }
+.wine-name .name-menu { position:absolute; inset-inline-end:1px; top:6px; color:var(--secondary-text-color); }
+.wine-name ha-icon-button { --ha-icon-button-size:44px; }
+.name-options { display:flex; flex-wrap:wrap; }
+.name-options ha-button,.duplicate ha-button { max-width:100%; overflow-wrap:anywhere; --ha-button-height:auto; }
+.name-options ha-button::part(base),.duplicate ha-button::part(base) { min-height:36px; white-space:normal; }
+.wine-name:has(+ .duplicate:not(:empty)) ha-textarea::part(wa-base) { border-bottom:2px solid var(--warning-color); }
+.wine-fields .duplicate { margin: -4px 0 0; padding: 2px 7px; column-gap:6px; justify-content:flex-start; }
+.duplicate ha-icon { color:var(--warning-color); --mdc-icon-size:18px; }
+.duplicate ha-button { margin-inline-start:auto; }
+.duplicate .compact, .wine-name:not(:focus-within) .name-options { display:none; }
+@media (max-width: 780px) {
+  .duplicate .compact { display:inline; }
+  .duplicate .compact + span { display:none; }
+}
+.wine-fields .duplicate:empty, .source-preview:empty { display:none; }
+@media (max-width: 780px) {
+  .wine-editor { --dialog-content-padding: 0 16px 12px; --ha-dialog-width-md: 580px; }
+  .wine-fields { grid-template-columns: minmax(0,1fr); gap:18px; }
+  .wine-fields::before, .wine-fields section:first-child h3 { display:none; }
+  .editor-row { gap:8px; }
+}
+@media (max-width: 450px) {
+  .wine-editor ha-dialog-footer { --ha-space-3: 6px; }
+  .wine-editor ha-dialog-footer ha-button::part(base) { padding-inline: 9px; }
+  .wine-editor .editor-ai::part(base) { padding-inline:2px; }
+  .wine-editor [slot=headerActionItems] { --ha-font-size-m: 13px; }
+}
+/* The native country picker needs at least 200px. */
+@media (max-width: 465px), (min-width: 781px) and (max-width: 955px) {
+  .editor-origin .editor-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 379px) {
+  .wine-editor [slot=headerActionItems] span { display:none; }
+  .wine-editor ha-dialog-footer ha-button::part(base) { padding-inline: 5px; }
+  .wine-editor ha-dialog-footer { --ha-space-3: 4px; }
+}
+@media (max-width: 342px) {
+  .wine-editor .editor-ai span { display:none; }
+  .wine-editor .editor-ai::part(base) { min-width:44px; }
+}

@@ -94,3 +94,22 @@
   .trend-footer ha-button{--ha-button-padding:0 6px}
   .trend-footer ha-icon[slot=start]{display:none}
 }
+
+.tasting-dialog { --ha-dialog-width-md: 450px; --ha-dialog-header-title-height: auto; --ha-dialog-header-white-space: normal; }
+.tasting-dialog [slot=secondaryAction] { margin-inline-end: auto; }
+.tasting-dialog h2 { font-size: 18px; text-align: center; margin: 20px 0 8px; }
+.tasting-dialog .stars { display: flex; justify-content: center; gap: 5px; margin-bottom: 16px; }
+.stars ha-icon-button { --ha-icon-button-size: 44px; --mdc-icon-size: 32px; color: var(--secondary-text-color); }
+.stars .lit { color: var(--amber-color,#e99c18); }
+.tasting-dialog ha-form { margin-bottom: 0; --ha-textarea-padding-bottom: 0; }
+.review-row { display: flex; align-items: center; }
+.review-row .movement { flex: 1; min-width: 0; }
+.review-row > ha-button { flex: none; }
+.review-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+@container (max-width: 520px) {
+  .tasting-dialog { --ha-font-size-xl: 16px; }
+  .review-row .movement > ha-icon { display: none; }
+  .review-row .movement { --ha-row-item-gap: 6px; }
+  .review-row .loss { min-width: 0; padding: 3px 4px; }
+  .review-row > ha-button::part(base) { padding-inline: 5px; }
+}
