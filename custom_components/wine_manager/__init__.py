@@ -21,7 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
-from .completion import Completion
+from .completion import GROUPS, Completion
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate, profile_task, split_producers
 from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
@@ -296,27 +296,40 @@ async def estimate_scores(hass, connection, msg):
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "wine_manager/complete_all",
-        vol.Required("action"): vol.In(["status", "start", "stop"]),
+        vol.Required("action"): vol.In(["status", "start", "stop", "apply", "discard"]),
+        vol.Optional("groups"): vol.All([vol.In(GROUPS)], vol.Length(max=len(GROUPS))),
         vol.Optional("revision"): whole,
         vol.Optional("token"): ID,
     }
 )
 @websocket_api.require_admin
-@callback
-def complete_all(hass, connection, msg):
+@websocket_api.async_response
+async def complete_all(hass, connection, msg):
     """Only explicit, current confirmations may trigger paid AI calls."""
     if not (cellar := current(hass, connection, msg)):
         return
     job = cellar.completion
+    groups = msg.get("groups", ())
+    token = msg.get("token")
     try:
         if msg["action"] == "start":
-            job.start(msg.get("revision"), msg.get("token"), connection.context(msg))
+            job.start(msg.get("revision"), token, connection.context(msg), groups)
         elif msg["action"] == "stop":
-            job.stop(msg.get("token"))
+            job.stop(token)
+        elif msg["action"] in ("apply", "discard"):
+            await asyncio.shield(
+                hass.async_create_task(
+                    job.resolve(token, connection.user.id, msg["action"] == "apply")
+                )
+            )
+    except OSError:
+        connection.send_error(
+            msg["id"], "invalid", "Écriture refusée. Vérifiez le stockage."
+        )
     except (UnconfirmedWrite, ValueError) as err:
         connection.send_error(msg["id"], "invalid", str(err))
     else:
-        connection.send_result(msg["id"], job.status())
+        connection.send_result(msg["id"], job.status(groups))
 
 
 @websocket_api.websocket_command(

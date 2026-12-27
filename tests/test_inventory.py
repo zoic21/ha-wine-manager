@@ -279,7 +279,7 @@ async def test_filters_and_read_only(wine_server):
             },
         )
         assert error == "unauthorized"
-        for action in ("status", "start", "stop"):
+        for action in ("status", "start", "stop", "apply", "discard"):
             error = await panel.evaluate(
                 try_request, {"type": "wine_manager/complete_all", "action": action}
             )

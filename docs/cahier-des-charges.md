@@ -115,11 +115,12 @@ Maquettes initiales du scanner · [Prise de vue](maquettes/scan-photo.webp) · [
 ### Compléter toute la cave
 
 - Dans **Réglages → Compléter tous les vins**, afficher le nombre de références concernées, dont celles sans stock, et prévenir du coût éventuel. Réserver la commande et son suivi aux administrateurs. Attendre la confirmation **Lancer** avant toute demande.
-- Utiliser la tâche et les règles de confidentialité du complément individuel. Parcourir les fiches identifiables auxquelles il manque un champ, sans tenir compte des filtres. Exécuter une seule série à la fois et au maximum une demande par référence, l’une après l’autre.
-- La confirmation autorise l’enregistrement automatique des champs manquants. Vérifier les doublons et ignorer les fiches modifiées pendant le traitement. Préserver les données saisies, les stocks et les mouvements.
-- Poursuivre après fermeture du panneau et après une erreur du fournisseur sur une fiche. Afficher l’avancement et le bilan. **Arrêter** termine la demande en cours puis enregistre les résultats obtenus. Interrompre la série si l’enregistrement échoue.
+- Commencer chaque série sans sélection. Autoriser le recalcul des périodes de dégustation, températures de service, carafages, cépages, accords et scores, profils gustatifs et sources. Traiter aussi les fiches déjà complètes. Proposer séparément de remplir les autres champs vides.
+- Utiliser la tâche et les règles de confidentialité du complément individuel. Ne demander et n’accepter que les champs visés. Privilégier la fiche technique du domaine pour le millésime concerné. Pour le recalcul de la période, exclure les vins sans millésime, masquer les anciennes années et exiger deux années ordonnées à partir du millésime.
+- Afficher les changements avant et après pour tout recalcul. Attendre **Tout appliquer** pour enregistrer l’ensemble des pages en une seule écriture, y compris les éventuels champs vides. **Abandonner** écarte le lot. Garder les propositions en mémoire jusqu’au choix, au rechargement ou au redémarrage. Conserver l’enregistrement automatique par lots uniquement si les champs vides sont sélectionnés seuls.
+- Parcourir les fiches identifiables sans tenir compte des filtres, une seule série à la fois et au maximum une demande par référence, l’une après l’autre. Poursuivre après fermeture du panneau et après une erreur du fournisseur sur une fiche. Afficher l’avancement et le bilan. **Arrêter** termine la demande en cours et conserve le mode de validation choisi. Vérifier les doublons et ignorer les fiches modifiées entre-temps. Préserver les champs hors sélection, les stocks et les mouvements.
 
-**Captures réelles avec données fictives** · [Confirmation sur mobile](captures/completion-mobile.webp) · [Avancement sur ordinateur](captures/completion-ordinateur.webp)
+**Captures réelles avec données fictives** · [Choix des champs sur mobile](captures/completion-mobile.webp) · [Aperçu sur ordinateur](captures/completion-ordinateur.webp)
 
 ### Corriger les domaines et les régions
 

@@ -105,15 +105,18 @@ Captures de Home Assistant avec une fiche fictive et des réponses IA simulées 
 
 ### Compléter tous les vins avec l’IA
 
-Dans **Réglages → Compléter tous les vins**, vérifiez le nombre de fiches puis appuyez sur **Lancer**. Cette commande réservée aux administrateurs parcourt toute la cave, y compris les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches, même si les bouteilles occupent plusieurs clayettes. Les demandes et les recherches web peuvent être facturées.
+Dans **Réglages → Compléter tous les vins**, choisissez les champs à revoir. Les cases sont décochées à chaque nouvelle série. Vérifiez le nombre de fiches concernées avant d’appuyer sur **Lancer**. Cette commande réservée aux administrateurs inclut les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches. Les demandes et les recherches web peuvent être facturées.
 
-**Lancer** autorise l’enregistrement automatique des compléments dans les champs vides, y compris **Source**. Les données existantes et les quantités sont conservées. Pour vérifier chaque suggestion avant de l’enregistrer, utilisez **Compléter avec l’IA** sur une fiche individuelle.
+Pour revoir uniquement les dates, cochez **Période de dégustation (début et fin)**. Wine Manager écarte les vins sans millésime et ne transmet pas les anciennes dates à l’IA. Il demande en priorité les indications du domaine pour le millésime concerné. Si la réponse est incomplète, si les années sont inversées ou si la période commence avant le millésime, les deux dates existantes sont conservées.
 
-Vous pouvez fermer le panneau et revenir au même endroit pour suivre le traitement ou consulter le bilan. **Arrêter** laisse finir la demande en cours et enregistre les résultats obtenus. Wine Manager ignore les fiches modifiées entre-temps et les propositions qui créeraient un doublon. Une erreur de l’IA sur un vin ne bloque pas les suivants.
+Vous pouvez aussi recalculer la température de service, le carafage, les cépages, les accords (texte et scores), le profil gustatif (arômes compris) et le lien vers la fiche technique. Chaque choix couvre les valeurs déjà saisies et celles qui manquent dans cette rubrique.
 
-Les résultats sont enregistrés toutes les dix fiches et à la fin du traitement. Un redémarrage de Home Assistant ou un rechargement de l’intégration interrompt le traitement et conserve les lots déjà enregistrés. **Nouvel aperçu** recalcule le nombre de fiches où il manque au moins un champ que l’IA peut proposer. Une fiche peut donc réapparaître, par exemple si le domaine ne publie pas de fiche technique.
+- **Avec au moins un champ à recalculer**, comparez les anciennes valeurs et les propositions. **Tout appliquer** enregistre les changements de toutes les pages en une fois. **Abandonner** les supprime. Si vous cochez **Compléter aussi les champs vides**, les autres informations manquantes passent par le même aperçu.
+- **Avec seulement la case des champs vides**, les compléments sont enregistrés automatiquement toutes les dix fiches et à la fin. Toutes les valeurs renseignées sont conservées.
 
-Captures de Home Assistant avec des vins fictifs et une IA simulée · [Confirmation sur mobile](docs/captures/completion-mobile.webp) · [Avancement sur ordinateur](docs/captures/completion-ordinateur.webp)
+Vous pouvez fermer le panneau et revenir au même endroit. **Arrêter** laisse finir la demande en cours. Les réponses déjà obtenues suivent le mode choisi. Une erreur de l’IA sur un vin ne bloque pas les suivants. Wine Manager ignore les fiches modifiées entre-temps et les doublons. Le stock reste intact. Un redémarrage de Home Assistant ou un rechargement de l’intégration interrompt le traitement et efface les propositions en attente. Les lots enregistrés sont conservés.
+
+Captures de Home Assistant avec des vins fictifs et une IA simulée · [Choix des champs sur mobile](docs/captures/completion-mobile.webp) · [Aperçu sur ordinateur](docs/captures/completion-ordinateur.webp)
 
 ### Corriger les domaines et les régions de toute la cave
 
