@@ -119,6 +119,14 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](captures
 
 **Captures réelles avec données fictives** · [Confirmation sur mobile](captures/completion-mobile.webp) · [Avancement sur ordinateur](captures/completion-ordinateur.webp)
 
+### Corriger les domaines et les régions
+
+- Dans **Réglages → Corriger tous les vins**, examiner toutes les références sans appel IA, sans tenir compte des filtres ni des quantités. Distinguer une cuvée du domaine et retirer une cuvée répétée sans remplacer celle déjà renseignée. Séparer le pays de la région uniquement si le pays est reconnu et compatible avec la fiche.
+- Proposer aux administrateurs une analyse IA facultative des noms ambigus, par groupes de 20 noms distincts. Afficher le nombre de demandes et le coût éventuel. N’accepter que des fragments du nom initial. Signaler les propositions IA.
+- Montrer un aperçu avec des cases indépendantes pour le nom et la région. Valider toutes les pages en une seule écriture. Écarter les doublons, refuser un aperçu obsolète et préserver le stock, les dégustations et la détection des réimports.
+
+**Captures réelles avec données fictives** · [Mobile](captures/corrections-mobile.webp) · [Ordinateur](captures/corrections-ordinateur.webp)
+
 **Implémentation J3** — Le choix d’une entité AI Task acceptant les pièces jointes est facultatif. Seuls les administrateurs peuvent lancer la lecture. Le navigateur prépare le cadrage et le serveur retire les métadonnées avant transmission. La comparaison avec les références est locale. La validation réutilise les règles de stock et le journal de J2. Le prix d’un réassort reste associé au mouvement. Les conseils sont facultatifs et désactivés par défaut.
 
 **Recette sur Home Assistant Core 2026.12.3** — Les trois scénarios ci-dessus passent dans Chromium avec une entité AI Task de test et des réponses contrôlées. La prise de vue utilise une caméra virtuelle. Les essais couvrent aussi les champs incomplets, les erreurs, les droits, la concurrence, le double appui et l’annulation. Le rendu a été contrôlé en clair et sombre, sur mobile et ordinateur. Les tests ne mesurent pas la précision du modèle choisi par l’utilisateur. La caméra physique et l’application mobile restent à essayer sur l’installation cible.

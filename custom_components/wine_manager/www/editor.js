@@ -3,7 +3,7 @@ import { fields, scores, taste, clean, number, select, grid } from "./forms.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
 
 // Compare whole trailing words only. Never change a name without confirmation.
-function withoutCuvee(producer, cuvee) {
+export function withoutCuvee(producer, cuvee) {
   const tokens = (s) => norm(s).replace(/\bn(?:o\.?|°|º|umero)\s*(?=\d)/g, "n").replace(/[^\p{L}\d]+/gu, " ").trim();
   const suffix = tokens(cuvee);
   if (!suffix || !tokens(producer).endsWith(" " + suffix)) return;

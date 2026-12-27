@@ -294,6 +294,15 @@ async def test_filters_and_read_only(wine_server):
                 try_request, {"type": "wine_manager/complete_all", "action": action}
             )
             assert error == "unauthorized"
+        error = await panel.evaluate(
+            try_request,
+            {
+                "type": "wine_manager/identify_producers",
+                "revision": cellar.data["revision"],
+                "ids": [key],
+            },
+        )
+        assert error == "unauthorized"
         await panel.get_by_role("button", name="Page suivante").click()
         await panel.locator(".face").first.click()
         await panel.get_by_role("button", name="Retour à la cave").click()

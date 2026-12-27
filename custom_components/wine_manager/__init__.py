@@ -9,6 +9,7 @@ import probatio as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import callback
+from homeassistant.generated.countries import COUNTRIES
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
@@ -22,7 +23,7 @@ from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .completion import Completion
 from .reports import report
-from .scan import PROFILE_INPUT, ScanView, estimate, profile_task
+from .scan import PROFILE_INPUT, ScanView, estimate, profile_task, split_producers
 from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
 from .tracker import TrackerView
 
@@ -40,6 +41,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, sommelier)
     websocket_api.async_register_command(hass, estimate_scores)
     websocket_api.async_register_command(hass, complete_all)
+    websocket_api.async_register_command(hass, identify_producers)
     hass.http.register_view(ScanView)
     hass.http.register_view(BackupView)
     hass.http.register_view(TrackerView)
@@ -72,6 +74,7 @@ async def async_setup(hass, config):
         "reports.css",
         "scan.js",
         "completion.js",
+        "corrections.js",
         "inventory.css",
         "scan.css",
     )
@@ -103,6 +106,7 @@ async def async_setup_entry(hass, entry):
             "entry_id": entry.entry_id,
             "label_name": cellar.label_name,
             "options": dict(entry.options),
+            "countries": sorted(COUNTRIES),
             "meal_patterns": MEAL_PATTERNS,
         },
         require_admin=False,
@@ -314,3 +318,39 @@ def complete_all(hass, connection, msg):
         connection.send_error(msg["id"], "invalid", str(err))
     else:
         connection.send_result(msg["id"], job.status())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "wine_manager/identify_producers",
+        vol.Required("revision"): whole,
+        vol.Required("ids"): vol.All([ID], vol.Length(min=1, max=20)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def identify_producers(hass, connection, msg):
+    """Only share the selected names. Return suggestions without saving anything."""
+    if not (cellar := current(hass, connection, msg)):
+        return
+    data = cellar.data
+    entity = profile_task(cellar.entry.options)
+    if not entity or data["revision"] != msg["revision"]:
+        connection.send_error(msg["id"], "invalid", "Rouvrez les corrections.")
+        return
+    names = {
+        key: wine["producer"]
+        for key in msg["ids"]
+        if (wine := data["wines"].get(key))
+        and wine.get("producer")
+        and not wine.get("wine")
+    }
+    try:
+        async with asyncio.timeout(60):
+            suggestions = await split_producers(
+                hass, entity, connection.context(msg), names
+            )
+    except Exception:  # noqa: BLE001 - AI provider exceptions can contain the names.
+        connection.send_error(msg["id"], "unavailable", "Analyse IA indisponible.")
+        return
+    connection.send_result(msg["id"], suggestions)

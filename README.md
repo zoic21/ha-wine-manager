@@ -113,6 +113,19 @@ Les résultats sont enregistrés toutes les dix fiches et à la fin du traitemen
 
 Captures de Home Assistant avec des vins fictifs et une IA simulée · [Confirmation sur mobile](docs/captures/completion-mobile.webp) · [Avancement sur ordinateur](docs/captures/completion-ordinateur.webp)
 
+### Corriger les domaines et les régions de toute la cave
+
+Dans **Réglages → Corriger tous les vins**, les administrateurs peuvent vérifier toute la cave en une fois, y compris les vins sans stock et les fiches masquées par un filtre. L’aperçu local est gratuit et fonctionne sans IA. Toutes les corrections proposées sont cochées. Décochez celles à écarter, puis appuyez sur **Appliquer** pour enregistrer la sélection de toutes les pages.
+
+- **Domaine et cuvée** — « Domaine Desbois – Cuvée Les Roses » devient « Domaine Desbois » dans Domaine et « Les Roses » dans Cuvée. Si la cuvée est déjà renseignée, Wine Manager conserve sa graphie et peut retirer sa répétition du domaine.
+- **Région et pays** — « Bordeaux, France » devient « Bordeaux » dans Région. Wine Manager ajoute la France dans Pays si ce champ est vide. En cas de pays contradictoire, la région reste intacte.
+
+Pour les noms sans séparation claire, **Analyser avec l’IA** demande à la tâche des fiches de repérer le domaine dans le texte existant. Cette étape facultative peut être facturée. Seuls les noms concernés sont envoyés, par groupes de 20 noms distincts au maximum. Vérifiez les lignes **Suggestion de l’IA** avant d’appliquer les corrections.
+
+Les propositions qui créeraient un doublon sont écartées. Si la cave a changé depuis l’aperçu, rouvrez la fenêtre. Aucune correction ne modifie les quantités, les emplacements ou les dégustations.
+
+Captures de Home Assistant avec des vins fictifs et une IA simulée · [Aperçu sur mobile](docs/captures/corrections-mobile.webp) · [Aperçu sur ordinateur](docs/captures/corrections-ordinateur.webp)
+
 ## Exporter et importer la cave
 
 Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le ZIP daté. Il contient `cave.json` et les photos originales JPEG ou PNG dans `photos/`. Une photo partagée entre plusieurs fiches figure une seule fois dans le ZIP.

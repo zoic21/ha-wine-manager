@@ -6,6 +6,7 @@ import { completeAll } from "./completion.js";
 import { wineEditor } from "./editor.js";
 import { scan } from "./scan.js";
 import { historyPage, statistics, tastingDialog } from "./reports.js";
+import { correctAll } from "./corrections.js";
 import {
   el,
   icon,
@@ -356,7 +357,10 @@ class WineManagerPanel extends HTMLElement {
       if (dialog) dialog.open = false;
       if (action === "undo") this.notify("Mouvement annulé");
       else if (action === "taste") this.notify("Dégustation enregistrée");
-      else if (action === "edit" || action === "rack")
+      else if (action === "correct") {
+        const count = Object.keys(change.changes).length;
+        this.notify(count + (count === 1 ? " fiche corrigée" : " fiches corrigées"));
+      } else if (action === "edit" || action === "rack")
         this.notify(action === "rack" ? "Clayette enregistrée" : "Fiche enregistrée");
       else {
         const verb = action === "move" ? "déplacée" : "ajoutée";
@@ -686,13 +690,14 @@ class WineManagerPanel extends HTMLElement {
       dialog.open = false;
     };
     const complete = button("Compléter tous les vins", open(completeAll), "outlined", "creation");
+    const correct = button("Corriger tous les vins", open(correctAll), "outlined", "text-box-check-outline");
     const download = button("Exporter la cave", () => exportCellar(this, download, error), "outlined", "download-outline");
     const restore = button("Importer la cave", open(importCellar), "outlined", "upload-outline");
     const migrate = button("Importer Wine Tracker", open(importTracker), "plain", "file-import-outline");
-    form.after(el("div", { className: "backup-actions" }, complete, download, restore, migrate));
+    form.after(el("div", { className: "backup-actions" }, complete, correct, download, restore, migrate));
     form.addEventListener("value-changed", () => {
-      complete.disabled = true;
-      complete.title = "Enregistrez les réglages avant de compléter les vins.";
+      complete.disabled = correct.disabled = true;
+      complete.title = correct.title = "Enregistrez les réglages avant de modifier les vins.";
       restore.disabled = migrate.disabled = true;
       restore.title = migrate.title = "Enregistrez les réglages avant l’import.";
     });

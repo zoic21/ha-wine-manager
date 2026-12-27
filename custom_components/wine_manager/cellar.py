@@ -188,6 +188,10 @@ WINE = {
     },
 }
 POSITION = {vol.Required("rack"): ID, vol.Required("quantity"): COUNT}
+CORRECTION = {
+    vol.Optional(key): vol.All(WINE[key], vol.Length(min=1))
+    for key in ("producer", "wine", "region", "country")
+}
 CHANGE = vol.Schema(
     vol.Any(
         {
@@ -206,6 +210,10 @@ CHANGE = vol.Schema(
             vol.Required("action"): "edit",
             vol.Required("id"): ID,
             vol.Required("wine"): WINE,
+        },
+        {
+            vol.Required("action"): "correct",
+            vol.Required("changes"): vol.All({ID: CORRECTION}, vol.Length(min=1)),
         },
         {
             vol.Required("action"): "drink",
@@ -336,6 +344,28 @@ def check_wine(wines, key, wine, signatures):
     if signature in signatures:
         raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
     return signature
+
+
+def correct(data, changes):
+    """Apply the entire reviewed selection to a private draft, or reject it."""
+    wines = data["wines"]
+    signatures = {identity(w) for w in wines.values()}
+    for key, fields in changes.items():
+        old = wines.get(key)
+        if not old or not fields:
+            raise ValueError("Vérifiez les fiches sélectionnées.")
+        if ("producer" in fields) != ("wine" in fields) or (
+            "country" in fields and "region" not in fields
+        ):
+            raise ValueError("Correction incomplète.")
+        for field in ("country", "wine"):
+            if field in fields and old.get(field) and old[field] != fields[field]:
+                raise ValueError("Le pays ou la cuvée est déjà renseigné.")
+        wine = {**old, **fields}
+        signatures.discard(identity(old))
+        edit = {"action": "edit", "id": key, "wine": wine}
+        apply(data, edit, None, None, signatures=signatures)
+        signatures.add(identity(wine))
 
 
 def apply(data, change, capacity, user_id, *, signatures=None):
@@ -528,7 +558,12 @@ class Cellar:
             candidate = self.draft(revision)
             if change["action"] in ("create", "edit"):
                 self.check_profile(change, user_id)
-            apply(candidate, change, self.entry.options.get("capacity"), user_id)
+            if change["action"] == "correct":
+                await self.hass.async_add_executor_job(
+                    correct, candidate, change["changes"]
+                )
+            else:
+                apply(candidate, change, self.entry.options.get("capacity"), user_id)
             previous = self.data
             result = await self.commit(
                 candidate, refresh_ratings=change["action"] == "taste"

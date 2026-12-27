@@ -279,15 +279,12 @@ function normal(value) {
   const text = (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
   return text.replace(/[^ı]+/gu, (word) => word.toUpperCase());
 }
+export function signature(w) {
+  const wine = normal(w.wine);
+  return JSON.stringify([normal(w.producer), wine, w.color, wine ? null : normal(w.area), w.vintage, w.format]);
+}
 function same(a, b) {
-  return (
-    normal(a.producer) === normal(b.producer) &&
-    normal(a.wine) === normal(b.wine) &&
-    a.color === b.color &&
-    (Boolean(normal(a.wine)) || normal(a.area) === normal(b.area)) &&
-    a.vintage === b.vintage &&
-    a.format === b.format
-  );
+  return signature(a) === signature(b);
 }
 
 function review(p, rack, file, { fields: values, uncertain, suggestions }) {
