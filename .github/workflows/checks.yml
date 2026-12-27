@@ -2,7 +2,7 @@ name: Vérifications
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
 permissions:
   contents: read
 jobs:
@@ -49,7 +49,7 @@ jobs:
     name: Publier la préversion testée
     needs: [hacs, integration]
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && contains(fromJSON('["refs/heads/main", "refs/heads/dev"]'), github.ref) &&
       startsWith(github.event.head_commit.message, 'Préversion Wine Manager ')
     runs-on: ubuntu-latest
     permissions:
