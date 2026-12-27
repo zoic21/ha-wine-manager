@@ -29,6 +29,8 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 
 Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
 
+En grille et en liste, les quatre compteurs suivent la recherche et les filtres sur l’ensemble des pages. **En cave** inclut aussi les bouteilles sans date de garde. Appuyez sur ce compteur pour retrouver toute la cave.
+
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
 ## Choisir le nombre de vins par page
@@ -63,11 +65,11 @@ Captures de Home Assistant avec une cave fictive · [Organisation sur mobile](do
 
 Chaque rangée indique son nom et son stock. « 7 / 8 bouteilles » signifie qu’il reste une place. Le bouchon affiche le millésime en entier ou un tiret si l’année manque. Au-delà de 24 bouteilles sur une clayette, Wine Manager regroupe les bouteilles d’un même vin. « ×3 » représente alors trois bouteilles.
 
-Sélectionnez une bouteille, puis **Déplacer**. Choisissez la destination et la quantité. Depuis la fiche du vin, vous pouvez aussi choisir la clayette de départ quand la référence occupe plusieurs rangées. Le bouton apparaît à partir de deux clayettes.
+À partir de deux clayettes, sélectionnez une bouteille puis **Déplacer**. Wine Manager propose toutes les bouteilles de ce vin sur la clayette de départ. Vous pouvez réduire la quantité avec **−**. Si le vin occupe plusieurs clayettes, sa fiche affiche d’abord le total du vin. Dès que vous choisissez le départ, la quantité et son maximum s’ajustent au stock de cette clayette.
 
 Sur ordinateur, faites glisser une bouteille sur une autre rangée pour la déplacer directement. Si le bouchon représente un groupe, confirmez la quantité. Le déplacement compte pour une seule opération dans **Historique → Tous** et laisse les entrées, les sorties et le stock total inchangés.
 
-Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/clayettes-mobile.webp) · [Ordinateur](docs/captures/clayettes-ordinateur.webp)
+Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/clayettes-mobile.webp) · [Ordinateur](docs/captures/clayettes-ordinateur.webp) · [Déplacement](docs/captures/deplacer-mobile.webp)
 
 ## Étiquettes virtuelles
 

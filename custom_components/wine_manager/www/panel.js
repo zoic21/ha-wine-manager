@@ -614,12 +614,19 @@ class WineManagerPanel extends HTMLElement {
     const box = this.dialog("Déplacer des bouteilles", "Annuler");
     const { form, dialog } = box;
     const amount = this.quantityControl();
+    const limit = amount.max;
+    let source = null;
     form.before(winePreview(wine));
     form.after(el("div", { className: "quantity" }, el("span", {}, "Quantité"), amount));
     form.data = clean({ rack: rack || singleRack(wine), destination });
     form.computeLabel = ({ name }) => name === "rack" ? "Départ" : "Destination";
     const refresh = () => {
       const { rack, destination } = form.data;
+      if (rack !== source) {
+        source = rack;
+        amount.max = Math.min(limit, wine.stock[rack] ?? quantity(wine));
+        amount.value = amount.max;
+      }
       const targets = this.rackOptions({ moving: true, from: rack });
       form.schema = [select("rack", sources), select("destination", targets)];
       if (rack && rack === destination) form.data = { rack };

@@ -350,9 +350,13 @@ async def test_filters_and_read_only(wine_server):
         await panel.locator(".totals button").nth(1).click()
         await expect(panel.locator(".face")).to_have_count(1)
         await expect(panel.locator(".face")).to_contain_text("Estivale")
+        totals = panel.locator(".totals strong")
+        await expect(totals).to_have_text(["4", "4", "0", "0"])
         await panel.locator(".totals button").first.click()
+        await expect(totals).to_have_text(["32", "4", "20", "8"])
         search = panel.get_by_role("searchbox", name="Rechercher un vin")
         await search.fill("muriers")
+        await expect(totals).to_have_text(["6", "0", "6", "0"])
         await expect(panel.locator(".face")).to_have_count(1)
         await panel.locator(".face").click()
         await expect(panel.get_by_role("button", name="Modifier le vin")).to_have_count(
@@ -369,9 +373,18 @@ async def test_filters_and_read_only(wine_server):
         await panel.get_by_role("button", name="Trier par").click()
         await page.get_by_role("menuitem", name="Quantité").click()
         await panel.get_by_role("button", name="Appliquer").click()
+        await expect(panel.locator(".wine-dialog")).to_have_count(0)
         await expect(panel.locator(".face")).to_have_count(2)
         await expect(panel.locator(".face").first).to_contain_text("Chablis")
+        await expect(totals).to_have_text(["9", "0", "3", "6"])
+        await search.fill("Chablis")
+        await expect(totals).to_have_text(["6", "0", "0", "6"])
+        await search.fill("Gamay")
+        await expect(totals).to_have_text(["0", "0", "0", "0"])
+        await search.fill("")
+        await expect(totals).to_have_text(["9", "0", "3", "6"])
         await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+        await expect(panel.locator(".occupation strong")).to_have_text("32 bouteilles")
         await panel.get_by_role("button", name="Localiser", exact=True).click()
         box = panel.locator(".wine-dialog")
         await box.get_by_role("textbox").fill("muriers")
@@ -576,19 +589,29 @@ async def test_live_inventory_preserves_search_and_detail(wine_server, mobile_pa
     cellar = entry.runtime_data
     key, racks = await example(cellar)
     panel = await open_panel(mobile_page, hass, url)
+    handle = await panel.element_handle()
+    total = panel.locator(".totals strong").first
     search = panel.get_by_role("searchbox", name="Rechercher un vin")
     await search.fill("Gamay")
+    await expect(total).to_have_text("5")
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
-    await expect(panel.locator(".totals strong").first).to_have_text("31")
+    await mobile_page.wait_for_function("p => p.stock.total === 31", arg=handle)
+    await expect(total).to_have_text("5")
     await expect(search).to_be_focused()
     await expect(search).to_have_value("Gamay")
     await panel.locator(".face").click()
     await expect(panel.locator("ha-card.drawer")).to_be_visible()
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
-    await expect(panel.locator(".totals strong").first).to_have_text("30")
+    await mobile_page.wait_for_function("p => p.stock.total === 30", arg=handle)
+    await expect(total).to_have_text("5")
     await expect(panel.locator("ha-card.drawer")).to_be_visible()
     await mobile_page.keyboard.press("Escape")
     await expect(panel.locator(".face")).to_contain_text("Gamay")
+    gamay = await panel.locator(".wine").get_attribute("data-id")
+    await change(cellar, "drink", id=gamay, rack=racks[2], quantity=1)
+    await expect(total).to_have_text("4")
+    await search.fill("")
+    await expect(total).to_have_text("29")
 
 
 @pytest.mark.asyncio
@@ -707,6 +730,8 @@ async def test_incomplete_filter(wine_server, page):
     await expect(panel.locator(".face")).to_have_count(1)
     await expect(panel.locator(".face")).to_contain_text("Le Clos")
     await expect(panel.locator(".face .missing")).to_have_text("Accords")
+    totals = panel.locator(".totals strong")
+    await expect(totals).to_have_text(["2", "0", "0", "0"])
     await check_width(panel)
     await panel.get_by_role("radio", name="Liste", exact=True).click()
     await panel.locator(".face").click()
@@ -718,12 +743,51 @@ async def test_incomplete_filter(wine_server, page):
         cellar, "edit", id=key, wine=dict(base, wine="Le Clos", pairing="Viande rouge")
     )
     await expect(panel.locator(".empty")).to_contain_text("Aucun résultat")
+    await expect(totals).to_have_text(["0", "0", "0", "0"])
     await panel.get_by_role("button", name="À compléter", exact=True).click()
     await expect(panel.locator(".face")).to_have_count(3)
+    await expect(totals).to_have_text(["6", "0", "0", "0"])
     await filters.click()
     await dialog.get_by_role("button", name="Réinitialiser").click()
     await expect(panel.locator(".face")).to_have_count(4)
+    await expect(totals).to_have_text(["8", "0", "0", "0"])
     await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "dark"), (1440, "light")], indirect=True)
+async def test_move_from_wine_detail(wine_server, page):
+    """A transfer only takes bottles from the selected shelf."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    panel = await open_panel(page, hass, url)
+    await panel.locator(".face").first.click()
+    await panel.locator(".drawer").get_by_role("button", name="Déplacer").click()
+    box = panel.locator(".wine-dialog")
+    amount = box.get_by_role("spinbutton", name="Quantité")
+
+    async def check_amount(n):
+        await expect(amount).to_have_attribute("aria-valuemax", str(n))
+        await expect(amount).to_have_attribute("aria-valuenow", str(n))
+        await expect(
+            box.locator("ha-control-number-buttons").get_by_role("button").last
+        ).to_be_disabled()
+
+    await check_amount(6)
+    for shelf, count in [(2, 4), (4, 2)]:
+        await box.get_by_role("button", name="Départ").click()
+        await page.get_by_role("menuitem", name=f"Clayette {shelf}").click()
+        await check_amount(count)
+    await box.get_by_role("button", name="Destination").click()
+    await page.get_by_role("menuitem", name="Clayette 6").click()
+    await amount.press("ArrowUp")
+    await check_amount(2)
+    await check_width(panel)
+    await box.get_by_role("button", name="Déplacer", exact=True).click()
+    await expect(box).to_have_count(0)
+    assert cellar.data["wines"][key]["stock"] == {racks[1]: 4, racks[5]: 2}
+    await expect(panel.locator(".totals strong").first).to_have_text("32")
 
 
 @pytest.mark.asyncio
@@ -767,9 +831,13 @@ async def test_move_from_plan(wine_server, page):
     await panel.locator(".where").get_by_role("button", name="Déplacer").click()
     box = panel.locator(".wine-dialog")
     await expect(box.get_by_role("button", name="Départ")).to_contain_text("Clayette 5")
+    amount = box.get_by_role("spinbutton", name="Quantité")
+    await expect(amount).to_have_attribute("aria-valuenow", "3")
+    await expect(amount).to_have_attribute("aria-valuemax", "3")
+    await box.locator("ha-control-number-buttons").get_by_role("button").first.click()
     await box.get_by_role("button", name="Destination").click()
     await page.get_by_role("menuitem", name="Bas").click()
-    await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+    await expect(amount).to_have_attribute("aria-valuenow", "2")
     await check_width(panel)
     await box.get_by_role("button", name="Déplacer", exact=True).click()
     await expect(box).to_have_count(0)
@@ -840,11 +908,13 @@ async def test_engraving_and_grouped_drop(wine_server, page):
     await cork.drag_to(shelves.last)
     box = panel.locator(".wine-dialog")
     await expect(box.get_by_role("button", name="Destination")).to_contain_text("Bas")
-    await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
+    amount = box.get_by_role("spinbutton", name="Quantité")
+    await expect(amount).to_have_attribute("aria-valuenow", "25")
+    await expect(amount).to_have_attribute("aria-valuemax", "25")
     await box.get_by_role("button", name="Déplacer", exact=True).click()
     await expect(box).to_contain_text("Place insuffisante")
     assert cellar.data["wines"][key]["stock"] == {source: 25}
-    await box.locator("ha-control-number-buttons").get_by_role("button").first.click()
+    await amount.press("Home")
     await box.get_by_role("button", name="Déplacer", exact=True).click()
     await expect(box).to_have_count(0)
     assert cellar.data["wines"][key]["stock"] == {source: 24, target: 1}
@@ -1012,7 +1082,11 @@ async def test_list_page_size(wine_server, page):
     await expect(rows).to_have_count(5)
     await expect(search).to_have_value("200")
     await expect(panel.locator(".pagination")).to_contain_text("1 / 2")
+    await expect(panel.locator(".totals strong").first).to_have_text("10")
+    await next_page.click()
+    await expect(panel.locator(".totals strong").first).to_have_text("10")
     await panel.get_by_role("radio", name="Grille", exact=True).click()
+    await expect(panel.locator(".totals strong").first).to_have_text("10")
     await expect(control).to_have_count(0)
     await expect(panel.locator(".grid .wine")).to_have_count(4 if auto == 5 else 8)
     await page.reload(wait_until="domcontentloaded")

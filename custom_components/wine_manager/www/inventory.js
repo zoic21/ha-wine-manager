@@ -111,25 +111,37 @@ const volume = (w) => format.format(w.format) + " cl";
 export const shortTitle = (w) => join(title(w), w.format === 75 ? "" : volume(w));
 export const description = (w) => join(title(w), volume(w), w.color, !w.wine && w.area);
 
-// Group once per snapshot for the plan, capacity checks and the stock counter.
+// The plan, capacity checks and available colors always use the full stock.
 export function countStock(wines) {
   let total = 0;
   const byRack = {};
+  const availableColors = new Set();
   for (const [id, wine] of Object.entries(wines)) {
     for (const [rack, n] of Object.entries(wine.stock)) {
+      availableColors.add(wine.color);
       const row = (byRack[rack] ??= { count: 0, ids: [] });
       row.ids.push(id);
       row.count += n;
       total += n;
     }
   }
-  return { total, byRack };
+  return { total, byRack, availableColors };
 }
 
 export function maturity(w) {
   if (w.end && w.end <= year()) return 1;
   if (w.start > year()) return 3;
   return w.start || w.end ? 2 : 4;
+}
+
+export function maturityCounts(wines) {
+  const counts = periods.map(() => 0);
+  for (const [, wine] of wines) {
+    const n = quantity(wine);
+    counts[0] += n;
+    counts[maturity(wine)] += n;
+  }
+  return counts;
 }
 
 function badge(w) {
@@ -344,6 +356,10 @@ export function results(p) {
       (!f.color || f.color === w.color) &&
       (!f.period || periods[maturity(w)] === f.period),
   );
+  const counts = maturityCounts(items);
+  p.main.querySelectorAll(".totals strong").forEach((counter, i) => {
+    counter.textContent = String(counts[i]);
+  });
   const order = orders.indexOf(f.order);
   if (order > 0)
     items.sort(([, a], [, b]) => {
@@ -371,9 +387,8 @@ export function results(p) {
     );
   showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))));
   p.results.querySelector(".pagination")?.remove();
-  const count = items.reduce((n, [, w]) => n + quantity(w), 0);
   const unit = p.view === "list" ? "vin" : "référence";
-  const summary = el("span", {}, bottles(count) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
+  const summary = el("span", {}, bottles(counts[0]) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
   const footer = el("div", { className: "pagination" });
   if (p.view === "list") {
     p.results.querySelector(".list-options")?.remove();
@@ -408,19 +423,9 @@ export function openCave(p, filters = {}) {
 }
 
 export function inventory(p) {
-  const { wines } = p.data;
-  const count = p.stock.total;
+  const { total: count, availableColors } = p.stock;
   const plan = p.view === "racks";
-  const available = new Set();
   if (!plan) {
-    const counts = periods.map(() => 0);
-    counts[0] = count;
-    for (const wine of Object.values(wines)) {
-      const n = quantity(wine);
-      if (!n) continue;
-      counts[maturity(wine)] += n;
-      available.add(wine.color);
-    }
     const totals = el("div", { className: "totals" });
     for (const [i, text] of periods.slice(0, 4).entries()) {
       const active = (p.filters.period || periods[0]) === text;
@@ -438,7 +443,7 @@ export function inventory(p) {
             "button",
             { onclick: choose, ariaPressed: String(active) },
             icon(maturityIcons[i]),
-            el("span", {}, el("strong", {}, String(counts[i])), text),
+            el("span", {}, el("strong", {}, "0"), text),
           ),
         ),
       );
@@ -460,7 +465,7 @@ export function inventory(p) {
     if (count) bar.append(iconButton("Localiser", "magnify", () => p.findWine()));
   } else if (count) {
     const types = el("ha-chip-set", { className: "types", ariaLabel: "Type de vin" });
-    for (const type of ["", ...colors.filter((c) => available.has(c))]) {
+    for (const type of ["", ...colors.filter((c) => availableColors.has(c))]) {
       const choose = () => {
         p.filters.color = type;
         p.index = 0;

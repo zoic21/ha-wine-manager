@@ -13,6 +13,7 @@ import {
   label,
   listItem,
   maturity,
+  maturityCounts,
   maturityIcons,
   menu,
   norm,
@@ -446,8 +447,7 @@ function distribution(p, card, wines) {
 
 function maturityCard(p, wines) {
   const card = el("ha-card", { className: "report" }, heading("Maturité", el("small", {}, "Bouteilles")));
-  const counts = periods.map(() => 0);
-  for (const [, w] of wines) counts[maturity(w)] += quantity(w);
+  const counts = maturityCounts(wines);
   for (let i = 1; i < periods.length; i++) {
     if (i === 4 && !counts[i]) continue;
     const bar = el("i");
