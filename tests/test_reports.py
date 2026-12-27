@@ -133,6 +133,20 @@ async def test_reports(wine_server, page):
     await panel.get_by_role("radio", name="1 an").click()
 
     await expect(panel.locator(".breakdown strong")).to_have_text(["16", "9", "4", "3"])
+    ring = panel.locator(".donut svg")
+    tooltip = panel.locator(".donut ha-tooltip[open]")
+
+    async def point(x, y, expected):
+        bounds = await ring.bounding_box()
+        position = {"x": bounds["width"] * x, "y": bounds["height"] * y}
+        if page.viewport_size["width"] < 600:
+            await ring.tap(position=position)
+        else:
+            await ring.hover(position=position)
+        await expect(tooltip).to_have_text(expected)
+        await expect(tooltip.locator('[part="body"]')).to_be_visible()
+
+    await point(0.79, 0.21, "Rouge · 16 bouteilles · 50 %")
     for name, category in [("Par région", "Rhône"), ("Par millésime", "Non millésimé")]:
         await panel.locator(".groups").get_by_role("button").click()
         await page.get_by_role("menuitem", name=name).click()
@@ -141,6 +155,15 @@ async def test_reports(wine_server, page):
             await expect(panel.locator(".breakdown strong")).to_have_text(
                 ["8", "6", "5", "4", "3", "3", "3"]
             )
+            await point(0.79, 0.21, "Rhône · 8 bouteilles · 25 %")
+    await point(0.79, 0.21, "2023 · 8 bouteilles · 25 %")
+    await point(0.85, 0.74, "2022 · 6 bouteilles · 19 %")
+    await ring.click()
+    await expect(tooltip).to_have_count(0)
+    await ring.locator("circle").first.focus()
+    await expect(tooltip).to_have_text("2023 · 8 bouteilles · 25 %")
+    await page.keyboard.press("Escape")
+    await expect(tooltip).to_have_count(0)
 
     await panel.locator(".trend-footer").get_by_role("button").click()
     await page.get_by_role("menuitem").last.click()
@@ -175,12 +198,33 @@ async def test_reports(wine_server, page):
     await expect(panel.locator(".face")).to_have_count(1)
     await expect(panel.locator(".face")).to_contain_text("Estivale")
     await expect(panel.locator(".totals .selected")).to_contain_text("Priorité")
+    await expect(panel.locator(".totals strong")).to_have_text(["32", "4", "20", "8"])
     await expect(panel.locator(".pagination")).to_contain_text(
         "4 bouteilles · 1 référence"
     )
     await page.go_back()
     await panel.get_by_role("button", name="Tout voir").click()
     await expect(panel.locator(".face").first).to_contain_text("Estivale")
+
+
+@pytest.mark.asyncio
+async def test_long_region_in_single_segment(wine_server, page):
+    hass, entry, url = wine_server
+    region = "Saint-" + "R" * 490
+    await change(
+        entry.runtime_data, "create", wine=dict(WINE, region=region), quantity=1
+    )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("link", name="Statistiques").click()
+    await panel.locator(".groups").get_by_role("button").click()
+    await page.get_by_role("menuitem", name="Par région").click()
+    await expect(panel.locator(".breakdown")).to_contain_text(region)
+    arc = panel.locator(".donut circle")
+    await expect(arc).to_have_attribute("aria-label", region + " · 1 bouteille · 100 %")
+    await arc.focus()
+    tooltip = panel.locator(".donut ha-tooltip[open]")
+    await expect(tooltip).to_contain_text("… · 1 bouteille · 100 %")
+    await check_width(panel)
 
 
 @pytest.mark.asyncio

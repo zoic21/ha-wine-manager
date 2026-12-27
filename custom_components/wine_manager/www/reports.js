@@ -410,38 +410,48 @@ function distribution(p, card, wines) {
   }
   const palette = ["#427cb4", "#54a592", "#dda83a", "#a96087", "#9f8bc1", "#d6855a", "#627890", "#82a553"];
   const legend = el("div", { className: "breakdown" });
-  let offset = 0;
-  const stops = [...groups.values()]
-    .sort((a, b) => b.value - a.value)
-    .map(({ name, value }, i) => {
-      const color = p.groupBy === "color" ? tint[colors.indexOf(name)] : palette[i % palette.length];
-      const spot = el("i", { className: "dot" });
-      spot.style.backgroundColor = color;
-      legend.append(
-        el(
-          "div",
-          {},
-          spot,
-          el("span", {}, name),
-          el("strong", {}, String(value)),
-          el("small", {}, Math.round((value * 100) / p.stock.total) + " %"),
-        ),
-      );
-      const start = offset;
-      offset += (value * 100) / p.stock.total;
-      return color + " " + start + "% " + offset + "%";
-    });
+  const total = p.stock.total;
+  const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  ring.setAttribute("viewBox", "0 0 100 100");
   const donut = el(
     "div",
     { className: "donut" },
-    el(
-      "div",
-      {},
-      el("strong", {}, String(p.stock.total)),
-      el("small", {}, p.stock.total === 1 ? "bouteille" : "bouteilles"),
-    ),
+    ring,
+    el("div", {}, el("strong", {}, String(total)), el("small", {}, total === 1 ? "bouteille" : "bouteilles")),
   );
-  donut.style.background = "conic-gradient(" + stops.join(",") + ")";
+  // One unit of arc length per bottle. The browser handles hit testing on each arc.
+  let offset = 0;
+  const sorted = [...groups.values()].sort((a, b) => b.value - a.value);
+  for (const [i, { name, value }] of sorted.entries()) {
+    const color = p.groupBy === "color" ? tint[colors.indexOf(name)] : palette[i % palette.length];
+    const share = Math.round((value * 100) / total) + " %";
+    const spot = el("i", { className: "dot" });
+    spot.style.backgroundColor = color;
+    legend.append(el("div", {}, spot, el("span", {}, name), el("strong", {}, String(value)), el("small", {}, share)));
+
+    const arc = document.createElementNS(ring.namespaceURI, "circle");
+    arc.id = "distribution-" + i;
+    arc.setAttribute("cx", "50");
+    arc.setAttribute("cy", "50");
+    arc.setAttribute("r", "42");
+    arc.setAttribute("pathLength", total);
+    arc.setAttribute("stroke", color);
+    arc.setAttribute("stroke-dasharray", value + " " + total);
+    arc.setAttribute("stroke-dashoffset", -offset);
+    arc.setAttribute("tabindex", "0");
+    offset += value;
+    ring.append(arc);
+    const detail = " · " + bottles(value) + " · " + share;
+    arc.setAttribute("aria-label", name + detail);
+    const label = name.length > 72 ? name.slice(0, 71) + "…" : name;
+    const tip = el("ha-tooltip", { for: arc.id, showDelay: 60, hideDelay: 0 }, label + detail);
+    // Touch generates a synthetic mouseout. Let only the tap toggle the tooltip.
+    arc.onpointerenter = (event) => {
+      tip.trigger = event.pointerType === "touch" ? "focus click" : "hover focus";
+    };
+    arc.onmousedown = (event) => event.preventDefault();
+    donut.append(tip);
+  }
   card.append(el("div", { className: "distribution" }, donut, legend));
 }
 

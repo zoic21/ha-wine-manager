@@ -188,7 +188,8 @@ button.shelf-title:hover{text-decoration:underline}
 .details{gap:6px;line-height:1.35}
 .details b{font-size:21px;line-height:1.18}
 .details small{font-size:13px}
-.drawer-frame{margin:0;inset:calc(var(--header-height,56px) + 16px + var(--safe-area-inset-top,0px)) 24px 16px auto;
+/* The inner card already draws the rounded border. WebKit also focuses the dialog itself. */
+.drawer-frame{outline:none;margin:0;inset:calc(var(--header-height,56px) + 16px + var(--safe-area-inset-top,0px)) 24px 16px auto;
   padding:0;border:0;overflow:visible;background:transparent;color:var(--primary-text-color);
   width:var(--drawer-width,560px);max-width:calc(100vw - 64px);height:auto;max-height:none}
 .drawer-frame .drawer{--ha-card-border-radius:var(--ha-dialog-border-radius,var(--ha-border-radius-2xl,14px));
@@ -304,6 +305,16 @@ ha-list-item-button{overflow-wrap:anywhere;--ha-row-item-padding-block:11px}
 ha-list-item-button+ha-list-item-button{border-top:1px solid var(--divider-color)}
 ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){overflow-wrap:anywhere}
 .matches ha-icon{color:var(--primary-color);flex:none}
+.settings-dialog {
+  --ha-dialog-min-height: min(1180px, calc(var(--safe-height) - var(--ha-space-20)));
+  --ha-dialog-max-height: var(--ha-dialog-min-height);
+  --ha-bottom-sheet-height: min(1180px, 100dvh);
+}
+.settings-dialog ha-form[hidden] { display: none; }
+.settings-loading {
+  display: grid; place-content: center; justify-items: center; gap: 16px;
+  min-height: min(800px, 100dvh - 260px); color: var(--secondary-text-color);
+}
 .backup-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 8px; }
 .backup-actions ha-button:is(:nth-child(-n+2), :last-child) { grid-column: 1 / -1; }
 .completion { display: grid; gap: 12px; line-height: 1.5; overflow-wrap: anywhere; margin-bottom: 12px; }

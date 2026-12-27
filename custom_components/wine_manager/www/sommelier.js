@@ -154,7 +154,7 @@ function hero(p, meal, choice) {
     );
   const { id, reason, score } = choice;
   const w = p.data.wines[id];
-  const places = Object.keys(w.stock);
+  const places = p.locations(w.stock);
   const position = places.map((k) => rackName(p.data.racks[k])).join(", ");
   const where = el(
     "button",

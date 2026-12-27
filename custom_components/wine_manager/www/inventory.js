@@ -202,7 +202,7 @@ function card(p, [id, w]) {
   const count = quantity(w);
   const size = w.format === 75 ? "" : volume(w);
   const name = join(shortTitle(w), w.color);
-  const locations = Object.keys(w.stock);
+  const locations = p.locations(w.stock);
   const position = locations.map((k) => rackName(p.data.racks[k])).join(", ");
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
@@ -348,18 +348,20 @@ function showWines(p, visible) {
 
 export function results(p) {
   const f = p.filters;
-  const items = Object.entries(p.data.wines).filter(
+  const matchesSearch = Object.entries(p.data.wines).filter(
     ([, w]) =>
       quantity(w) &&
       matches(w, p.search) &&
       (!f.incomplete || missingFields(w).length) &&
-      (!f.color || f.color === w.color) &&
-      (!f.period || periods[maturity(w)] === f.period),
+      (!f.color || f.color === w.color),
   );
-  const counts = maturityCounts(items);
+  // The maturity shortcuts narrow the results, but keep the other totals visible.
+  const counts = maturityCounts(matchesSearch);
   p.main.querySelectorAll(".totals strong").forEach((counter, i) => {
     counter.textContent = String(counts[i]);
   });
+  const period = periods.indexOf(f.period || periods[0]);
+  const items = period ? matchesSearch.filter(([, w]) => maturity(w) === period) : matchesSearch;
   const order = orders.indexOf(f.order);
   if (order > 0)
     items.sort(([, a], [, b]) => {
@@ -388,7 +390,7 @@ export function results(p) {
   showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))));
   p.results.querySelector(".pagination")?.remove();
   const unit = p.view === "list" ? "vin" : "référence";
-  const summary = el("span", {}, bottles(counts[0]) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
+  const summary = el("span", {}, bottles(counts[period]) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
   const footer = el("div", { className: "pagination" });
   if (p.view === "list") {
     p.results.querySelector(".list-options")?.remove();
@@ -430,8 +432,7 @@ export function inventory(p) {
     for (const [i, text] of periods.slice(0, 4).entries()) {
       const active = (p.filters.period || periods[0]) === text;
       const choose = () => {
-        if (!i) return p.reset();
-        p.filters.period = active ? "" : text;
+        p.filters.period = !i || active ? "" : text;
         p.index = 0;
         p.renderPage();
       };
@@ -525,13 +526,13 @@ export function inventory(p) {
     p.main.append(empty);
     return;
   }
-  const filters = [p.filters.color, p.filters.period, p.filters.order].filter(Boolean).join(" · ");
-  if (p.filters.incomplete) {
+  for (const key of ["incomplete", "color", "period", "order"]) {
+    if (!p.filters[key]) continue;
     p.main.append(
       button(
-        fields.incomplete,
+        key === "incomplete" ? fields.incomplete : p.filters[key],
         () => {
-          p.filters.incomplete = false;
+          delete p.filters[key];
           p.index = 0;
           p.renderPage();
         },
@@ -540,7 +541,6 @@ export function inventory(p) {
       ),
     );
   }
-  if (filters) p.main.append(button(filters, () => p.reset(), "plain", "close"));
   p.results = el("section", { ariaLive: "polite" });
   p.main.append(p.results);
   results(p);
@@ -726,11 +726,11 @@ function rackDetail(p, cabinet, detail) {
       ),
       el("div", { className: "line meta" }, badge(w), rating(w)),
     );
-    for (const [rack, n] of Object.entries(w.stock)) {
+    for (const rack of p.locations(w.stock)) {
       if (rack !== here)
         detail.append(
           button(
-            el("span", {}, bottles(n) + " sur " + rackName(racks[rack])),
+            el("span", {}, bottles(w.stock[rack]) + " sur " + rackName(racks[rack])),
             () => p.locate(id, rack),
             "filled",
             "layers-outline",
@@ -916,10 +916,10 @@ export function detail(p, id, receipt) {
       ),
     );
   const places = el("div", { className: "places" });
-  for (const [rack, n] of Object.entries(w.stock)) {
+  for (const rack of p.locations(w.stock)) {
     places.append(
       button(
-        el("span", {}, rackName(p.data.racks[rack]) + " × " + n),
+        el("span", {}, rackName(p.data.racks[rack]) + " × " + w.stock[rack]),
         () => {
           close();
           p.locate(id, rack);

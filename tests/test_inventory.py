@@ -60,6 +60,12 @@ async def test_inventory(wine_server, width, scheme):
             grip = drawer.get_by_role("separator", name="Largeur de la fiche")
             initial = (await drawer.bounding_box())["width"]
             assert initial == 560
+            await expect(panel.locator(".drawer-frame")).to_have_css(
+                "outline-style", "none"
+            )
+            assert await drawer.evaluate(
+                "el => parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0"
+            )
             await expect(drawer).to_have_css("transition-duration", "0s")
             await expect(grip).to_have_css("width", "24px")
             assert await grip.evaluate("""el => {
@@ -351,7 +357,15 @@ async def test_filters_and_read_only(wine_server):
         await expect(panel.locator(".face")).to_have_count(1)
         await expect(panel.locator(".face")).to_contain_text("Estivale")
         totals = panel.locator(".totals strong")
-        await expect(totals).to_have_text(["4", "4", "0", "0"])
+        await expect(totals).to_have_text(["32", "4", "20", "8"])
+        await expect(panel.locator(".pagination")).to_contain_text(
+            "4 bouteilles · 1 référence"
+        )
+        await panel.locator(".totals button").nth(2).click()
+        await expect(totals).to_have_text(["32", "4", "20", "8"])
+        await expect(panel.locator(".pagination")).to_contain_text(
+            "20 bouteilles · 5 références"
+        )
         await panel.locator(".totals button").first.click()
         await expect(totals).to_have_text(["32", "4", "20", "8"])
         search = panel.get_by_role("searchbox", name="Rechercher un vin")
@@ -377,8 +391,23 @@ async def test_filters_and_read_only(wine_server):
         await expect(panel.locator(".face")).to_have_count(2)
         await expect(panel.locator(".face").first).to_contain_text("Chablis")
         await expect(totals).to_have_text(["9", "0", "3", "6"])
+        await panel.get_by_role("radio", name="Liste", exact=True).click()
+        await panel.locator(".totals button").nth(2).click()
+        await expect(totals).to_have_text(["9", "0", "3", "6"])
+        await expect(panel.locator(".list-options")).to_contain_text(
+            "3 bouteilles · 1 vin"
+        )
         await search.fill("Chablis")
+        await expect(panel.locator(".face")).to_have_count(0)
         await expect(totals).to_have_text(["6", "0", "0", "6"])
+        await panel.locator(".totals button").first.click()
+        await expect(search).to_have_value("Chablis")
+        await expect(panel.locator(".face")).to_have_count(1)
+        await expect(totals).to_have_text(["6", "0", "0", "6"])
+        await panel.locator(".totals button").nth(2).click()
+        await panel.get_by_role("button", name="À déguster", exact=True).click()
+        await expect(search).to_have_value("Chablis")
+        await expect(panel.locator(".face")).to_have_count(1)
         await search.fill("Gamay")
         await expect(totals).to_have_text(["0", "0", "0", "0"])
         await search.fill("")

@@ -31,7 +31,9 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 
 Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
 
-En grille et en liste, les quatre compteurs suivent la recherche et les filtres sur l’ensemble des pages. **En cave** inclut aussi les bouteilles sans date de garde. Appuyez sur ce compteur pour retrouver toute la cave.
+En grille et en liste, les quatre compteurs suivent la recherche, le type de vin et le filtre **À compléter** sur l’ensemble des pages. **En cave** inclut aussi les bouteilles sans date de garde.
+
+Appuyez sur **Priorité**, **À déguster** ou **À garder** pour afficher les vins concernés. Les quatre compteurs restent visibles avec les mêmes valeurs. Le résumé des résultats indique combien de bouteilles correspondent à la maturité choisie. Appuyez sur **En cave** ou sur la maturité déjà sélectionnée pour retrouver les autres vins en conservant votre recherche et vos filtres.
 
 Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
 
@@ -61,7 +63,9 @@ Utilisez **Ajouter un rack**, donnez-lui un nom puis touchez **↔** sur une cla
 
 Les anciennes caves gardent leur ordre dans un premier rack. Avec plusieurs racks, **Ajouter une clayette** permet de choisir le rack. Deux racks peuvent avoir chacun une « Clayette 1 ». Le nom du rack précise alors l’emplacement, par exemple « Gauche · Clayette 1 ».
 
-Captures de Home Assistant avec une cave fictive · [Organisation sur mobile](docs/captures/organiser-mobile.webp) · [Plan sur ordinateur](docs/captures/clayettes-ordinateur.webp)
+À l’ajout d’une bouteille, les emplacements suivent l’ordre du plan. Avec plusieurs racks, choisissez le **Rack** puis la **Clayette**, y compris avec le bouton **+** d’un vin ou après un scan. Si vous partez d’une place libre du plan, les deux champs sont préremplis. Si la cave ne contient encore aucune clayette, le premier ajout crée la clayette 1 dans le rack choisi.
+
+Captures de Home Assistant avec une cave fictive · [Organisation sur mobile](docs/captures/organiser-mobile.webp) · [Plan sur ordinateur](docs/captures/clayettes-ordinateur.webp) · [Choix du rack et de la clayette](docs/captures/ajout-rack-mobile.webp)
 
 ## Ranger et déplacer des bouteilles
 
@@ -205,7 +209,7 @@ Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la
 
 - La valeur d’achat utilise le prix unitaire actuel de chaque fiche multiplié par le nombre de bouteilles en cave. Le prix moyen porte uniquement sur les bouteilles dont le prix est renseigné. Un prix de 0 € est pris en compte. Le compteur **Prix connus** indique combien de bouteilles entrent dans le calcul.
 - Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
-- La répartition se consulte par type, région ou millésime. Le champ facultatif **Région** se renseigne sur la fiche ou lors du scan. Une appellation seule laisse la région **À préciser**. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches.
+- Dans [**Répartition**](docs/captures/repartition-ordinateur.webp), survolez ou touchez une part de l’anneau pour lire son type, sa région ou son millésime, le nombre de bouteilles et leur pourcentage. Au clavier, utilisez la touche Tab. Le champ facultatif **Région** se renseigne sur la fiche ou lors du scan. Une appellation seule laisse la région **À préciser**. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches.
 - Touchez une catégorie de **Maturité** pour retrouver les bouteilles concernées dans **Ma cave**. Sous **Fin de garde estimée**, **Tout voir** classe les vins par échéance, avec les dates inconnues en dernier.
 
 ## Utiliser le sommelier

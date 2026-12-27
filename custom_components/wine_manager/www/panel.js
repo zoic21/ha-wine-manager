@@ -149,6 +149,7 @@ class WineManagerPanel extends HTMLElement {
     }
     const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
     this.data = snapshot;
+    this.shelfOrder = snapshot.cabinets.flatMap((group) => group.shelves);
     this.stock = countStock(snapshot.wines);
     this.renderPage({ stockUpdate: true });
     const input = searching && this.main.querySelector(searching.localName);
@@ -444,9 +445,8 @@ class WineManagerPanel extends HTMLElement {
     const box = this.dialog(id ? "Modifier la clayette" : "Ajouter une clayette", "Annuler");
     const { form } = box;
     const choose = !r && cabinets.length > 1;
-    const options = cabinets.map(({ name }, i) => ({ value: String(i), label: name }));
     form.schema = [
-      ...(choose ? [select("cabinet", options)] : []),
+      ...(choose ? [cabinetSelector(cabinets)] : []),
       { ...text("name"), required: true },
       number("capacity", 1, 100000),
     ];
@@ -499,7 +499,7 @@ class WineManagerPanel extends HTMLElement {
           const onclick = () => {
             dialog.open = false;
             const wine = this.data.wines[value];
-            if (wine && quantity(wine)) this.locate(value, Object.keys(wine.stock)[0]);
+            if (wine && quantity(wine)) this.locate(value, this.locations(wine.stock)[0]);
             else this.notify("Ce vin n’est plus en cave.");
           };
           return listItem(label, onclick, icon("layers-outline"));
@@ -515,7 +515,8 @@ class WineManagerPanel extends HTMLElement {
     // Keep guarding the next card for a double tap even after a slow save.
     if (this.busy || performance.now() - this.lastQuickSave < 450) return;
     const rack = here || singleRack(this.data.wines[id]);
-    if (!rack || (action === "add" && this.remaining(rack) < 1)) return this.movement(id, action);
+    if (!rack || (action === "add" && (this.data.cabinets.length > 1 || this.remaining(rack) < 1)))
+      return this.movement(id, action, here);
     const saved = await this.save({ action, id, rack, quantity: 1 }, this.data.revision);
     if (saved) this.lastQuickSave = performance.now();
   }
@@ -593,11 +594,18 @@ class WineManagerPanel extends HTMLElement {
     });
   }
 
-  rackOptions({ stock, moving = false, from } = {}) {
-    return Object.entries(this.data.racks)
-      .filter(([id]) => id !== from && (!stock || stock[id]))
-      .map(([value, r]) => {
-        let label = rackName(r);
+  locations(stock) {
+    if (!stock) return this.shelfOrder;
+    const keys = Object.keys(stock);
+    return keys.length < 2 ? keys : this.shelfOrder.filter((id) => stock[id]);
+  }
+
+  rackOptions({ stock, moving = false, from, separateCabinet = false } = {}) {
+    const { racks } = this.data;
+    return this.locations(stock)
+      .filter((id) => id !== from)
+      .map((value) => {
+        let label = separateCabinet ? shelfName(racks[value].name) : rackName(racks[value]);
         if (stock) label += " · " + bottles(stock[value]);
         else {
           const n = moving ? this.rackSpace(value) : this.remaining(value);
@@ -640,17 +648,34 @@ class WineManagerPanel extends HTMLElement {
   }
 
   position(container, { rack, id, removing = false, onQuantity }) {
-    const stock = removing ? this.data.wines[id].stock : null;
-    const choices = this.rackOptions({ stock });
-    const place = this.form(choices.length ? [select("rack", choices)] : []);
-    let chosen = rack || (choices.length === 1 ? choices[0].value : undefined);
+    const { cabinets, wines } = this.data;
+    const stock = removing ? wines[id].stock : null;
+    const separateCabinet = !removing && cabinets.length > 1;
+    const choices = this.rackOptions({ stock, separateCabinet });
+    const cabinet = separateCabinet ? this.form([cabinetSelector(cabinets)]) : null;
+    const byId = cabinet && new Map(choices.map((option) => [option.value, option]));
+    const place = this.form();
+    if (cabinet) place.computeLabel = () => "Clayette";
+    let userSelected = false;
+    const showShelves = (shelf) => {
+      const options = cabinet
+        ? (cabinets[cabinet.data.cabinet]?.shelves || []).map((id) => byId.get(id))
+        : choices;
+      place.schema = options.length ? [select("rack", options)] : [];
+      place.hidden = !options.length;
+      place.data = clean({ rack: shelf || (options.length === 1 ? options[0].value : undefined) });
+    };
     const amount = this.quantityControl();
     const note = el("ha-alert", { alertType: "warning", hidden: true });
     const check = (submitted = false) => {
       const rack = place.data.rack;
-      if (choices.length && !rack) {
-        note.textContent = "Choisissez la clayette.";
-        note.hidden = !submitted;
+      const missingCabinet = cabinet && !cabinet.data.cabinet;
+      if (missingCabinet || (choices.length && !rack)) {
+        const empty = !missingCabinet && place.hidden;
+        note.textContent = empty
+          ? "Ajoutez d’abord une clayette à ce rack dans « Clayettes »."
+          : missingCabinet ? "Choisissez le rack." : "Choisissez la clayette.";
+        note.hidden = !empty && !submitted;
         return false;
       }
       const n = amount.value;
@@ -672,19 +697,30 @@ class WineManagerPanel extends HTMLElement {
     };
     amount.addEventListener("value-changed", changed);
     const selectWine = (key) => {
-      place.data = clean({ rack: chosen || singleRack(this.data.wines[key]) });
+      if (!userSelected) {
+        const shelf = rack || singleRack(wines[key]) || (choices.length === 1 ? choices[0].value : undefined);
+        if (cabinet) {
+          const index = cabinets.findIndex((group) => group.shelves.includes(shelf));
+          cabinet.data = index < 0 ? {} : { cabinet: String(index) };
+        }
+        showShelves(shelf);
+      }
       changed();
     };
+    cabinet?.addEventListener("value-changed", () => {
+      userSelected = true;
+      showShelves();
+      check();
+    });
     place.addEventListener("value-changed", () => {
-      chosen = place.data.rack;
+      userSelected = true;
       check();
     });
     const step = el("div", { className: "quantity" }, el("span", {}, "Quantité"), amount);
     container.append(
       step,
-      choices.length ? place : el("p", {}, this.data.cabinets.length > 1
-        ? "La première bouteille créera la clayette 1 dans le rack « " + this.data.cabinets[0].name + " »."
-        : "La première bouteille créera la clayette 1."),
+      cabinet || "",
+      choices.length ? place : el("p", {}, "La première bouteille créera la clayette 1."),
       note,
     );
     selectWine(id);
@@ -693,6 +729,7 @@ class WineManagerPanel extends HTMLElement {
         note.scrollIntoView({ block: "nearest" });
         return null;
       }
+      if (cabinet && !choices.length) return { cabinet: Number(cabinet.data.cabinet), quantity: amount.value };
       return clean({ rack: place.data.rack, quantity: amount.value });
     };
     return { read, selectWine };
@@ -706,6 +743,15 @@ class WineManagerPanel extends HTMLElement {
 
   async settings() {
     const { dialog, form, footer } = this.dialog("Réglages", "Annuler");
+    dialog.classList.add("settings-dialog");
+    const loading = el(
+      "div",
+      { className: "settings-loading", role: "status" },
+      el("ha-spinner", { size: "medium" }),
+      "Chargement des réglages…",
+    );
+    form.hidden = true;
+    form.after(loading);
     const endpoint = "config/config_entries/options/flow";
     const error = el("ha-alert", { alertType: "error", hidden: true });
     const save = el("ha-button", { appearance: "accent", slot: "primaryAction", disabled: true }, "Enregistrer");
@@ -719,7 +765,7 @@ class WineManagerPanel extends HTMLElement {
     const download = button("Exporter la cave", () => exportCellar(this, download, error), "outlined", "download-outline");
     const restore = button("Importer la cave", open(importCellar), "outlined", "upload-outline");
     const migrate = button("Importer Wine Tracker", open(importTracker), "plain", "file-import-outline");
-    form.after(el("div", { className: "backup-actions" }, complete, correct, download, restore, migrate));
+    const actions = el("div", { className: "backup-actions" }, complete, correct, download, restore, migrate);
     form.addEventListener("value-changed", () => {
       complete.disabled = correct.disabled = true;
       complete.title = correct.title = "Enregistrez les réglages avant de modifier les vins.";
@@ -727,6 +773,7 @@ class WineManagerPanel extends HTMLElement {
       restore.title = migrate.title = "Enregistrez les réglages avant l’import.";
     });
     footer.append(save);
+    let timeout;
     try {
       const step = await this._hass.callApi("POST", endpoint, { handler: this.config.entry_id });
       const url = endpoint + "/" + step.flow_id;
@@ -746,6 +793,15 @@ class WineManagerPanel extends HTMLElement {
       ];
       form.schema = step.data_schema;
       form.data = { view: "grid", label_style: "engraving", show_conditions: true, ...this.config.options };
+      // HA imports each selector on first use, after the options request completes.
+      const types = new Set(form.schema.map((field) => Object.keys(field.selector)[0]));
+      const selectors = [...types].map((type) => customElements.whenDefined("ha-selector-" + type));
+      await Promise.race([
+        Promise.all(selectors),
+        new Promise((_, reject) => { timeout = setTimeout(reject, 15000); }),
+      ]);
+      if (!dialog.isConnected || !dialog.open) return;
+      form.hidden = false;
       save.disabled = false;
       save.onclick = async () => {
         if (save.disabled) return;
@@ -771,6 +827,9 @@ class WineManagerPanel extends HTMLElement {
     } catch {
       error.textContent = "Impossible de charger les réglages. Fermez puis réessayez.";
       error.hidden = false;
+    } finally {
+      clearTimeout(timeout);
+      if (dialog.open) loading.replaceWith(actions);
     }
   }
 }
@@ -781,4 +840,8 @@ if (!customElements.get(name)) customElements.define(name, WineManagerPanel);
 function singleRack(wine) {
   const locations = Object.keys(wine?.stock || {});
   return locations.length === 1 ? locations[0] : undefined;
+}
+
+function cabinetSelector(cabinets) {
+  return select("cabinet", cabinets.map(({ name }, i) => ({ value: String(i), label: name })));
 }

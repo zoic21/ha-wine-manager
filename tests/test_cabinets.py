@@ -209,6 +209,111 @@ async def test_organize_panel(wine_server, page):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_add_in_plan_order(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    for name in ("2", "0", "10", "1"):
+        await change(cellar, "rack", name=name)
+    two, zero, ten, one = cellar.data["racks"]
+    await change(cellar, "create", wine=WINE, rack=two, quantity=3)
+    key = next(iter(cellar.data["wines"]))
+    left = {"name": "Gauche", "shelves": [ten, two, zero, one]}
+    await change(cellar, "layout", cabinets=[left])
+    panel = await open_panel(page, hass, url)
+    # A JSON object's key order is not the shelf order in the saved plan.
+    await panel.evaluate("""p => p.updateInventory({
+        ...p.data, racks: Object.fromEntries(Object.entries(p.data.racks).reverse())
+    })""")
+    dialog = panel.locator(".wine-dialog")
+    add = dialog.get_by_role("button", name="Ajouter", exact=True)
+    options = page.get_by_role("menuitem")
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await expect(dialog.get_by_role("button", name="Rack")).to_have_count(0)
+    await dialog.get_by_role("button", name="Emplacement").click()
+    await expect(options).to_have_text(
+        ["Clayette 10", "Clayette 2", "Clayette 0", "Clayette 1"]
+    )
+    await options.first.click()
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
+
+    layout = [
+        {"name": "Réserve", "shelves": [one]},
+        {"name": "Gauche", "shelves": [ten, two, zero]},
+        {"name": "Vide", "shelves": []},
+    ]
+    await change(cellar, "layout", cabinets=layout)
+    await change(cellar, "rack", name="2", cabinet=0)
+    other = cellar.data["cabinets"][0]["shelves"][-1]
+    await expect(panel.locator(".position")).to_contain_text("Gauche")
+    await panel.get_by_role("button", name="Ajouter une bouteille de").click()
+    rack = dialog.get_by_role("button", name="Rack")
+    shelf = dialog.get_by_role("button", name="Clayette")
+    await expect(rack).to_have_accessible_name("Rack * Gauche")
+    await shelf.click()
+    await expect(options).to_have_text(["Clayette 10", "Clayette 2", "Clayette 0"])
+    await options.first.click()
+    await rack.click()
+    await expect(options).to_have_text(["Réserve", "Gauche", "Vide"])
+    await options.last.click()
+    await expect(dialog.get_by_text("Ajoutez d’abord", exact=False)).to_be_visible()
+    await add.click()
+    assert cellar.data["wines"][key]["stock"] == {two: 3}
+    await rack.click()
+    await options.first.click()
+    await add.click()
+    await expect(dialog.get_by_text("Choisissez la clayette.")).to_be_visible()
+    await shelf.click()
+    await expect(options).to_have_text(["Clayette 1", "Clayette 2"])
+    await options.last.click()
+    await check_width(panel)
+    await add.click()
+    await expect(dialog).to_have_count(0)
+    assert cellar.data["wines"][key]["stock"] == {two: 3, other: 1}
+    assert cellar.data["history"][-1]["rack"] == other
+    await panel.locator(".face").click()
+    await expect(panel.locator(".drawer .places ha-button")).to_have_text(
+        ["Réserve · Clayette 2 × 1", "Gauche · Clayette 2 × 3"]
+    )
+    await panel.get_by_role("button", name="Retour à la cave").click()
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    await panel.get_by_role(
+        "button", name="Ajouter sur Gauche · Clayette 0"
+    ).first.click()
+    await expect(rack).to_have_accessible_name("Rack * Gauche")
+    await expect(shelf).to_have_accessible_name("Clayette * Clayette 0")
+
+
+@pytest.mark.asyncio
+async def test_first_bottle_in_second_empty_cabinet(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    layout = [{"name": name, "shelves": []} for name in ("Gauche", "Droite")]
+    await change(cellar, "layout", cabinets=layout)
+    with pytest.raises(ValueError, match="rack"):
+        await change(cellar, "create", wine=WINE, cabinet=2, quantity=1)
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await dialog.get_by_role("textbox", name="Domaine").fill("Clos du Parc")
+    add = dialog.locator("ha-dialog-footer").get_by_role("button", name="Ajouter")
+    await add.click()
+    await expect(dialog.get_by_text("Choisissez le rack.")).to_be_visible()
+    assert not cellar.data["wines"] and not cellar.data["racks"]
+    await dialog.get_by_role("button", name="Rack").click()
+    await page.get_by_role("menuitem", name="Droite").click()
+    await add.click()
+    await expect(dialog).to_have_count(0)
+    (shelf,) = cellar.data["racks"]
+    assert cellar.data["cabinets"][0]["shelves"] == []
+    assert cellar.data["cabinets"][1]["shelves"] == [shelf]
+    assert cellar.data["history"][-1]["rack"] == shelf
+    with pytest.raises(ValueError, match="clayette"):
+        await change(cellar, "create", wine=WINE, cabinet=0, rack=shelf, quantity=1)
+
+
+@pytest.mark.asyncio
 async def test_empty_racks_and_long_names(wine_server, page):
     hass, entry, url = wine_server
     cellar = entry.runtime_data

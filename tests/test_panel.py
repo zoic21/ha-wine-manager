@@ -182,6 +182,83 @@ async def test_panel(wine_server, width, theme):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1280, "light")], indirect=True)
+async def test_settings_loading(wine_server, page):
+    """Keep the settings sheet stable and cancellable during the first request."""
+    hass, entry, url = wine_server
+    panel = await open_panel(page, hass, url)
+    endpoint = "**/config/config_entries/options/flow"
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(route):
+        response = await route.fetch()
+        started.set()
+        await release.wait()
+        await route.fulfill(response=response)
+
+    await page.route(endpoint, delayed)
+    dialog = panel.locator(".wine-dialog")
+    settings = panel.get_by_role("button", name="Réglages")
+    cancel = dialog.get_by_role("button", name="Annuler")
+    save = dialog.get_by_role("button", name="Enregistrer")
+    loading = dialog.get_by_text("Chargement des réglages…")
+    export = dialog.get_by_role("button", name="Exporter la cave")
+    await settings.click()
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await expect(loading).to_be_visible()
+        await expect(export).to_be_hidden()
+        await expect(save).to_be_disabled()
+        await cancel.click(trial=True)
+        before = await dialog.locator("ha-dialog-header").bounding_box()
+    finally:
+        release.set()
+    await expect(save).to_be_enabled()
+    await expect(loading).to_be_hidden()
+    await expect(dialog.get_by_role("spinbutton")).to_be_visible()
+    await expect(export).to_be_visible()
+    after = await dialog.locator("ha-dialog-header").bounding_box()
+    assert abs(before["y"] - after["y"]) <= 1
+    await check_width(panel)
+    await cancel.click()
+    await expect(dialog).to_have_count(0)
+
+    started.clear()
+    release.clear()
+    await settings.click()
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await cancel.click()
+        await expect(dialog).to_have_count(0)
+    finally:
+        release.set()
+    async with asyncio.timeout(5):
+        while hass.config_entries.options.async_progress():
+            await asyncio.sleep(0.05)
+    assert not entry.options
+    await expect(dialog).to_have_count(0)
+
+
+@pytest.mark.asyncio
+async def test_settings_load_error(wine_server, page):
+    """A failed request replaces the spinner with an actionable error."""
+    hass, _, url = wine_server
+    panel = await open_panel(page, hass, url)
+    await page.route(
+        "**/config/config_entries/options/flow", lambda route: route.fulfill(status=503)
+    )
+    await panel.get_by_role("button", name="Réglages").click()
+    dialog = panel.locator(".wine-dialog")
+    await expect(
+        dialog.get_by_text("Impossible de charger", exact=False)
+    ).to_be_visible()
+    await expect(dialog.locator("ha-spinner")).to_have_count(0)
+    await expect(dialog.get_by_role("button", name="Enregistrer")).to_be_disabled()
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
+
+
+@pytest.mark.asyncio
 async def test_panel_during_slow_reload(wine_server, page, monkeypatch):
     """Keep the URL available, but don't publish an empty snapshot during reload."""
     from test_cellar import WINE, change

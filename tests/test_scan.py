@@ -319,10 +319,20 @@ async def test_scan_and_server_agree_on_case(wine_server, reader, page):
 
 
 @pytest.mark.asyncio
-async def test_scan_restock(wine_server, reader, page):
+@pytest.mark.parametrize("multiple_racks", [False, True])
+async def test_scan_restock(wine_server, reader, page, multiple_racks):
     hass, entry, url = wine_server
     cellar = entry.runtime_data
     key, racks = await example(cellar)
+    if multiple_racks:
+        await change(
+            cellar,
+            "layout",
+            cabinets=[
+                {"name": "Réserve", "shelves": racks[3:][::-1]},
+                {"name": "Gauche", "shelves": racks[:3]},
+            ],
+        )
     before = cellar.data["wines"][key]
     reader.result = {
         **ROCHES,
@@ -341,7 +351,16 @@ async def test_scan_restock(wine_server, reader, page):
     await expect(box.locator(".scan-stock strong")).to_have_text(
         ["6 bouteilles", "7 bouteilles"]
     )
-    await choose_rack(panel, page, 4)
+    if multiple_racks:
+        await expect(box.locator(".scan-stock")).to_contain_text(
+            "Réserve · Clayette 4 × 2 · Gauche · Clayette 2 × 4"
+        )
+        await box.get_by_role("button", name="Rack").click()
+        await page.get_by_role("menuitem", name="Réserve").click()
+        await box.get_by_role("button", name="Clayette").click()
+        await page.get_by_role("menuitem", name="Clayette 4").click()
+    else:
+        await choose_rack(panel, page, 4)
     await box.get_by_role("spinbutton", name="Prix unitaire").fill("17")
     await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
     await box.get_by_role("button", name="Corriger la lecture").click()

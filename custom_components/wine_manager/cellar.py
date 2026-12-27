@@ -221,6 +221,7 @@ CHANGE = vol.Schema(
             vol.Required("wine"): WINE,
             vol.Required("quantity"): COUNT,
             vol.Optional("rack"): ID,
+            vol.Optional("cabinet"): vol.All(whole, vol.Range(min=0)),
         },
         {
             vol.Required("action"): "edit",
@@ -509,8 +510,11 @@ def apply(data, change, capacity, user_id, *, signatures=None):
         key = uuid4().hex
         wines[key] = {**wine, "stock": {}}
         if not data["racks"] and not rack:
-            set_rack(data, {"name": "Clayette 1"})
-            rack = next(iter(data["racks"]))
+            rack = set_rack(
+                data, {"name": "Clayette 1", "cabinet": change.get("cabinet", 0)}
+            )
+        elif "cabinet" in change:
+            raise ValueError("Choisissez une clayette.")
 
     delta = change["quantity"] * (-1 if action in ("drink", "move") else 1)
     # Debit first so a full cellar can be rearranged. Both legs share one draft.

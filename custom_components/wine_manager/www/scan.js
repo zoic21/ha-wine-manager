@@ -471,8 +471,8 @@ function review(p, rack, { fields: values, uncertain, suggestions }) {
         el(
           "span",
           {},
-          Object.entries(w.stock)
-            .map(([key, n]) => rackName(racks[key]) + " × " + n)
+          p.locations(w.stock)
+            .map((key) => rackName(racks[key]) + " × " + w.stock[key])
             .join(" · "),
         ),
       );
