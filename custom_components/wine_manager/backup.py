@@ -1,7 +1,8 @@
-"""Portable Wine Manager archive. A restore replaces one complete stock snapshot."""
+"""Portable ZIP exports and nightly backups. Restores replace the entire cellar."""
 
 import asyncio
 import json
+import logging
 from collections import Counter
 from datetime import datetime
 from io import BytesIO
@@ -13,6 +14,7 @@ import probatio as vol
 from aiohttp import web
 from homeassistant.components import image_upload
 from homeassistant.components.http import KEY_HASS, HomeAssistantView, require_admin
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from PIL import Image
 
@@ -27,9 +29,11 @@ from .cellar import (
     normalized,
     positive_number,
     total,
+    valid_inventory,
     whole,
 )
 
+_LOGGER = logging.getLogger(__name__)
 MAX_ZIP = 512 * 1024**2
 MAX_JSON = 32 * 1024**2
 MAX_PHOTOS = 10000
@@ -163,26 +167,60 @@ def photo_type(raw):
         raise BackupError("Une photo est illisible ou incomplète.") from err
 
 
-def write_archive(stream, data, image_dir):
-    """Run in the executor while the stock and label files are stable."""
-    doc = {
+def manifest(data):
+    """Prepare stock and movements for the same checks in both kinds of backup."""
+    return {
         "format": "wine_manager",
         "version": 1,
         "exported_at": dt_util.utcnow().isoformat(),
         "racks": data["racks"],
-        "wines": {},
+        "wines": {
+            key: {k: v for k, v in wine.items() if k != "image"}
+            for key, wine in data["wines"].items()
+        },
         "history": [
             {k: v for k, v in move.items() if k not in ("user", "revision")}
             for move in data["history"]
         ],
     }
+
+
+async def async_nightly_backup(cellar, now):
+    """Never create or expire a backup when there are no bottles left."""
+
+    def save():
+        validate(manifest(cellar.data), None)
+        return cellar.backups.save(now.date().isoformat(), cellar.data)
+
+    async with cellar.lock:
+        if cellar.closed or cellar.uncertain or not total(cellar.data):
+            return
+        try:
+            expired = await cellar.hass.async_add_executor_job(save)
+            await cellar.discard_labels(expired)
+        except (
+            OSError,
+            HomeAssistantError,
+            ValueError,
+            KeyError,
+            TypeError,
+            vol.Invalid,
+        ):
+            _LOGGER.error(
+                "Échec de la sauvegarde automatique de la cave. Vérifiez le stockage."
+            )
+
+
+def write_archive(stream, data, image_dir):
+    """Run in the executor while the stock and label files are stable."""
+    doc = manifest(data)
     names = {}
     with ZipFile(stream, "w") as archive:
         for key, original in data["wines"].items():
-            wine = doc["wines"][key] = original.copy()
-            if "image" not in wine:
+            if "image" not in original:
                 continue
-            image_id = ID(wine["image"])
+            wine = doc["wines"][key]
+            image_id = ID(original["image"])
             if image_id not in names:
                 try:
                     raw = (image_dir / image_id / "original").read_bytes()
@@ -197,12 +235,12 @@ def write_archive(stream, data, image_dir):
                 check_size(stream.tell(), len(names))
             wine["image"] = names[image_id]
         validate(doc, None)
-        manifest = json.dumps(
+        encoded = json.dumps(
             doc, ensure_ascii=False, indent=2, allow_nan=False
         ).encode()
-        if len(manifest) > MAX_JSON:
+        if len(encoded) > MAX_JSON:
             raise BackupError("Le fichier cave.json dépasse 32 Mo.")
-        archive.writestr(MANIFEST, manifest, compress_type=ZIP_DEFLATED)
+        archive.writestr(MANIFEST, encoded, compress_type=ZIP_DEFLATED)
     check_size(stream.tell(), len(names))
     stream.seek(0)
 
@@ -245,15 +283,18 @@ def read_archive(archive, revision, capacity):
         move.update(user=None, revision=0)
     data = {k: doc[k] for k in ("wines", "racks", "history")}
     data["revision"] = revision
-    summary = {
-        "date": doc["exported_at"],
+    return data, photos, describe(data, doc["exported_at"], len(photos))
+
+
+def describe(data, when, photos):
+    return {
+        "date": when,
         "wines": len(data["wines"]),
         "racks": len(data["racks"]),
         "bottles": total(data),
-        "photos": len(photos),
+        "photos": photos,
         "movements": len(data["history"]),
     }
-    return data, photos, summary
 
 
 def export_file(data, image_dir):
@@ -275,9 +316,55 @@ async def receive(request, stream, hass):
         await hass.async_add_executor_job(stream.write, chunk)
 
 
+def confirmed(cellar, revision, summary, action):
+    cellar.check_revision(revision)
+    summary["replace"] = any(cellar.data[k] for k in ("wines", "racks", "history"))
+    if action == "preview":
+        return False
+    if action != ("replace" if summary["replace"] else "restore"):
+        raise BackupError("Confirmez le remplacement de la cave.")
+    return True
+
+
+def local_snapshot(cellar, day, revision, image_dir, images):
+    data = cellar.backups.read(day)
+    if not valid_inventory(data) or not total(data):
+        raise BackupError("Sauvegarde vide ou invalide.")
+    validate(manifest(data), cellar.entry.options.get("capacity"))
+    present, missing = set(), set()
+    for wine in data["wines"].values():
+        if "image" not in wine:
+            continue
+        key = ID(wine["image"])
+        if key in images and (image_dir / key / "original").is_file():
+            present.add(key)
+        else:
+            missing.add(wine.pop("image"))
+    # Neither a stale form nor the undo action from the old timeline can apply.
+    data["revision"] = revision
+    for move in data["history"]:
+        move["revision"] = 0
+    summary = describe(data, day, len(present))
+    summary["missing"] = len(missing)
+    return data, summary
+
+
+async def restore_nightly(cellar, day, revision, action):
+    async with cellar.lock:
+        images = cellar.hass.data[image_upload.DOMAIN]
+        data, summary = await cellar.hass.async_add_executor_job(
+            local_snapshot, cellar, day, revision, images.image_dir, set(images.data)
+        )
+        if confirmed(cellar, revision, summary, action):
+            await cellar.commit_import(data)
+        return summary
+
+
 async def restore(cellar, request, revision, action):
     """Use a private temporary file and upload one original at a time."""
     hass = cellar.hass
+    if "day" in request.query:
+        return await restore_nightly(cellar, request.query["day"], revision, action)
     capacity = cellar.entry.options.get("capacity")
     with await hass.async_add_executor_job(TemporaryFile) as stream:
         await receive(request, stream, hass)
@@ -285,14 +372,8 @@ async def restore(cellar, request, revision, action):
             data, photos, summary = await hass.async_add_executor_job(
                 read_archive, archive, revision, capacity
             )
-            cellar.check_revision(revision)
-            summary["replace"] = any(
-                cellar.data[k] for k in ("wines", "racks", "history")
-            )
-            if action == "preview":
+            if not confirmed(cellar, revision, summary, action):
                 return summary
-            if action != ("replace" if summary["replace"] else "restore"):
-                raise BackupError("Confirmez le remplacement de la cave.")
             async with cellar.import_batch(data, capacity) as upload:
                 for name, keys in photos.items():
                     raw = await hass.async_add_executor_job(archive.read, name)
@@ -314,6 +395,11 @@ class BackupView(HomeAssistantView):
             return self.json_message("Cave indisponible.", 503)
         cellar = entries[0].runtime_data
         try:
+            if "nightly" in request.query:
+                dates = await hass.async_add_executor_job(cellar.backups.dates)
+                return self.json(
+                    {"dates": dates}, headers={"Cache-Control": "no-store"}
+                )
             async with cellar.lock:
                 cellar.check_revision(cellar.data["revision"])
                 stream = await hass.async_add_executor_job(
@@ -366,7 +452,7 @@ class BackupView(HomeAssistantView):
             vol.Invalid,
         ):
             return self.json_message(
-                "Sauvegarde invalide. Vérifiez le ZIP Wine Manager.", 400
+                "Sauvegarde invalide. Choisissez une autre date ou un autre ZIP.", 400
             )
         except ValueError as err:
             return self.json_message(str(err) or "Sauvegarde invalide.", 400)

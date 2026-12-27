@@ -306,6 +306,7 @@ ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){o
 .file-import small { margin-top: 8px; }
 .file-import .scan-stock, .tracker-sample .scan-suggestions { margin: 12px 0; }
 .file-import { container-type: inline-size; }
+.nightly ha-form { margin-bottom: 8px; }
 @container (min-width: 500px) {
   .file-import .scan-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 }

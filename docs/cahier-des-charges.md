@@ -156,6 +156,16 @@ Depuis les réglages, un administrateur peut exporter un ZIP daté et le restaur
 
 **Recette** — Vérifier l’aperçu sans écriture sur une cave vide et une cave remplie. Exiger une confirmation explicite pour remplacer cette dernière. Refuser les comptes non administrateurs, les données incohérentes, les photos manquantes, une capacité insuffisante et une confirmation devenue obsolète. Comparer les stocks par clayette, l’historique, les statistiques et les originaux après rechargement. Une erreur de stockage ne doit pas laisser de fiche sans photo ni effacer l’ancienne cave.
 
+### Sauvegardes automatiques de la cave
+
+À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Préserver les originaux des étiquettes encore utilisés par la cave ou par une sauvegarde. Dans **Réglages → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les photos disponibles avant de confirmer la restauration.
+
+**Recette**
+
+- Créer quatre sauvegardes successives puis perdre tout le stock. Vérifier après sept nuits à vide et plusieurs rechargements que les trois dernières copies sont identiques octet par octet. Répéter avec des fiches épuisées et avec un JSON entièrement réinitialisé.
+- Restaurer une date antérieure, retrouver les bouteilles et le journal puis vérifier la reprise de la rotation. Simuler une écriture interrompue, un stockage absent ou différent de la cave en mémoire et vérifier que les copies précédentes restent intactes.
+- Remplacer une étiquette puis restaurer la copie qui la référence. Vérifier aussi la disparition d’un original, le changement de date après confirmation et le refus d’une restauration si le stock a changé pendant l’aperçu.
+
 Captures dans Home Assistant avec une cave fictive · [Commandes mobiles](captures/sauvegarde-mobile.png) · [Restauration mobile](captures/restauration-mobile.png) · [Restauration sur ordinateur](captures/restauration-ordinateur.png)
 
 ## Reprise de Wine Tracker

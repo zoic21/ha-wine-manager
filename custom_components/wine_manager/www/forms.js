@@ -33,6 +33,7 @@ export const fields = {
   humidity: "Humidité",
   importPrices: "Reprendre les prix en euros (sans conversion)",
   replaceCellar: "Remplacer ma cave et son historique",
+  nightlyBackup: "Sauvegarde automatique",
   useSuggestions: "Ajouter ces suggestions à la fiche",
   sommelier_agent: "Agent du sommelier (sans contrôle de la maison)",
   label_task: "Tâche IA pour lire les étiquettes",

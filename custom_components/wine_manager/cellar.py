@@ -21,6 +21,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from multidict import CIMultiDict, CIMultiDictProxy
 
+from .nightly import NightlyBackups
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -339,6 +341,7 @@ class Cellar:
             atomic_writes=True,
             serialize_in_event_loop=False,
         )
+        self.backups = NightlyBackups(hass, entry.entry_id, self.store)
         self.lock = asyncio.Lock()
         self.closed = False
         self.uncertain = False
@@ -423,7 +426,7 @@ class Cellar:
                 key = change.get("id") or previous["history"][-1]["wine"]
                 old = previous["wines"][key].get("image")
                 if old and old != candidate["wines"].get(key, {}).get("image"):
-                    await self._discard_labels({old})
+                    await self.discard_labels({old})
             return result
 
     @asynccontextmanager
@@ -433,7 +436,6 @@ class Cellar:
             self.check_revision(candidate["revision"])
             if self.entry.options.get("capacity") != capacity:
                 raise ValueError("La capacité a changé. Relancez l’import.")
-            previous = self.data
             uploaded = set()
 
             async def upload(photo, mime="image/jpeg"):
@@ -448,23 +450,38 @@ class Cellar:
 
             try:
                 yield upload
-                await self.commit(candidate)
+                await self.commit_import(candidate)
             finally:
                 if self.data is not candidate and not self.uncertain:
-                    await self._discard_labels(uploaded)
-            old = {w["image"] for w in previous["wines"].values() if "image" in w}
-            await self._discard_labels(old)
+                    await self.discard_labels(uploaded)
 
-    async def _discard_labels(self, candidates):
+    async def commit_import(self, candidate):
+        old = {w["image"] for w in self.data["wines"].values() if "image" in w}
+        await self.commit(candidate)
+        await self.discard_labels(old)
+
+    async def discard_labels(self, candidates):
         """Only remove our own, now unused labels after a confirmed change."""
         if not candidates:
             return
         images = self.hass.data[image_upload.DOMAIN]
         names = {self.label_name + ".jpg", self.label_name + ".png"}
         used = {w.get("image") for w in self.data["wines"].values()}
-        for image_id in candidates - used:
-            if images.data.get(image_id, {}).get("name") not in names:
-                continue
+        unused = {
+            key
+            for key in candidates - used
+            if images.data.get(key, {}).get("name") in names
+        }
+        if not unused:
+            return
+        try:
+            unused -= await self.hass.async_add_executor_job(self.backups.labels)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            _LOGGER.warning(
+                "Sauvegarde illisible, étiquettes conservées par précaution"
+            )
+            return
+        for image_id in unused:
             try:
                 await images.async_delete_item(image_id)
             except (HomeAssistantError, OSError, ValueError):

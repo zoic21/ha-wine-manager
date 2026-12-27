@@ -1,6 +1,7 @@
 """Wine Manager sidebar panel."""
 
 import asyncio
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
@@ -13,10 +14,11 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .backup import BackupView
+from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate
@@ -99,6 +101,11 @@ async def async_setup_entry(hass, entry):
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL))
     await cellar.load()
     entry.runtime_data = cellar
+    entry.async_on_unload(
+        async_track_time_change(
+            hass, partial(async_nightly_backup, cellar), hour=3, minute=0, second=0
+        )
+    )
     async_dispatcher_send(hass, cellar.signal, cellar.snapshot())
     return True
 

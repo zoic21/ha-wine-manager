@@ -115,3 +115,13 @@ async def page(request):
         yield tab
         await browser.close()
         assert not errors
+
+
+@pytest_asyncio.fixture
+async def backup_client(wine_server):
+    hass, _, url = wine_server
+    admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    token = await hass.auth.async_create_refresh_token(admin, client_id=url + "/")
+    headers = {"Authorization": "Bearer " + hass.auth.async_create_access_token(token)}
+    async with aiohttp.ClientSession(headers=headers) as session:
+        yield session, url + "/api/wine_manager/backup"

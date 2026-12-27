@@ -6,9 +6,7 @@ from io import BytesIO
 from unittest.mock import AsyncMock
 from zipfile import ZipFile
 
-import aiohttp
 import pytest
-import pytest_asyncio
 from homeassistant.components import image_upload
 from homeassistant.exceptions import HomeAssistantError
 from playwright.async_api import expect
@@ -16,16 +14,6 @@ from test_cellar import WINE, change, example
 from test_inventory import PHOTO
 from test_panel import check_width, open_panel
 from test_scan import photo
-
-
-@pytest_asyncio.fixture
-async def client(wine_server):
-    hass, _, url = wine_server
-    admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
-    token = await hass.auth.async_create_refresh_token(admin, client_id=url + "/")
-    headers = {"Authorization": "Bearer " + hass.auth.async_create_access_token(token)}
-    async with aiohttp.ClientSession(headers=headers) as session:
-        yield session, url + "/api/wine_manager/backup"
 
 
 async def labelled(cellar):
@@ -45,9 +33,9 @@ async def labelled(cellar):
 
 
 @pytest.mark.asyncio
-async def test_roundtrip(wine_server, client):
+async def test_roundtrip(wine_server, backup_client):
     hass, entry, _ = wine_server
-    session, endpoint = client
+    session, endpoint = backup_client
     cellar = entry.runtime_data
     images = hass.data[image_upload.DOMAIN]
     key, racks = await labelled(cellar)
@@ -116,9 +104,9 @@ def pack(doc, extra=None):
 
 
 @pytest.mark.asyncio
-async def test_invalid_archive_preserves_cave(wine_server, client):
+async def test_invalid_archive_preserves_cave(wine_server, backup_client):
     hass, entry, _ = wine_server
-    session, endpoint = client
+    session, endpoint = backup_client
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=3)
     saved = deepcopy(cellar.data)
@@ -154,9 +142,9 @@ async def test_invalid_archive_preserves_cave(wine_server, client):
 
 
 @pytest.mark.asyncio
-async def test_missing_original_stops_export(wine_server, client):
+async def test_missing_original_stops_export(wine_server, backup_client):
     _, entry, _ = wine_server
-    session, endpoint = client
+    session, endpoint = backup_client
     cellar = entry.runtime_data
     await change(cellar, "create", wine=dict(WINE, image="1" * 32), quantity=1)
     response = await session.get(endpoint)
@@ -165,9 +153,9 @@ async def test_missing_original_stops_export(wine_server, client):
 
 
 @pytest.mark.asyncio
-async def test_restore_empty_and_capacity(wine_server, client):
+async def test_restore_empty_and_capacity(wine_server, backup_client):
     hass, entry, _ = wine_server
-    session, endpoint = client
+    session, endpoint = backup_client
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=3)
     raw = await (await session.get(endpoint)).read()
@@ -185,15 +173,21 @@ async def test_restore_empty_and_capacity(wine_server, client):
 
 
 @pytest.mark.asyncio
-async def test_permissions_and_failed_write(wine_server, client, monkeypatch):
+async def test_permissions_and_failed_write(wine_server, backup_client, monkeypatch):
     hass, entry, url = wine_server
-    session, endpoint = client
+    session, endpoint = backup_client
     cellar = entry.runtime_data
     guest = await hass.auth.async_create_user("Guest", group_ids=["system-users"])
     token = await hass.auth.async_create_refresh_token(guest, client_id=url + "/")
     headers = {"Authorization": "Bearer " + hass.auth.async_create_access_token(token)}
     assert (await session.get(endpoint, headers=headers)).status in (401, 403)
     assert (await session.post(endpoint, headers=headers)).status in (401, 403)
+    assert (await session.get(endpoint + "?nightly=1", headers=headers)).status in (
+        401,
+        403,
+    )
+    url = f"{endpoint}?revision=0&day=2026-12-24&action=restore"
+    assert (await session.post(url, headers=headers)).status in (401, 403)
     await labelled(cellar)
     raw = await (await session.get(endpoint)).read()
     url = f"{endpoint}?revision={cellar.data['revision']}&action=replace"

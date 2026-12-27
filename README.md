@@ -62,6 +62,16 @@ Conservez le ZIP en lieu sûr. Il contient les données de dégustation et les m
 
 Le format Wine Manager version 1 accepte un ZIP de 512 Mo maximum, avec un fichier JSON de 32 Mo maximum et jusqu’à 10 000 photos de 10 Mo et 64 mégapixels maximum chacune. Une photo absente ou illisible, un stock incohérent ou un dépassement de capacité bloque la restauration.
 
+### Sauvegardes automatiques
+
+Chaque nuit à **3 h, heure locale de Home Assistant**, si l’intégration fonctionne et qu’il reste au moins une bouteille, Wine Manager enregistre une copie locale du JSON compressée avec gzip. Il vérifie la nouvelle copie avant de supprimer la plus ancienne et conserve les **trois dernières sauvegardes réussies**.
+
+**À zéro bouteille, aucune copie n’est créée ni supprimée**, même s’il reste des fiches, des clayettes ou des mouvements. Les copies précédentes restent disponibles sans limite de durée. La rotation reprend la prochaine nuit où la cave contient des bouteilles.
+
+Pour revenir à une date antérieure, ouvrez **Réglages → Importer la cave → Sauvegarde automatique** avec un compte administrateur. Choisissez la date, vérifiez le stock et les mouvements puis confirmez. La restauration remplace la cave entière. Les modifications postérieures à la date choisie sont perdues.
+
+Les photos restent dans Home Assistant. Wine Manager conserve les originaux utilisés par une copie, sans les dupliquer chaque nuit. L’aperçu indique les photos manquantes si des originaux ont disparu. Pour vous protéger aussi d’une panne du disque, gardez un ZIP avec les photos ou une sauvegarde complète de Home Assistant sur un autre support.
+
 Captures de Home Assistant avec une cave fictive · [Réglages sur mobile](docs/captures/sauvegarde-mobile.png) · [Aperçu sur mobile](docs/captures/restauration-mobile.png) · [Aperçu sur ordinateur](docs/captures/restauration-ordinateur.png)
 
 ## Importer Wine Tracker
@@ -135,7 +145,9 @@ Le [ZIP Wine Manager](#exporter-et-importer-la-cave) permet de transférer la ca
 
 Si un enregistrement ne peut pas être vérifié, les nouvelles écritures sont bloquées. Dans **Paramètres → Appareils et services → Wine Manager**, rechargez l’intégration. Vérifiez le dernier mouvement et le stock avant de répéter l’opération. Si le stockage est absent ou endommagé, restaurez une sauvegarde valide avant de recharger la cave.
 
-Lors d’un remplacement ou d’une annulation, Wine Manager supprime l’ancienne étiquette après confirmation de l’enregistrement, uniquement si elle est identifiée comme appartenant à cette cave et qu’aucune autre fiche ne l’utilise. Les anciennes images sans cette identification sont conservées.
+Si le panneau ne s’ouvre plus, les [sauvegardes automatiques](#sauvegardes-automatiques) se trouvent dans `wine_manager/backups/<id_entrée>/AAAA-MM-JJ.json.gz` sous le dossier de configuration. Ces copies privées contiennent les identifiants internes de cette installation. Pour rétablir uniquement le stockage de cette même cave, arrêtez Home Assistant, gardez une copie du fichier actuel s’il existe, puis décompressez la sauvegarde choisie vers `.storage/wine_manager.<id_entrée>`. Redémarrez Home Assistant et vérifiez le stock et le journal.
+
+Lors d’un remplacement ou d’une annulation, Wine Manager supprime l’ancienne étiquette après confirmation de l’enregistrement, uniquement si elle appartient à cette cave et qu’aucune fiche ni sauvegarde automatique ne l’utilise. Les anciennes images sans cette identification sont conservées.
 
 ## Navigation
 
