@@ -1,5 +1,22 @@
 # Versions de Wine Manager
 
+## 1.2.0
+
+**Mise à jour et sauvegardes**
+
+- Gardez l’entrée Wine Manager existante dans Home Assistant. La cave et les sauvegardes automatiques de la version 1.1.1 sont reprises. Les anciens imports deviennent des entrées de stock et les cadeaux restent des sorties sans dégustation.
+- **Seul le JSON v2 avec le journal actuel est accepté pour les transferts.** Le plan est toujours inclus, même avec un seul rack. Les fichiers v1 et les journaux antérieurs ne sont plus importables. Après la mise à jour, refaites un export depuis **Réglages → Outils de la cave**.
+- Au démarrage, l’intégration vérifie le journal et le stock de chaque clayette. En cas d’écart, elle laisse le stockage intact et suspend le chargement. Les annulations et la validation des fiches restaurées sont également renforcées.
+
+**Saisie et affichage**
+
+- Dans **Service et carafage**, la température et le carafage se saisissent librement dans deux champs superposés sans autocomplétion. Les conseils de carafage peuvent occuper plusieurs lignes.
+- Les panneaux repliés ne gardent plus de fond gris derrière leur titre. Dans les réglages, un espace sépare le premier champ de son en-tête.
+- La recherche réutilise le texte des fiches entre les frappes. Les exports sont plus compacts et les corrections en série laissent Home Assistant disponible.
+- La lecture d’étiquette et le complément par IA écartent les dates de dégustation sans millésime ou antérieures à celui-ci. Si vous corrigez le millésime lu, la période proposée pour l’année initiale disparaît.
+
+Dans HACS, installez la version stable `1.2.0`, puis redémarrez Home Assistant.
+
 ## 1.1.1
 
 **Réglages et sauvegardes**
