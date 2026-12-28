@@ -44,6 +44,18 @@ async def check_width(panel):
           .every(el => el.scrollWidth <= el.clientWidth + 1)""")
 
 
+async def fold_and_reopen(button):
+    """Pointer focus must not leave the header grey. Keyboard toggle still works."""
+    await expect(button).to_have_attribute("aria-expanded", "true")
+    await button.click()
+    await expect(button).to_have_attribute("aria-expanded", "false")
+    await expect(button).to_be_focused()
+    assert await button.evaluate("""button =>
+        getComputedStyle(button.parentElement).backgroundColor === "rgba(0, 0, 0, 0)" """)
+    await button.press("Enter")
+    await expect(button).to_have_attribute("aria-expanded", "true")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "width,theme", [(360, "dark"), (390, "light"), (1280, "dark"), (1440, "light")]
@@ -370,6 +382,14 @@ async def test_settings_sections(wine_server, page):
     await dialog.get_by_role("radio", name="Monogramme").check()
     await expect(save).to_be_enabled()
     await button("Cave et capteurs").click()
+    await fold_and_reopen(button("Cave et capteurs"))
+    capacity = dialog.get_by_role("spinbutton")
+    await expect(capacity).to_be_visible()
+    title, field = (
+        await button("Cave et capteurs").bounding_box(),
+        await capacity.bounding_box(),
+    )
+    assert field["y"] - title["y"] - title["height"] >= 12
     await expect(button("Affichage")).to_have_accessible_name(
         "Affichage Clayettes · Monogramme"
     )

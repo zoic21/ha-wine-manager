@@ -53,7 +53,7 @@ export function importCellar(p) {
   const { source, inspect } = restoreDialog(p, "Importer la cave", "Importer");
   const input = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   const choose = button("Choisir un fichier", () => input.click(), "outlined", "folder-open-outline");
-  const name = el("small", {}, "JSON Wine Manager · 32 Mo maximum");
+  const name = el("small", {}, "JSON Wine Manager v2 · 32 Mo maximum");
   source.append(input, choose, name);
   input.onchange = () => {
     const file = input.files[0];

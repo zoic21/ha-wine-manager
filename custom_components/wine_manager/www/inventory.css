@@ -255,6 +255,11 @@ ha-bottom-sheet .drawer{padding:16px 0 0;border-radius:var(--ha-dialog-border-ra
 .scale i{font-style:normal;color:var(--primary-color);font-size:12px;background:var(--primary-color);width:12px;height:12px;top:-3px;transform:translateX(-50%);border:2px solid var(--card-background-color)}
 .aging .dates{text-align:center;color:var(--secondary-text-color);font-size:13px}
 .wine-dialog ha-form{min-width:0}
+/* HA shares the focused header fill with its inputs. Keep the native
+   keyboard indicator on the chevron and the theme fill inside the panel. */
+.wine-dialog { --wine-field-fill: var(--input-fill-color); }
+ha-expansion-panel { --input-fill-color: transparent; }
+ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
 @container(max-width:949px){
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .plan{grid-template-columns:1fr}
@@ -339,6 +344,7 @@ ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){o
 }
 .settings-sections ha-expansion-panel { min-width: 0; line-height: 1.4; }
 .settings-sections ha-icon[slot=leading-icon] { color: var(--primary-color); flex: none; }
+.settings-sections ha-expansion-panel > :not([slot]) { padding-top: 12px; }
 .settings-sections ha-form { margin: 0 0 12px; }
 .settings-sections [slot=header] { font-size: 16px; font-weight: 600; }
 .settings-sections [slot=header] small { display: block; font-size: 13px; color: var(--secondary-text-color); font-weight: 400; }
@@ -360,6 +366,7 @@ ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){o
 }
 .label-samples input:focus-visible { opacity: 1; appearance: none; outline: 2px solid var(--primary-text-color); outline-offset: 4px; border-radius: 9px; }
 .cellar-tools h3 { margin: 8px 0 2px; color: var(--primary-color); font-size: 14px; }
+.cellar-tools small[hidden] + h3 { margin-top: 0; }
 .cellar-tools small { color: var(--secondary-text-color); }
 .cellar-tools ha-list-nav { --ha-row-item-padding-inline: 0; }
 .cellar-tools ha-list-item-button { --ha-row-item-padding-block: 6px; }

@@ -37,7 +37,7 @@ async def sample(cellar):
     await change(cellar, "add", id=key, rack=racks[5], quantity=2, price=19)
     await change(cellar, "drink", id=key, rack=racks[5], quantity=1)
     await change(cellar, "drink", id=key, rack=racks[5], quantity=1)
-    cellar.data["history"][-1]["action"] = "gift"  # Existing 1.0.0 history.
+    cellar.data["history"][-1]["action"] = "out"  # A withdrawal without a tasting.
     months = [dt_util.now().date().replace(day=1)]
     for _ in range(12):
         months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))

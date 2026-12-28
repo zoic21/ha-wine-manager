@@ -19,8 +19,8 @@ async def test_organize_restore_and_reload(wine_server, backup_client):
     session, endpoint = backup_client
     key, shelves = await example(cellar)
     before = deepcopy(cellar.data)
-    legacy = await (await session.get(endpoint)).json()
-    assert legacy["version"] == 1 and "cabinets" not in legacy
+    standard = await (await session.get(endpoint)).json()
+    assert standard["version"] == 2 and standard["cabinets"] == before["cabinets"]
     assert cellar.snapshot()["cabinets"] == [{"name": "Rack 1", "shelves": shelves}]
     layout = [
         {"name": "Gauche", "shelves": shelves[::2]},
@@ -53,7 +53,7 @@ async def test_organize_restore_and_reload(wine_server, backup_client):
         return entry.runtime_data
 
     for source in (doc, None):
-        old = await restore(legacy)
+        old = await restore(standard)
         assert old.snapshot()["cabinets"] == [{"name": "Rack 1", "shelves": shelves}]
         current = await restore(source)
         for field in ("wines", "racks", "cabinets"):

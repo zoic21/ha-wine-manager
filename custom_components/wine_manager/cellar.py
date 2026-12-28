@@ -1,8 +1,8 @@
 """One local, versioned snapshot for inventory and its movements."""
 
 import asyncio
-from collections import deque
-from datetime import date
+from collections import Counter, deque
+from datetime import date, datetime
 from operator import eq
 from pathlib import Path
 from unicodedata import normalize
@@ -17,7 +17,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .legacy import async_remove_photos
 from .nightly import NightlyBackups
 
 
@@ -32,73 +31,8 @@ class UnconfirmedWrite(HomeAssistantError):
 
 
 def has_storage(path):
-    """Before the first upgrade, even a quarantined file indicates an existing cellar."""
+    """A quarantined file still indicates an existing cellar."""
     return path.exists() or any(path.parent.glob(path.name + ".corrupt.*"))
-
-
-def without_photos(data):
-    """Drop obsolete label references from pre-upgrade stores and backups."""
-    wines = data["wines"]
-    if not any("image" in wine for wine in wines.values()):
-        return data
-    return {
-        **data,
-        "wines": {
-            key: {k: v for k, v in wine.items() if k != "image"}
-            for key, wine in wines.items()
-        },
-    }
-
-
-def valid_tasting(move, wines):
-    """Only active openings with a known wine can carry a review."""
-    if move["action"] != "drink" or "cancelled_at" in move:
-        return False
-    if not isinstance(move["wine"], str) or move["wine"] not in wines:
-        return False
-    try:
-        TASTING(move["tasting"])
-    except vol.Invalid:
-        return False
-    return True
-
-
-def valid_inventory(data):
-    """Check the stored structure without imposing today's form fields on older wines."""
-    if not isinstance(data, dict):
-        return False
-    revision = data.get("revision")
-    wines, racks, history = data.get("wines"), data.get("racks"), data.get("history")
-    return (
-        type(revision) is int
-        and revision >= 0
-        and isinstance(wines, dict)
-        and isinstance(racks, dict)
-        and isinstance(history, list)
-        and all(
-            isinstance(r, dict) and isinstance(r.get("name"), str)
-            for r in racks.values()
-        )
-        and valid_layout(data)
-        and all(
-            isinstance(w, dict)
-            and isinstance(w.get("color"), str)
-            and type(w.get("format")) in (int, float)
-            and isinstance(w.get("stock"), dict)
-            and all(
-                k in racks and type(n) is int and n > 0 for k, n in w["stock"].items()
-            )
-            for w in wines.values()
-        )
-        and all(
-            isinstance(m, dict)
-            and {"wine", "rack", "action", "revision", "user", "created"} <= m.keys()
-            and isinstance(m.get("date"), str)
-            and type(m.get("delta")) is int
-            and ("tasting" not in m or valid_tasting(m, wines))
-            for m in history
-        )
-    )
 
 
 ID = vol.Match(r"^[0-9a-f]{32}\Z")
@@ -284,16 +218,13 @@ def identity(wine):
     )
 
 
-def cabinets(data):
-    """Keep the original shelf IDs ('racks') and order in unorganised cellars."""
-    if "cabinets" in data:
-        return data["cabinets"]
-    return [{"name": "Rack 1", "shelves": list(data["racks"])}]
+def default_layout(racks=()):
+    return [{"name": "Rack 1", "shelves": list(racks)}]
 
 
 def ordered_racks(data):
     """Present shelves in plan order and qualify ambiguous locations."""
-    layout = cabinets(data)
+    layout = data["cabinets"]
     return {
         key: {
             **data["racks"][key],
@@ -309,7 +240,7 @@ def shelf_label(name):
     return f"Clayette {name}" if name.isascii() and name.isdecimal() else name
 
 
-def check_layout(racks, layout, *, legacy=False):
+def check_layout(racks, layout):
     """Each existing shelf must appear exactly once, including empty shelves."""
     remaining = set(racks)
     names = set()
@@ -324,7 +255,7 @@ def check_layout(racks, layout, *, legacy=False):
                 raise ValueError("Clayette inconnue ou déjà placée.")
             remaining.remove(key)
             raw = racks[key]["name"].strip()
-            label = normalized(raw if legacy else shelf_label(raw))
+            label = normalized(shelf_label(raw))
             if label in shelves:
                 raise ValueError(
                     f"Deux clayettes portent le même nom dans {cabinet['name']}. "
@@ -335,22 +266,12 @@ def check_layout(racks, layout, *, legacy=False):
         raise ValueError("Chaque clayette doit appartenir à un rack.")
 
 
-def valid_layout(data):
-    if "cabinets" not in data:
-        return True
-    try:
-        check_layout(data["racks"], CABINETS(data["cabinets"]))
-    except (ValueError, vol.Invalid):
-        return False
-    return True
-
-
 def set_rack(data, change):
     racks = data["racks"]
     key = change.get("id")
     if key and key not in racks:
         raise ValueError("Clayette introuvable.")
-    layout = cabinets(data)
+    layout = data["cabinets"]
     if key:
         index = next(i for i, c in enumerate(layout) if key in c["shelves"])
     else:
@@ -370,11 +291,10 @@ def set_rack(data, change):
         raise ValueError("Cette clayette contient déjà plus de bouteilles.")
     if not key:
         key = uuid4().hex
-        if "cabinets" in data:
-            # Never mutate a list shared with the last committed snapshot.
-            updated = layout.copy()
-            updated[index] = {**cabinet, "shelves": [*cabinet["shelves"], key]}
-            data["cabinets"] = updated
+        # Never mutate a list shared with the last committed snapshot.
+        updated = layout.copy()
+        updated[index] = {**cabinet, "shelves": [*cabinet["shelves"], key]}
+        data["cabinets"] = updated
     racks[key] = {"name": name, "capacity": capacity}
     return key
 
@@ -404,7 +324,8 @@ def undo(data, capacity, user_id):
     last = data["history"][-1] if data["history"] else None
     if (
         not last
-        or last["action"] == "import"
+        or "cancelled_at" in last
+        or last["action"] == "out"
         or last["revision"] != data["revision"]
         or last["user"] != user_id
     ):
@@ -414,23 +335,194 @@ def undo(data, capacity, user_id):
     move(data, last["wine"], last["rack"], -last["delta"], capacity)
     data["history"][-1] = {**last, "cancelled_at": dt_util.utcnow().isoformat()}
     if last["created"]:
+        if data["wines"][last["wine"]]["stock"]:
+            raise ValueError("Ce mouvement ne peut plus être annulé.")
         del data["wines"][last["wine"]]
 
 
-def check_wine(wines, key, wine, signatures):
+def check_wine(wine, signatures, previous=None):
     """Reuse the reference index for batch edits and backup checks."""
     if wine.get("start", 0) > wine.get("end", 9999):
         raise ValueError("La fin de garde doit suivre le début de garde.")
     signature = identity(wine)
-    if signatures is None:
-        signatures = (identity(w) for k, w in wines.items() if k != key)
-    if signature in signatures:
+    if signature != previous and signature in signatures:
         raise ValueError("Ce vin existe déjà. Complétez la référence existante.")
     return signature
 
 
-def correct(data, changes):
-    """Apply the entire reviewed selection to a private draft, or reject it."""
+RACK = vol.Schema(
+    {
+        vol.Required("name"): NAME,
+        vol.Required("capacity"): vol.Any(None, COUNT),
+    }
+)
+# Older cellars can have only a cuvée and the original meat score.
+BOTTLE = vol.Schema(
+    {
+        **{k: v for k, v in WINE.items() if k != "producer"},
+        vol.Optional("producer"): TEXT,
+        vol.Optional("score_meat"): vol.All(whole, vol.Range(min=0, max=100)),
+        vol.Required("stock"): {ID: vol.All(whole, vol.Range(min=1))},
+    }
+)
+
+
+class InventoryError(ValueError):
+    """A message safe to display without disclosing file contents."""
+
+
+def timestamp(value):
+    try:
+        if datetime.fromisoformat(value).tzinfo is None:
+            raise ValueError
+    except (ValueError, TypeError) as err:
+        raise InventoryError("Une date de la sauvegarde est invalide.") from err
+    return value
+
+
+MOVEMENT = vol.Schema(
+    {
+        vol.Required("date"): timestamp,
+        vol.Required("action"): vol.In(("add", "drink", "move", "out")),
+        vol.Required("wine"): ID,
+        vol.Required("rack"): ID,
+        vol.Optional("destination"): ID,
+        vol.Required("delta"): whole,
+        vol.Required("created"): bool,
+        vol.Optional("price"): positive_number,
+        vol.Optional("cancelled_at"): timestamp,
+        vol.Optional("tasting"): TASTING,
+    }
+)
+
+
+STORED_MOVEMENT = MOVEMENT.extend(
+    {vol.Required("user"): vol.Any(None, str), vol.Required("revision"): whole}
+)
+
+
+def check_history(history, stock, wines, racks, schema):
+    """Reconcile the log with each location, including empty and cancelled wines."""
+    balances = Counter()
+    for move in history:
+        schema(move)
+        key, rack, delta = move["wine"], move["rack"], move["delta"]
+        COUNT(abs(delta))
+        if move["created"] and delta < 0:
+            raise ValueError
+        if (delta > 0) != (move["action"] == "add"):
+            raise ValueError
+        destination = move.get("destination")
+        if move["action"] == "move":
+            if destination not in racks or destination == rack:
+                raise ValueError
+        elif destination is not None:
+            raise ValueError
+        if "tasting" in move and (move["action"] != "drink" or "cancelled_at" in move):
+            raise ValueError
+        if "cancelled_at" in move:
+            continue
+        if key not in wines or rack not in racks:
+            raise ValueError
+        balances[key, rack] += delta
+        if balances[key, rack] < 0:
+            raise ValueError
+        if destination:
+            balances[key, destination] -= delta
+    if balances != stock:
+        raise InventoryError(
+            "Les mouvements ne correspondent pas au stock par clayette."
+        )
+
+
+def check_inventory(data, capacity=None, *, stored=False):
+    """Reconcile the same stock, layout and movements at load, export and restore."""
+    if stored and whole(data["revision"]) < 0:
+        raise ValueError
+    wines, racks, history = data["wines"], data["racks"], data["history"]
+    if not isinstance(history, list):
+        raise TypeError
+    signatures = set()
+    for key, rack in racks.items():
+        ID(key)
+        RACK(rack)
+    check_layout(racks, CABINETS(data["cabinets"]))
+    stock, occupied = Counter(), Counter()
+    updated = {}
+    for key, wine in wines.items():
+        ID(key)
+        fields = BOTTLE(wine)
+        if "format" not in wine or not (fields.get("producer") or fields.get("wine")):
+            raise ValueError
+        if fields.get("country") != wine.get("country"):
+            updated[key] = {**wine, "country": fields["country"]}
+        signatures.add(check_wine(wine, signatures))
+        for rack, count in wine["stock"].items():
+            stock[key, rack] = count
+            occupied[rack] += count
+            limit = racks[rack]["capacity"]
+            if limit and occupied[rack] > limit:
+                raise InventoryError("Une clayette dépasse sa capacité.")
+    if capacity and occupied.total() > capacity:
+        raise InventoryError(
+            "Le stock dépasse la capacité de la cave. Vérifiez les réglages."
+        )
+    check_history(history, stock, wines, racks, STORED_MOVEMENT if stored else MOVEMENT)
+    return {**data, "wines": wines | updated} if updated else data
+
+
+def local_inventory(data, capacity=None):
+    """Upgrade an installed 1.1.1 cellar or its private snapshot before validation."""
+    if "cabinets" not in data:
+        data = {**data, "cabinets": default_layout(data["racks"])}
+    history = None
+    for index, event in enumerate(data["history"]):
+        action = event["action"]
+        if action not in ("import", "gift") and "source" not in event:
+            continue
+        if history is None:
+            history = data["history"].copy()
+        # A gift was a stock withdrawal, never a tasting. Historical imports
+        # are ordinary entries and must not become undoable after conversion.
+        move = event.copy()
+        move.pop("source", None)
+        if action in ("gift", "import"):
+            move.update(action="out" if action == "gift" else "add", revision=0)
+        history[index] = move
+    if history is not None:
+        data = {**data, "history": history}
+    return check_inventory(data, capacity, stored=True)
+
+
+def valid_inventory(data):
+    """Return a checked snapshot, or None without changing a damaged store."""
+    try:
+        return local_inventory(data)
+    except (
+        AttributeError,
+        KeyError,
+        TypeError,
+        ValueError,
+        OverflowError,
+        vol.Invalid,
+    ):
+        return None
+
+
+def update_fields(wines, key, fields, signatures):
+    """Update a reference and its index together, only after all checks pass."""
+    previous = identity(wines[key])
+    wine = {**wines[key], **fields}
+    signature = check_wine(wine, signatures, previous)
+    if signature != previous:
+        signatures.remove(previous)
+        signatures.add(signature)
+    wines[key] = wine
+
+
+def correct(data, change):
+    """Validate and apply the entire reviewed selection off the event loop."""
+    changes = CHANGE(change)["changes"]
     wines = data["wines"]
     signatures = {identity(w) for w in wines.values()}
     for key, fields in changes.items():
@@ -444,14 +536,10 @@ def correct(data, changes):
         for field in ("country", "wine"):
             if field in fields and old.get(field) and old[field] != fields[field]:
                 raise ValueError("Le pays ou la cuvée est déjà renseigné.")
-        wine = {**old, **fields}
-        signatures.discard(identity(old))
-        edit = {"action": "edit", "id": key, "wine": wine}
-        apply(data, edit, None, None, signatures=signatures)
-        signatures.add(identity(wine))
+        update_fields(wines, key, fields, signatures)
 
 
-def apply(data, change, capacity, user_id, *, signatures=None):
+def apply(data, change, capacity, user_id):
     """Update a private copy. Publish only after all checks and the write succeed."""
     action = change["action"]
     wines = data["wines"]
@@ -485,10 +573,10 @@ def apply(data, change, capacity, user_id, *, signatures=None):
         return
     if action in ("create", "edit"):
         wine = change["wine"]
-        check_wine(wines, key, wine, signatures)
+        check_wine(wine, (identity(w) for k, w in wines.items() if k != key))
         if action == "edit":
-            # Older versions recorded an undated review and a purchase date.
-            for field in ("rating", "notes", "purchase_date"):
+            # Keep historical fields that are no longer in the editor.
+            for field in ("rating", "notes", "purchase_date", "score_meat"):
                 if field in wines[key]:
                     wine.setdefault(field, wines[key][field])
             wines[key] = {**wine, "stock": wines[key]["stock"]}
@@ -559,41 +647,35 @@ class Cellar:
     async def load(self):
         initialized = self.entry.data.get("initialized")
         data = await self.store.async_load()
-        fresh = data is None
         if (
-            fresh
+            data is None
             and not initialized
             and not await self.hass.async_add_executor_job(
                 has_storage, Path(self.store.path)
             )
         ):
-            data = {"revision": 0, "wines": {}, "racks": {}, "history": []}
+            data = {
+                "revision": 0,
+                "wines": {},
+                "racks": {},
+                "cabinets": default_layout(),
+                "history": [],
+            }
             await self._persist(data, None)
-        if not await self.hass.async_add_executor_job(valid_inventory, data):
+        clean = await self.hass.async_add_executor_job(valid_inventory, data)
+        if clean is None:
             raise ConfigEntryError(
                 "Stockage de la cave absent ou invalide. Restaurez une sauvegarde "
                 "de Home Assistant avant de recharger Wine Manager."
             )
-        clean = await self.hass.async_add_executor_job(without_photos, data)
         if clean is not data:
             await self._persist(clean, data)
-        # A previous dev build already removed the links, but left the files.
-        if (
-            not initialized
-            or not self.entry.data.get("photos_cleaned")
-            or clean is not data
-        ):
-            cleaned = fresh or await async_remove_photos(self.hass, self.entry, data)
+        if not initialized:
             self.hass.config_entries.async_update_entry(
-                self.entry,
-                data={
-                    **self.entry.data,
-                    "initialized": True,
-                    "photos_cleaned": cleaned,
-                },
+                self.entry, data={**self.entry.data, "initialized": True}
             )
         self._ratings = await self.hass.async_add_executor_job(
-            tasting_summary, data["history"]
+            tasting_summary, clean["history"]
         )
         self.data = clean
         self.uncertain = False
@@ -611,7 +693,7 @@ class Cellar:
         return {
             "revision": self.data["revision"],
             "wines": wines,
-            "cabinets": cabinets(self.data),
+            "cabinets": self.data["cabinets"],
             "racks": ordered_racks(self.data),
             "movements": len(self.data["history"]),
         }
@@ -656,16 +738,14 @@ class Cellar:
                 raise ValueError("Relancez l’estimation du profil gustatif.")
 
     async def update(self, revision, change, user_id):
-        change = CHANGE(change)
         async with self.lock:
             candidate = self.draft(revision)
-            if change["action"] in ("create", "edit"):
-                self.check_profile(change, user_id)
-            if change["action"] == "correct":
-                await self.hass.async_add_executor_job(
-                    correct, candidate, change["changes"]
-                )
+            if change.get("action") == "correct":
+                await self.hass.async_add_executor_job(correct, candidate, change)
             else:
+                change = CHANGE(change)
+                if change["action"] in ("create", "edit"):
+                    self.check_profile(change, user_id)
                 apply(candidate, change, self.entry.options.get("capacity"), user_id)
             return await self.commit(
                 candidate, refresh_ratings=change["action"] == "taste"

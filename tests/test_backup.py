@@ -16,7 +16,6 @@ from test_scan import SOURCE
 async def populated(cellar):
     key, racks = await example(cellar)
     await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
-    cellar.data["history"][-1]["action"] = "gift"  # Legacy 1.0.0 backup.
     await change(cellar, "add", id=key, rack=racks[1], quantity=1, price=14.75)
     await change(
         cellar, "create", rack=racks[2], wine=dict(WINE, vintage=2016), quantity=1
@@ -32,10 +31,6 @@ async def test_roundtrip(wine_server, backup_client):
     session, endpoint = backup_client
     cellar = entry.runtime_data
     key, racks = await populated(cellar)
-    # Older JSON backups can contain imported stock with its original reference.
-    cellar.data["history"][0].update(
-        action="import", source={"producer": "Clos Val", "color": "Rouge", "format": 75}
-    )
     await change(
         cellar, "move", id=key, rack=racks[1], destination=racks[3], quantity=1
     )
@@ -54,7 +49,7 @@ async def test_roundtrip(wine_server, backup_client):
     raw = await response.read()
     assert response.headers["Content-Disposition"].endswith('.json"')
     doc = json.loads(raw)
-    assert doc["version"] == 1 and doc["format"] == "wine_manager"
+    assert doc["version"] == 2 and doc["format"] == "wine_manager"
     assert doc["wines"][key]["source_url"] == SOURCE
     assert all("image" not in wine for wine in doc["wines"].values())
     assert all("user" not in move and "revision" not in move for move in doc["history"])
@@ -109,7 +104,13 @@ async def test_invalid_export_preserves_cave(wine_server, backup_client, monkeyp
         b"{}",
         b'{"wines": [42]}',
         json.dumps({"format": "foreign", "wines": {}}).encode(),
-        json.dumps(dict(doc, version=2)),
+        json.dumps(dict(doc, version=1)),
+        json.dumps(dict(doc, version=3)),
+        json.dumps({k: v for k, v in doc.items() if k != "cabinets"}),
+        json.dumps({k: v for k, v in dict(doc, version=1).items() if k != "cabinets"}),
+        json.dumps(dict(doc, history=[dict(doc["history"][0], action="import")])),
+        json.dumps(dict(doc, history=[dict(doc["history"][0], source=WINE)])),
+        json.dumps(dict(doc, wines={key: dict(wine, image="old.jpg")})),
         json.dumps(dict(doc, history=[])),
         json.dumps(dict(doc, history=[dict(doc["history"][0], tasting={"rating": 4})])),
         json.dumps(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
@@ -141,31 +142,44 @@ async def test_invalid_export_preserves_cave(wine_server, backup_client, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_legacy_images_never_reach_panel_or_export(wine_server, backup_client):
+async def test_existing_journal_is_upgraded_only_in_local_storage(
+    wine_server, backup_client
+):
     hass, entry, _ = wine_server
     session, endpoint = backup_client
     cellar = entry.runtime_data
-    key, _ = await populated(cellar)
-    saved = deepcopy(cellar.data)
-    legacy = deepcopy(saved)
-    for wine in legacy["wines"].values():
-        wine["image"] = "1" * 32
-    await cellar.store.async_save(legacy)
+    await change(cellar, "create", wine=WINE, quantity=5)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "drink", id=key, rack=rack, quantity=2)
+    original = await cellar.store.async_load()
+    original["history"][0].update(action="import", source=WINE)
+    original["history"][1].update(action="gift")
+    await cellar.store.async_save(original)
     assert await hass.config_entries.async_reload(entry.entry_id)
     cellar = entry.runtime_data
-    assert cellar.snapshot()["wines"] == saved["wines"]
-    assert cellar.data == saved == await cellar.store.async_load()
+    assert cellar.data["wines"] == original["wines"]
+    assert cellar.data["wines"][key]["stock"] == {rack: 3}
+    assert [m["action"] for m in cellar.data["history"]] == ["add", "out"]
+    assert [m["date"] for m in cellar.data["history"]] == [
+        m["date"] for m in original["history"]
+    ]
+    assert cellar.data == await cellar.store.async_load()
+    with pytest.raises(ValueError, match="annulé"):
+        await change(cellar, "undo")
+    with pytest.raises(ValueError, match="notée"):
+        await change(cellar, "taste", id=key, movement=1, tasting={"rating": 4})
     with pytest.raises(vol.Invalid):
         await change(cellar, "edit", id=key, wine=dict(WINE, image="1" * 32))
     doc = await (await session.get(endpoint)).json()
-    assert doc["wines"] == saved["wines"]
-    doc["wines"][key]["image"] = f"photos/{key}.jpg"
-    url = f"{endpoint}?revision={saved['revision']}"
+    assert doc["version"] == 2 and "source" not in doc["history"][0]
+    url = f"{endpoint}?revision={cellar.data['revision']}&action=replace"
+    for index, action in enumerate(("import", "gift")):
+        old = deepcopy(doc)
+        old["history"][index]["action"] = action
+        assert (await session.post(url, json=old)).status == 400
     assert (await session.post(url, json=doc)).status == 200
-    assert cellar.data == saved
-    assert (await session.post(url + "&action=replace", json=doc)).status == 200
-    assert cellar.data["wines"] == saved["wines"]
-    assert await cellar.store.async_load() == cellar.data
+    assert cellar.data["wines"] == original["wines"]
 
 
 @pytest.mark.asyncio
@@ -174,8 +188,8 @@ async def test_upgrade_preserves_original_if_write_fails(wine_server, monkeypatc
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=2)
     legacy = await cellar.store.async_load()
-    (wine,) = legacy["wines"].values()
-    wine["image"] = "a" * 32
+    layout = legacy.pop("cabinets")
+    legacy["history"][0].update(action="import", source=WINE)
     await cellar.store.async_save(legacy)
     with monkeypatch.context() as patch:
         patch.setattr(cellar.store, "async_save", AsyncMock(side_effect=OSError))
@@ -183,8 +197,12 @@ async def test_upgrade_preserves_original_if_write_fails(wine_server, monkeypatc
             await cellar.load()
         assert await cellar.store.async_load() == legacy
     await cellar.load()
-    assert "image" not in next(iter(cellar.data["wines"].values()))
-    assert cellar.data["history"] == legacy["history"]
+    assert cellar.data["cabinets"] == layout
+    assert cellar.data["wines"] == legacy["wines"]
+    assert cellar.data["history"][0]["action"] == "add"
+    assert cellar.data == await cellar.store.async_load()
+    with pytest.raises(ValueError, match="annulé"):
+        await change(cellar, "undo")
     with monkeypatch.context() as patch:
         save = AsyncMock()
         patch.setattr(cellar.store, "async_save", save)
@@ -199,7 +217,13 @@ async def test_restore_empty_and_capacity(wine_server, backup_client):
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=3)
     raw = await (await session.get(endpoint)).read()
-    empty = dict(cellar.data, history=[], racks={}, wines={})
+    empty = dict(
+        cellar.data,
+        history=[],
+        racks={},
+        wines={},
+        cabinets=[{"name": "Rack 1", "shelves": []}],
+    )
     async with cellar.lock:
         await cellar.commit(empty)
     hass.config_entries.async_update_entry(entry, options={"capacity": 2})
@@ -308,3 +332,51 @@ async def test_backup_panel(wine_server, page):
     await expect(dialog).to_have_count(0)
     await expect(panel.locator(".totals strong").first).to_have_text("3")
     assert cellar.data["revision"] == 3
+
+
+@pytest.mark.asyncio
+async def test_restore_keeps_validated_country_and_requires_a_name(
+    wine_server, backup_client
+):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    session, endpoint = backup_client
+    await change(cellar, "create", wine=WINE, quantity=2)
+    original = cellar.data
+    doc = await (await session.get(endpoint)).json()
+    key = next(iter(doc["wines"]))
+    url = endpoint + "?revision=1&action=replace"
+    doc["wines"][key].update(producer="   ", wine="  ")
+    assert (await session.post(url, json=doc)).status == 400
+    assert await cellar.store.async_load() == original
+    doc["wines"][key].update(producer="Domaine du Val", country=" fr ", score_meat=73)
+    assert (await session.post(url, json=doc)).status == 200
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    assert cellar.snapshot()["wines"][key]["country"] == "FR"
+    assert (await cellar.store.async_load())["wines"][key]["country"] == "FR"
+    await change(cellar, "edit", id=key, wine={**WINE, "country": "FR", "price": 28})
+    assert (await (await session.get(endpoint)).json())["wines"][key][
+        "score_meat"
+    ] == 73
+
+
+@pytest.mark.asyncio
+async def test_empty_plan_still_needs_confirmation_if_customized(
+    wine_server, backup_client
+):
+    _, entry, _ = wine_server
+    session, endpoint = backup_client
+    cellar = entry.runtime_data
+    doc = await (await session.get(endpoint)).json()
+    assert doc["version"] == 2 and doc["cabinets"] == [
+        {"name": "Rack 1", "shelves": []}
+    ]
+    assert not (await (await session.post(endpoint + "?revision=0", json=doc)).json())[
+        "replace"
+    ]
+    await change(cellar, "layout", cabinets=[{"name": "Mes vins", "shelves": []}])
+    assert (
+        await session.post(endpoint + "?revision=1&action=restore", json=doc)
+    ).status == 400
+    assert cellar.data["cabinets"][0]["name"] == "Mes vins"

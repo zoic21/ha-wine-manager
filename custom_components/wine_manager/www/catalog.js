@@ -172,8 +172,6 @@ const presets = {
     "Tempranillo",
     "Viognier",
   ],
-  service: ["6–8 °C", "8–10 °C", "10–12 °C", "12–14 °C", "14–16 °C", "16–18 °C"],
-  decant: ["Sans carafage", "15 min", "30 min", "1 h", "2 h", "3 h"],
   pairing: [
     "Apéritif",
     "Charcuterie",

@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from .cellar import PROFILE, SCORES, UnconfirmedWrite, apply, identity
+from .cellar import PROFILE, SCORES, UnconfirmedWrite, identity, update_fields
 from .scan import (
     COMPLETABLE,
     DESCRIPTORS,
@@ -50,12 +50,7 @@ async def suggest(hass, entity, context, wine, keys, period):
     if period:
         start = values.pop("start", None)
         end = values.pop("end", None)
-        if (
-            start
-            and end
-            and wine["vintage"] <= start <= end
-            and (start, end) != (wine.get("start"), wine.get("end"))
-        ):
+        if start and end and (start, end) != (wine.get("start"), wine.get("end")):
             changes.update(start=start, end=end)
     for key, value in values.items():
         if isinstance(value, str) and value.casefold() in {
@@ -73,6 +68,24 @@ async def suggest(hass, entity, context, wine, keys, period):
         if value != wine.get(key):
             changes[key] = value
     return changes
+
+
+def apply_suggestions(wines, pending):
+    """Prepare a batch off the event loop, independent of the live inventory."""
+    signatures = {identity(w) for w in wines.values()}
+    updated = 0
+    for key, (original, values) in pending.items():
+        # Edits, movements and restores replace records. Never apply a stale answer.
+        if wines.get(key) is not original or not (
+            original.get("producer") or values.get("producer")
+        ):
+            continue
+        try:
+            update_fields(wines, key, values, signatures)
+        except ValueError:  # Duplicate or invalid drinking window.
+            continue
+        updated += 1
+    return updated
 
 
 class Completion:
@@ -97,7 +110,11 @@ class Completion:
                 for wine, values in self.pending.values()
             ]
         elif not status["running"]:
-            wines = [w for w in data["wines"].values() if groups and targets(w, groups)]
+            wines = (
+                [w for w in data["wines"].values() if targets(w, groups)]
+                if groups
+                else []
+            )
             status.update(
                 revision=data["revision"],
                 available=len(wines),
@@ -169,13 +186,13 @@ class Completion:
                 progress["done"] += 1
                 # Avoid writing and broadcasting the entire cellar for every wine.
                 if not review and pending and progress["done"] % 10 == 0:
-                    await self._save(pending, context.user_id)
+                    await self._save(pending)
                     pending.clear()
             if review and pending:
                 self.token = uuid4().hex
                 self.pending = pending
             elif pending:
-                await self._save(pending, context.user_id)
+                await self._save(pending)
         except UnconfirmedWrite as err:
             progress["error"] = str(err)
         except (ValueError, OSError):
@@ -184,47 +201,30 @@ class Completion:
             progress.pop("current", None)
             progress["running"] = False
 
-    async def resolve(self, token, user_id, save):
+    async def resolve(self, token, save):
         """Only apply the server-side suggestions bound to this preview."""
         async with self.cellar.lock:
             if token != self.token or not self.pending:
                 return
             if save:
-                await self._save_locked(self.pending, user_id)
+                await self._save_locked(self.pending)
             else:
                 self.progress = {"running": False}
             self.pending = {}
             self.token = uuid4().hex
 
-    async def _save(self, pending, user_id):
+    async def _save(self, pending):
         cellar = self.cellar
         async with cellar.lock:
-            await self._save_locked(pending, user_id)
+            await self._save_locked(pending)
 
-    async def _save_locked(self, pending, user_id):
+    async def _save_locked(self, pending):
         cellar = self.cellar
         data = cellar.draft(cellar.data["revision"])
-        signatures = {identity(w) for w in data["wines"].values()}
-        updated = skipped = 0
-        for key, (original, values) in pending.items():
-            # Edits, movements and restores replace records. Never apply a stale answer.
-            if data["wines"].get(key) is not original:
-                skipped += 1
-                continue
-            wine = {**original, **values}
-            if not wine.get("producer"):
-                skipped += 1
-                continue
-            signatures.discard(identity(original))
-            change = {"action": "edit", "id": key, "wine": wine}
-            try:
-                apply(data, change, None, user_id, signatures=signatures)
-            except ValueError:  # Duplicate or invalid drinking window.
-                skipped += 1
-            else:
-                updated += 1
-            signatures.add(identity(data["wines"][key]))
+        updated = await cellar.hass.async_add_executor_job(
+            apply_suggestions, data["wines"], pending
+        )
         if updated:
             await cellar.commit(data, refresh_ratings=False)
             self.progress["updated"] += updated
-        self.progress["skipped"] += skipped
+        self.progress["skipped"] += len(pending) - updated

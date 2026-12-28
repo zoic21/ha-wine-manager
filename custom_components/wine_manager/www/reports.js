@@ -182,7 +182,7 @@ export function historyPage(p) {
       ),
     );
     count.textContent = total + " au total";
-    const actions = { add: "Entrée", import: "Import", drink: "Dégustation", gift: "Cadeau", move: "Déplacement" };
+    const actions = { add: "Entrée", drink: "Dégustation", out: "Cadeau", move: "Déplacement" };
     const movements = el("ha-list-nav", { ariaLabel: "Mouvements" });
     for (const item of items) {
       const rack = rackName(p.data.racks[item.rack]);

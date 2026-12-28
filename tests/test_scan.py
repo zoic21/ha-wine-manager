@@ -13,7 +13,7 @@ from homeassistant.setup import async_setup_component
 from PIL import Image
 from playwright.async_api import expect
 from test_cellar import WINE, change, example
-from test_panel import check_width, open_panel
+from test_panel import check_width, fold_and_reopen, open_panel
 
 SOURCE = "https://domaine-des-rives.example/fiches/les-roches-2021.pdf?lang=fr&v=2"
 ROCHES = {
@@ -256,6 +256,7 @@ async def test_scan_new_reference(wine_server, reader, page):
     await page.get_by_role("option", name="Vallée du Rhône", exact=True).click()
     await expect(dialog.locator("img, canvas, input[type=file]")).to_have_count(0)
     await dialog.get_by_role("button", name="Suggestions de l’IA").click()
+    await fold_and_reopen(dialog.get_by_role("button", name="Suggestions de l’IA"))
     await expect(dialog.locator(".scan-suggestions")).to_contain_text("96 %")
     await dialog.locator(".scan-suggestions ha-switch").click()
     await dialog.locator("ha-control-number-buttons").get_by_role("button").last.click()
@@ -409,7 +410,11 @@ async def test_scan_uncertain_vintage(wine_server, reader, page):
     await box.get_by_role("button", name="Confirmer").click()
     await box.get_by_role("button", name="Compléter ce stock").click()
     await box.get_by_role("button", name="Corriger la lecture").click()
+    advice = box.locator(".scan-suggestions")
+    await expect(advice).to_contain_text("Début de garde")
     await box.get_by_role("spinbutton", name="Millésime").fill("2024")
+    await expect(advice).not_to_contain_text("Début de garde")
+    await expect(advice).not_to_contain_text("Fin de garde")
     await expect(box.locator(".scan-matches")).to_be_empty()
     await box.get_by_role("button", name="Domaine *", exact=True).click()
     await page.get_by_role("option", name="Domaine des Pins").click()
@@ -740,6 +745,7 @@ async def test_complete_reference(wine_server, reader, page):
     review = dialog.locator(".complete-wine ha-expansion-panel")
     await expect(review.get_by_role("button", name="À vérifier")).to_be_visible()
     await review.get_by_role("button", name="À vérifier").click()
+    await fold_and_reopen(review.get_by_role("button", name="À vérifier"))
     await expect(review.locator("small")).to_contain_text("Profil gustatif")
     await expect(review.locator("small")).to_contain_text("Cépages")
     await expect(review.locator("small")).to_contain_text("Source")

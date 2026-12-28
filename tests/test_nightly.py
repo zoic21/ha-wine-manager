@@ -172,7 +172,7 @@ async def test_bad_copy_does_not_block_an_older_restore(wine_server, backup_clie
 
 
 @pytest.mark.asyncio
-async def test_legacy_night_restores_without_images(wine_server, backup_client):
+async def test_private_snapshot_without_a_plan(wine_server, backup_client):
     import json
 
     _, entry, _ = wine_server
@@ -183,12 +183,15 @@ async def test_legacy_night_restores_without_images(wine_server, backup_client):
     path = cellar.backups.folder / "2026-12-21.json.gz"
     doc = json.loads(gzip.decompress(path.read_bytes()))
     assert doc["data"]["wines"] == cellar.data["wines"]
-    doc["data"]["wines"][key]["image"] = "a" * 32
+    layout = doc["data"].pop("cabinets")
+    doc["data"]["history"][0].update(action="import", source=WINE)
     path.write_bytes(gzip.compress(json.dumps(doc).encode()))
     url = f"{endpoint}?day=2026-12-21&action=replace&revision={cellar.data['revision']}"
     result = await session.post(url)
     assert result.status == 200 and "photos" not in await result.json()
-    assert "image" not in cellar.data["wines"][key]
+    assert cellar.data["wines"][key] == doc["data"]["wines"][key]
+    assert cellar.data["history"][0]["action"] == "add"
+    assert cellar.data["cabinets"] == layout
     assert cellar.data == await cellar.store.async_load()
     for i in (1, 2, 3):
         await night(cellar, i)

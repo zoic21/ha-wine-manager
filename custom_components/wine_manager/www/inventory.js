@@ -129,18 +129,19 @@ export function countStock(wines) {
   return { total, byRack, availableColors };
 }
 
-export function maturity(w) {
-  if (w.end && w.end <= year()) return 1;
-  if (w.start > year()) return 3;
+export function maturity(w, currentYear = year()) {
+  if (w.end && w.end <= currentYear) return 1;
+  if (w.start > currentYear) return 3;
   return w.start || w.end ? 2 : 4;
 }
 
 export function maturityCounts(wines) {
+  const currentYear = year();
   const counts = periods.map(() => 0);
   for (const [, wine] of wines) {
     const n = quantity(wine);
     counts[0] += n;
-    counts[maturity(wine)] += n;
+    counts[maturity(wine, currentYear)] += n;
   }
   return counts;
 }
@@ -213,6 +214,7 @@ function card(p, [id, w]) {
   const name = join(shortTitle(w), w.color);
   const locations = p.locations(w.stock);
   const position = locations.map((k) => rackName(p.data.racks[k])).join(", ");
+  const stage = maturity(w);
   const condensed = position.replaceAll("Clayette ", "Cl. ").replaceAll(", Cl. ", " et ");
   const item = el("ha-card", { className: "wine" });
   item.dataset.id = id;
@@ -230,7 +232,7 @@ function card(p, [id, w]) {
       el(
         "span",
         { className: "mobile-meta" },
-        el("span", { className: "stage" + maturity(w) }, periods[maturity(w)]),
+        el("span", { className: "stage" + stage }, periods[stage]),
         condensed ? " · " + condensed : "",
       ),
     ),
@@ -265,23 +267,24 @@ function card(p, [id, w]) {
   return item;
 }
 
-export function matches(w, q) {
-  return (
-    !q ||
-    norm(
-      [
-        title(w),
-        w.area,
-        w.region,
-        countryName(w.country),
-        w.classification,
-        w.grapes,
-        w.aromas,
-        w.color,
-        w.format + " cl",
-      ].join(" "),
-    ).includes(norm(q))
-  );
+// Each inventory update replaces the wine objects. Weak keys release the old
+// search text along with the corresponding snapshot, including after a restore.
+const searchText = new WeakMap();
+
+export function searchWines(wines, query, filters = {}) {
+  const term = norm(query || "");
+  return Object.entries(wines).filter(([, w]) => {
+    if (!quantity(w) || (filters.color && filters.color !== w.color)) return false;
+    if (filters.incomplete && !missingFields(w).length) return false;
+    if (!term) return true;
+    if (!searchText.has(w)) {
+      searchText.set(w, norm([
+        title(w), w.area, w.region, countryName(w.country), w.classification,
+        w.grapes, w.aromas, w.color, w.format + " cl",
+      ].join(" ")));
+    }
+    return searchText.get(w).includes(term);
+  });
 }
 
 function missingFields(w) {
@@ -357,13 +360,7 @@ function showWines(p, visible) {
 
 export function results(p) {
   const f = p.filters;
-  const matchesSearch = Object.entries(p.data.wines).filter(
-    ([, w]) =>
-      quantity(w) &&
-      matches(w, p.search) &&
-      (!f.incomplete || missingFields(w).length) &&
-      (!f.color || f.color === w.color),
-  );
+  const matchesSearch = searchWines(p.data.wines, p.search, f);
   // The maturity shortcuts narrow the results, but keep the other totals visible.
   const counts = maturityCounts(matchesSearch);
   p.main.querySelectorAll(".totals strong").forEach((counter, i) => {

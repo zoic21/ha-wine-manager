@@ -23,7 +23,7 @@ import {
   orders,
   description,
   winePreview,
-  matches,
+  searchWines,
   countStock,
   bottles,
   quantity,
@@ -483,7 +483,7 @@ class WineManagerPanel extends HTMLElement {
     const list = el("ha-list-nav", { className: "matches", ariaLabel: "Vins en cave" });
     dialog.append(list);
     const refresh = (page = 0) => {
-      const wines = Object.entries(this.data.wines).filter(([, w]) => quantity(w) && matches(w, form.data.query));
+      const wines = searchWines(this.data.wines, form.data.query);
       const pages = Math.ceil(wines.length / limit);
       page = Math.min(page, Math.max(0, pages - 1));
       if (pages > 1) {

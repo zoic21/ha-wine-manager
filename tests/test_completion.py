@@ -370,7 +370,7 @@ async def test_incomplete_windows_and_combined_fields(wine_server, reader):
     assert SOURCE not in task.instructions and WINE["service"] not in task.instructions
     assert status["preview"][0]["after"] == changed
     assert status["preview"][0]["before"]["score_fish"] == 0
-    await job.resolve(status["token"], "owner", True)
+    await job.resolve(status["token"], True)
     assert next(iter(cellar.data["wines"].values())) == {
         **next(iter(old["wines"].values())),
         **changed,
@@ -398,7 +398,7 @@ async def test_stopped_review_never_saves_or_survives_reload(wine_server, reader
     assert await hass.config_entries.async_reload(entry.entry_id)
     new = entry.runtime_data
     assert "preview" not in new.completion.status()
-    await new.completion.resolve(status["token"], "owner", True)
+    await new.completion.resolve(status["token"], True)
     assert new.data == original
 
 
@@ -442,7 +442,7 @@ async def test_combined_review_is_bound_to_the_run_and_original_wines(
         "start": 2026,
         "end": 2031,
     }
-    await job.resolve(running, "owner", True)
+    await job.resolve(running, True)
     job.start(old["revision"], token, Context(), groups)
     assert len(reader.calls) == 11 and job.status() == status
     key = next(iter(old["wines"]))
@@ -455,11 +455,32 @@ async def test_combined_review_is_bound_to_the_run_and_original_wines(
     with monkeypatch.context() as patch:
         patch.setattr(cellar.store, "async_save", fail_save)
         with pytest.raises(OSError):
-            await job.resolve(token, "owner", True)
+            await job.resolve(token, True)
     assert cellar.data is edited and job.status() == status
-    await asyncio.gather(*(job.resolve(token, "owner", True) for _ in range(2)))
+    await asyncio.gather(*(job.resolve(token, True) for _ in range(2)))
     assert job.status()["skipped"] == 1 and job.status()["updated"] == 10
     assert "preview" not in job.status()
     assert cellar.data["revision"] == edited["revision"] + 1
     assert cellar.data["wines"][key] == edited["wines"][key]
     assert len(reader.calls) == 11
+
+
+@pytest.mark.asyncio
+async def test_missing_fields_never_save_a_window_before_the_vintage(
+    wine_server, reader
+):
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(
+        cellar,
+        "create",
+        wine={"producer": "Domaine", "vintage": 2023, "color": "Rouge"},
+        quantity=1,
+    )
+    job = cellar.completion
+    reader.result = {"start": 2010, "end": 2014, "region": "Bordeaux"}
+    job.start(cellar.data["revision"], job.token, Context(), ["missing"])
+    await wait_until(lambda: not job.progress["running"])
+    (wine,) = cellar.data["wines"].values()
+    assert wine["region"] == "Bordeaux"
+    assert "start" not in wine and "end" not in wine

@@ -317,9 +317,7 @@ async def complete_all(hass, connection, msg):
             job.stop(token)
         elif msg["action"] in ("apply", "discard"):
             await asyncio.shield(
-                hass.async_create_task(
-                    job.resolve(token, connection.user.id, msg["action"] == "apply")
-                )
+                hass.async_create_task(job.resolve(token, msg["action"] == "apply"))
             )
     except OSError:
         connection.send_error(

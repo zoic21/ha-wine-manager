@@ -93,7 +93,7 @@ def field_value(key, value):
     return WINE[key](value)
 
 
-def validated_values(data, keys):
+def validated_values(data, keys, *, vintage=None):
     """Keep only valid individual fields. Never accept stock or personal data."""
     if not isinstance(data, dict):
         data = {}
@@ -108,8 +108,11 @@ def validated_values(data, keys):
             continue
         if value or key in RATINGS:
             values[key] = value
-    if values.get("start", 0) > values.get("end", 9999):
-        del values["start"], values["end"]
+    vintage = values.get("vintage", vintage)
+    start = values.get("start", vintage)
+    if not vintage or not vintage <= start <= values.get("end", 9999):
+        for key in PERIOD:
+            values.pop(key, None)
     return values
 
 
@@ -221,7 +224,11 @@ async def _estimate(hass, entity, context, profile, complete, keys):
     instructions = COMPLETE if complete else SCORE_INSTRUCTIONS
     if keys is None:
         candidates = COMPLETABLE if complete else SCORES
-        keys = tuple(k for k in candidates if k not in profile)
+        keys = tuple(
+            k
+            for k in candidates
+            if k not in profile and (k not in PERIOD or profile.get("vintage"))
+        )
     elif keys == PERIOD:
         instructions = DRINKING_WINDOW
     elif all(k in keys for k in PERIOD):
@@ -244,7 +251,7 @@ async def _estimate(hass, entity, context, profile, complete, keys):
         structure=vol.Schema({vol.Optional(k): str for k in keys}),
         context=context,
     )
-    values = validated_values(result.data, keys)
+    values = validated_values(result.data, keys, vintage=profile.get("vintage"))
     if "source_url" in values:
         # A domain's home page alone doesn't identify a wine.
         source = urlsplit(values["source_url"])

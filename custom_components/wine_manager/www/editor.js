@@ -88,8 +88,12 @@ export function wineEditor(p, box, id, rack) {
   const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
   const status = el("small", { ariaLive: "polite" },
     "Sous 50 %, le vin est écarté pour ce plat. Laissez vide pour le choix automatique.");
+  const summary = el("span", { slot: "secondary" });
   const service = el("ha-expansion-panel", { header: "Service et carafage", outlined: true },
-    icon("thermometer", "leading-icon"), row(suggest("service"), suggest("decant")));
+    icon("thermometer", "leading-icon"), summary,
+    el("div", { className: "service-fields" },
+      field({ name: "service", selector: { text: { autocomplete: "off" } } }),
+      field({ name: "decant", selector: { text: { autocomplete: "off", multiline: true } } })));
   const meals = el("ha-expansion-panel", { className: "score-editor", header: "Accords par plat (%)", outlined: true },
     icon("silverware-fork-knife", "leading-icon"), status, scoreForm);
   const origin = section("Origine et cépages", "map-marker-outline",
@@ -124,7 +128,7 @@ export function wineEditor(p, box, id, rack) {
   }
   const showSource = () => source.replaceChildren(sourceLink(forms.source_url.data.source_url?.trim()));
   function showService() {
-    service.secondary = [forms.service.data.service, forms.decant.data.decant].filter(Boolean).join(" · ");
+    summary.textContent = [forms.service.data.service, forms.decant.data.decant].filter(Boolean).join(" · ");
   }
   forms.country.addEventListener("value-changed", updateOrigin);
   forms.source_url.addEventListener("value-changed", showSource);

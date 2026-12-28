@@ -532,3 +532,46 @@ async def test_tastings_follow_the_opening(wine_server):
     for invalid in (None, {}, {"rating": "5"}, {"rating": 6}, {"rating": True}):
         bad_move = dict(cellar.data["history"][-1], tasting=invalid)
         assert not valid_inventory(dict(cellar.data, history=[bad_move]))
+
+
+@pytest.mark.asyncio
+async def test_reload_refuses_inconsistent_stock_without_overwriting_it(wine_server):
+    """A readable JSON file can still be unusable for the next stock movement."""
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    original = cellar.data
+    (key,) = original["wines"]
+    (rack,) = original["racks"]
+    for damage in (
+        {"wines": {key: dict(original["wines"][key], stock={rack: 3})}},
+        {"racks": {rack: {"name": "Clayette 1"}}},
+        {"history": [dict(original["history"][0], date="hier")]},
+        {"history": [dict(original["history"][0], wine="f" * 32)]},
+        {"history": []},
+    ):
+        broken = {**original, **damage}
+        await cellar.store.async_save(broken)
+        assert not await hass.config_entries.async_reload(entry.entry_id)
+        assert await cellar.store.async_load() == broken
+    await cellar.store.async_save(original)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.runtime_data.data == original
+
+
+@pytest.mark.asyncio
+async def test_bad_creation_flag_cannot_erase_previous_stock(wine_server):
+    """A restock can never remove the previous bottles on undo."""
+    _, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "add", id=key, rack=rack, quantity=1)
+    previous = cellar.data
+    previous["history"][-1]["created"] = True
+    await cellar.store.async_save(previous)
+    with pytest.raises(ValueError, match="annulé"):
+        await change(cellar, "undo")
+    assert cellar.data is previous
+    assert (await cellar.store.async_load())["wines"][key]["stock"] == {rack: 3}

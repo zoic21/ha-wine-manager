@@ -12,8 +12,6 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
 
-**Avant de quitter la version 1.0.0**, exportez la cave au format ZIP si vous souhaitez conserver les photos des fiches. Depuis la version 1.1.0, Wine Manager [supprime les anciennes photos](#étiquettes-virtuelles) au premier redémarrage.
-
 - **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager et téléchargez la version stable `1.1.1`.
 - **Manuellement** — extrayez l’[archive de la version 1.1.1](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/1.1.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
@@ -44,7 +42,7 @@ Ouvrez la roue dentée avec un compte administrateur. Chaque section repliée r�
 - **Intelligence artificielle** — configurez le sommelier, la lecture des étiquettes et, si nécessaire, une tâche distincte pour les fiches et les accords.
 - **Outils de la cave** — complétez ou corrigez les fiches, consultez les [sauvegardes automatiques](#sauvegardes-automatiques) ou transférez la cave par fichier JSON. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
 
-Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/captures/etiquettes-reglages.png) · [Affichage sur ordinateur](docs/captures/reglages-ordinateur.png) · [Outils sur mobile](docs/captures/sauvegarde-mobile.png)
+Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/captures/etiquettes-reglages.png) · [Affichage sur ordinateur](docs/captures/reglages-ordinateur.png) · [Cave et capteurs](docs/captures/cave-capteurs-mobile.png) · [Outils sur mobile](docs/captures/sauvegarde-mobile.png)
 
 ## Choisir le nombre de vins par page
 
@@ -94,10 +92,6 @@ La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes
 
 Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages et le lien vers la fiche technique se trouvent juste en dessous. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. Les boutons d’ouverture et de déplacement restent à portée de main.
 
-**Au premier démarrage après la mise à jour, Wine Manager supprime définitivement les anciennes photos de la cave et leurs miniatures dans Home Assistant.** Pour conserver une copie des photos des fiches, exportez la cave au format ZIP avec la version 1.0.0 avant de la mettre à jour.
-
-Le nettoyage intervient après vérification de la cave. Il inclut les images portant l’identifiant de cette cave, même si elles ont été détachées d’une fiche, et les fichiers temporaires laissés par un ancien scan interrompu. Les images dont l’origine est incertaine sont conservées. Les vins, les stocks, les dégustations et les sauvegardes existantes restent intacts.
-
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 
 <p>
@@ -114,9 +108,10 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/cap
 
 - Vérifiez le **format**. Vous pouvez choisir une contenance dans la liste ou saisir une autre valeur en centilitres, par exemple `72,5`. Les formats enregistrés sont proposés lors des prochains ajouts.
 - Dans **Cépages**, touchez **Ajouter** pour chercher un cépage puis recommencez pour chaque variété de l’assemblage. La croix retire uniquement le cépage choisi. Vous pouvez ajouter une variété absente de la liste.
-- Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les domaines, cuvées, classements, cépages, températures de service, durées de carafage et accords déjà enregistrés.
+- Choisissez le **pays** dans la liste de Home Assistant. La **région** et l’**appellation** proposent des valeurs pour ce pays. Vous pouvez saisir une autre valeur puis sélectionner **Ajouter un élément personnalisé**. Les suggestions locales réutilisent aussi les domaines, cuvées, classements, cépages et accords déjà enregistrés.
 - Le domaine et la cuvée s’affichent en entier. Si la cuvée semble répétée à la fin du domaine, **Corriger** retire la répétition du champ Domaine. Vérifiez le résultat avant d’enregistrer.
-- Les années de garde et les accords écrits sont directement accessibles. Ouvrez **Service et carafage** ou **Accords par plat (%)** pour ajuster les valeurs ou les compléter manuellement. Les anciennes dates d’achat restent consultables sur la fiche.
+- Les années de garde et les accords écrits sont directement accessibles. Les scores se règlent dans **Accords par plat (%)**. Les anciennes dates d’achat restent consultables sur la fiche.
+- Dans **Service et carafage**, saisissez librement la température de service, puis les conseils de carafage dans le champ suivant. Le texte peut occuper plusieurs lignes. Chaque vin garde ses propres indications sans suggestion automatique à la saisie.
 - Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** propose uniquement les informations manquantes, y compris sur une fiche importée. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Consultez-le sur la fiche du vin ou dans **À vérifier** quand il vient d’être proposé. Vous pouvez [noter votre dégustation](#noter-un-vin-à-louverture) à l’ouverture de la bouteille.
 
@@ -130,11 +125,13 @@ Avant d’enregistrer, vérifiez le site affiché sous **Source** puis ouvrez **
 
 La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
 
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Fiche complète sur ordinateur](docs/captures/source-ordinateur.webp) · [Service et carafage sur mobile](docs/captures/service-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Profil et accords sur mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Fiche complète sur ordinateur](docs/captures/source-ordinateur.webp) · [Service et carafage](docs/captures/service-mobile.png) · [Résumé après repli](docs/captures/service-replie-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Profil et accords sur mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
 
 ### Compléter tous les vins avec l’IA
 
 Dans **Réglages → Outils de la cave → Compléter les fiches**, choisissez les champs à revoir. Les cases sont décochées à chaque nouvelle série. Vérifiez le nombre de fiches concernées avant d’appuyer sur **Lancer**. Cette commande réservée aux administrateurs inclut les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches. Les demandes et les recherches web peuvent être facturées.
+
+Pour la lecture d’une étiquette et le complément des fiches, Wine Manager écarte les dates proposées sans millésime ou antérieures à celui-ci. Si vous corrigez le millésime lu sur une étiquette, la période proposée pour l’année initiale disparaît.
 
 Pour revoir uniquement les dates, cochez **Période de dégustation (début et fin)**. Wine Manager écarte les vins sans millésime et ne transmet pas les anciennes dates à l’IA. Il demande en priorité les indications du domaine pour le millésime concerné. Si la réponse est incomplète, si les années sont inversées ou si la période commence avant le millésime, les deux dates existantes sont conservées.
 
@@ -164,17 +161,19 @@ Captures de Home Assistant avec des vins fictifs et une IA simulée · [Aperçu 
 
 Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Outils de la cave → Exporter la cave**, téléchargez le fichier JSON daté. Il contient à lui seul les données de la cave.
 
-1. Sur l’installation de destination, ouvrez **Réglages → Outils de la cave → Importer la cave** et choisissez le fichier JSON téléchargé. Si vous avez un ancien ZIP Wine Manager, extrayez uniquement `cave.json` et sélectionnez-le.
+1. Sur l’installation de destination, ouvrez **Réglages → Outils de la cave → Importer la cave** et choisissez le fichier JSON téléchargé.
 2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes et les mouvements. Vous pouvez encore annuler sans modifier la cave.
 3. Dans une cave vide, appuyez sur **Importer**. Pour une cave existante, exportez-la au préalable si vous souhaitez la conserver. Activez **Remplacer ma cave et son historique**, puis appuyez sur **Remplacer**. **Cette opération remplace toute la cave et ne peut pas être annulée.**
 
 Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, les profils gustatifs, les racks, l’ordre des clayettes, les quantités et l’historique. Les capteurs, la capacité globale et les réglages des agents IA restent ceux de la destination. Si la cave change pendant l’aperçu, sélectionnez à nouveau le fichier pour vérifier les données avant de confirmer.
 
-Après personnalisation du plan, le JSON passe en version 2. Sa restauration nécessite une version de Wine Manager qui gère les racks. Les anciens exports JSON restent importables.
+**Seul le format JSON v2 avec le journal actuel est accepté.** Même une cave sans plan personnalisé est exportée avec un rack et ses clayettes dans l’ordre. Les fichiers v1, les archives ZIP et les anciens journaux d’import ou de cadeaux sont refusés avant toute écriture.
+
+La mise à jour reprend directement la cave installée et les sauvegardes automatiques de la version 1.1.1. Les anciens imports deviennent des entrées et les cadeaux restent des sorties sans dégustation. Les copies de fiches attachées aux anciens mouvements d’import sont retirées. Après la mise à jour, refaites un export pour disposer du format actuel.
 
 Conservez le fichier en lieu sûr. Il contient les données de dégustation. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
 
-Le fichier JSON Wine Manager est limité à 32 Mo pour les versions 1 et 2. Un stock incohérent ou un dépassement de capacité bloque la restauration.
+Le fichier JSON Wine Manager est limité à 32 Mo. Un stock incohérent ou un dépassement de capacité bloque la restauration.
 
 ### Sauvegardes automatiques
 
@@ -250,6 +249,8 @@ Le panneau garde les cinq dernières discussions en mémoire jusqu’au recharge
 ### Sauvegarde et récupération
 
 Le [fichier JSON Wine Manager](#exporter-et-importer-la-cave) permet de transférer la cave vers une autre installation. Conservez aussi une sauvegarde de Home Assistant qui inclut la configuration pour pouvoir rétablir l’intégration si elle ne démarre plus. Pour une mise à jour, gardez l’entrée d’intégration existante. Supprimer puis ajouter Wine Manager crée une autre cave.
+
+Au démarrage, Wine Manager compare les quantités de chaque vin sur chaque clayette avec le journal des mouvements. En cas d’incohérence, le chargement s’arrête en laissant le stockage intact.
 
 Si un enregistrement ne peut pas être vérifié, les nouvelles écritures sont bloquées. Dans **Paramètres → Appareils et services → Wine Manager**, rechargez l’intégration. Vérifiez le dernier mouvement et le stock avant de répéter l’opération. Si le stockage est absent ou endommagé, restaurez une sauvegarde valide avant de recharger la cave.
 

@@ -287,7 +287,7 @@ function same(a, b) {
   return signature(a) === signature(b);
 }
 
-function review(p, rack, { fields: values, uncertain, suggestions }) {
+function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   const box = p.dialog("Ajouter un vin", "Annuler", true);
   const { dialog, form } = box;
   form.remove();
@@ -320,23 +320,25 @@ function review(p, rack, { fields: values, uncertain, suggestions }) {
   const placement = el("div", { className: "scan-placement" });
   const price = p.form([number("price", 0, 1000000, 0.01)]);
   const optIn = p.form([{ name: "useSuggestions", selector: { boolean: {} } }], { useSuggestions: false });
-  const suggestionBox = el(
-    "ha-expansion-panel",
-    { className: "scan-suggestions", header: "Suggestions de l’IA" },
-    icon("creation", "leading-icon"),
-    ...Object.entries(suggestions)
-      .filter(([key]) => !(key in taste) && key !== "aromas")
-      .map(([key, v]) =>
-        el(
-          "div",
-          { className: "line" },
-          el("span", {}, fields[key]),
-          el("b", {}, key in scores ? v + " %" : String(v)),
-        ),
-      ),
-    tasteProfile(suggestions),
-    optIn,
-  );
+  const vintage = values.vintage;
+  let suggestions;
+  const suggestionBox = el("ha-expansion-panel", { className: "scan-suggestions", header: "Suggestions de l’IA" });
+  function showSuggestions() {
+    suggestions = { ...scanned };
+    // These dates belong to the vintage read on the label, even if the user corrects it.
+    if (values.vintage !== vintage) {
+      delete suggestions.start;
+      delete suggestions.end;
+    }
+    suggestionBox.hidden = Boolean(existing) || !Object.keys(suggestions).length;
+    suggestionBox.replaceChildren(icon("creation", "leading-icon"));
+    for (const [key, v] of Object.entries(suggestions)) {
+      if (key in taste || key === "aromas") continue;
+      suggestionBox.append(el("div", { className: "line" },
+        el("span", {}, fields[key]), el("b", {}, key in scores ? v + " %" : String(v))));
+    }
+    suggestionBox.append(tasteProfile(suggestions), optIn);
+  }
   dialog.append(
     header,
     editor,
@@ -423,6 +425,7 @@ function review(p, rack, { fields: values, uncertain, suggestions }) {
     input.addEventListener("value-changed", () => {
       values[key] = wineValue(key, input.data[key]);
       if (key === "format") formatKnown = Boolean(values.format);
+      if (key === "vintage") showSuggestions();
       if (key === "country") {
         for (const name of ["region", "area"]) inputs[name].schema = [suggest(name, values.country)];
       }
@@ -456,7 +459,7 @@ function review(p, rack, { fields: values, uncertain, suggestions }) {
     const w = wines[id];
     heading.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
     editor.hidden = attributes.hidden = Boolean(w);
-    suggestionBox.hidden = Boolean(w) || !Object.keys(suggestions).length;
+    showSuggestions();
     known.hidden = summary.hidden = !w;
     if (w) {
       known.replaceChildren(

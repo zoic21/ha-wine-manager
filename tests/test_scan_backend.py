@@ -43,3 +43,28 @@ def test_ambiguous_numbers_and_uncertainty():
     assert reading["fields"] == {"vintage": 2023, "format": 37.5}
     assert reading["uncertain"] == ["vintage", "format"]
     assert not reading["suggestions"]
+
+
+@pytest.mark.parametrize("vintage", [None, "2023"])
+def test_scan_rejects_impossible_drinking_window(vintage):
+    from custom_components.wine_manager.scan import parse_reading
+
+    reading = parse_reading(
+        {
+            "producer": "Domaine",
+            "vintage": vintage,
+            "start": 2010,
+            "end": 2014,
+            "service": "16 °C",
+        }
+    )
+    assert reading["suggestions"] == {"service": "16 °C"}
+
+
+def test_scan_accepts_a_window_starting_with_the_vintage():
+    from custom_components.wine_manager.scan import parse_reading
+
+    result = parse_reading(
+        {"producer": "Domaine", "vintage": "2023", "start": 2023, "end": 2028}
+    )
+    assert result["suggestions"] == {"start": 2023, "end": 2028}

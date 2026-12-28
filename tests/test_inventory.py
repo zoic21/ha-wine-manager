@@ -8,7 +8,7 @@ import pytest
 import pytest_asyncio
 from playwright.async_api import async_playwright, expect
 from test_cellar import WINE, change, example
-from test_panel import check_width, open_panel
+from test_panel import check_width, fold_and_reopen, open_panel
 
 from custom_components.wine_manager.cellar import SCORES
 
@@ -716,6 +716,16 @@ async def test_live_inventory_preserves_search_and_detail(wine_server, mobile_pa
     gamay = await panel.locator(".wine").get_attribute("data-id")
     await change(cellar, "drink", id=gamay, rack=racks[2], quantity=1)
     await expect(total).to_have_text("4")
+    before = cellar.data
+    wine = {k: v for k, v in before["wines"][gamay].items() if k != "stock"}
+    await change(cellar, "edit", id=gamay, wine={**wine, "wine": "Érables"})
+    await expect(total).to_have_text("0")
+    await search.fill("erables")
+    await expect(total).to_have_text("4")
+    await cellar.commit_import({**before, "revision": cellar.data["revision"]}, None)
+    await expect(total).to_have_text("0")
+    await search.fill("Gamay")
+    await expect(total).to_have_text("4")
     await search.fill("")
     await expect(total).to_have_text("29")
 
@@ -1126,7 +1136,7 @@ async def test_edit_long_domain(wine_server, page):
     await expect(domain).to_have_value(producer)
     await dialog.get_by_role("button", name="Corriger").click()
     await dialog.get_by_role("button", name="Service et carafage").click()
-    await expect(dialog.get_by_role("button", name="Carafage 30 min")).to_be_visible()
+    await expect(dialog.get_by_role("textbox", name="Carafage")).to_have_value("30 min")
     await expect(dialog.locator(".editor-ai")).to_be_in_viewport()
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(dialog).to_have_count(0)
@@ -1212,3 +1222,49 @@ async def test_list_page_size(wine_server, page):
     await expect(rows).to_have_count(10 if auto == 5 else 5)
     await check_width(panel)
     assert cellar.data is before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_service_free_text_and_fold(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    panel = await open_panel(page, hass, url)
+    await panel.locator(".face").click()
+    await panel.get_by_role("button", name="Modifier le vin").click()
+    dialog = panel.locator(".wine-editor")
+    toggle = dialog.get_by_role("button", name="Service et carafage")
+    fields = dialog.locator(".service-fields")
+    temp = fields.get_by_role("textbox", name="Température de service")
+    decant = fields.get_by_role("textbox", name="Carafage")
+    await toggle.click()
+    await expect(temp).to_have_value(WINE["service"])
+    await expect(decant).to_have_value(WINE["decant"])
+    await expect(fields.locator("ha-selector-select")).to_have_count(0)
+    await expect(fields.locator("ha-selector-text")).to_have_count(2)
+    assert await fields.locator("ha-form").evaluate_all("""forms => forms.every(
+        f => f.schema[0].selector.text.autocomplete === 'off')""")
+    text = "Jeune, carafer 30 à 60 minutes si le vin paraît fermé. À maturité, goûter avant toute aération."
+    await temp.fill("Servir à 17–18 °C")
+    await page.keyboard.press("Tab")
+    await expect(decant).to_be_focused()
+    await decant.fill(text)
+    rows = fields.locator("ha-form")
+    a, b = await rows.first.bounding_box(), await rows.last.bounding_box()
+    assert abs(a["x"] - b["x"]) < 2 and abs(a["width"] - b["width"]) < 4
+    assert a["y"] + a["height"] < b["y"]
+    await check_width(panel)
+    await fold_and_reopen(toggle)
+    await expect(dialog.locator("[slot=secondary]")).to_have_count(1)
+    await expect(decant).to_have_value(text)
+    await temp.fill("")
+    await toggle.click()
+    await expect(dialog.locator("[slot=secondary]")).to_have_text(text)
+    scores = dialog.get_by_role("button", name="Accords par plat")
+    await scores.click()
+    await fold_and_reopen(scores)
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(dialog).to_have_count(0)
+    (saved,) = cellar.data["wines"].values()
+    assert "service" not in saved and saved["decant"] == text
