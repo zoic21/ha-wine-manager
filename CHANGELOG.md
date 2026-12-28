@@ -1,5 +1,18 @@
 # Versions de Wine Manager
 
+## 1.1.1-dev.2
+
+**Réglages de la cave**
+
+- Retrouvez les réglages dans quatre sections repliables avec un résumé de vos choix. Les raccourcis du scanner et du sommelier ouvrent directement **Intelligence artificielle**.
+- Dans **Affichage**, choisissez Grille, Liste ou Clayettes et comparez les étiquettes Monogramme et Gravure sur le même vin.
+- Dans **Cave et capteurs**, réglez la capacité et l’affichage des mesures. Vous pouvez changer de section sans perdre vos saisies. **Enregistrer** s’active dès qu’un réglage change.
+- Dans **Outils de la cave**, retrouvez les traitements des fiches, l’export JSON et la restauration depuis un fichier ou une sauvegarde automatique. L’ancien import externe ZIP/CSV a été retiré. Les bouteilles déjà enregistrées et leur historique sont conservés.
+
+Dans HACS, sélectionnez la préversion `1.1.1-dev.2`, puis redémarrez Home Assistant en conservant l’intégration existante.
+
+**Depuis la version 1.0.0**, exportez la cave au format ZIP avant la mise à jour si vous souhaitez conserver les anciennes photos. Comme en 1.1.0, elles sont supprimées au premier redémarrage.
+
 ## 1.1.1-dev.1
 
 **Ma cave**
