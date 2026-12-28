@@ -165,6 +165,11 @@ CHANGE = vol.Schema(
             vol.Required("movement"): vol.All(whole, vol.Range(min=0)),
             vol.Required("tasting"): TASTING,
         },
+        {
+            vol.Required("action"): "legacy_comment",
+            vol.Required("id"): ID,
+            vol.Required("notes"): NOTES,
+        },
         {vol.Required("action"): "undo"},
     )
 )
@@ -552,6 +557,16 @@ def apply(data, change, capacity, user_id):
 
     if key and key not in wines:
         raise ValueError("Référence introuvable.")
+    if action == "legacy_comment":
+        if not wines[key].get("notes"):
+            raise ValueError("Commentaire antérieur introuvable.")
+        wine = wines[key].copy()
+        if change["notes"]:
+            wine["notes"] = change["notes"]
+        else:
+            del wine["notes"]
+        wines[key] = wine
+        return
     if action == "taste":
         # The checked cellar revision pins the index even after a restore.
         index = change["movement"]

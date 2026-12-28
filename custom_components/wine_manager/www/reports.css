@@ -18,7 +18,7 @@
  color:color-mix(in srgb,var(--success-color) 60%,var(--primary-text-color));background:color-mix(in srgb,var(--success-color) 13%,transparent)}
 .loss{color:color-mix(in srgb,var(--primary-color) 70%,var(--primary-text-color));background:color-mix(in srgb,var(--primary-color) 13%,transparent)}
 .report-pages{display:flex;align-items:center;gap:14px;justify-content:center;margin-top:14px;color:var(--secondary-text-color)}
-.report-pages ha-icon-button{border:1px solid var(--divider-color);border-radius:11px;--ha-icon-button-size:40px}
+.report-pages ha-icon-button{border:1px solid var(--divider-color);--ha-icon-button-border-radius:11px;--ha-icon-button-size:40px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .overview{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .metric{display:flex;align-items:flex-start;gap:14px;line-height:1.5;color:var(--secondary-text-color)}
@@ -110,6 +110,11 @@
 .review-row .movement { flex: 1; min-width: 0; }
 .review-row > ha-button { flex: none; }
 .review-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wine-review + .wine-review { border-top: 1px solid var(--divider-color); margin-top: 10px; padding-top: 6px; }
+.wine-tastings + .wine-review { border-top: 1px solid var(--divider-color); padding-top: 6px; }
+.wine-review .line { flex-wrap: wrap; }
+.wine-review ha-button::part(base) { padding-inline: 5px; }
+.wine-review .review-note { margin-top: 4px; }
 @container (max-width: 520px) {
   .tasting-dialog { --ha-font-size-xl: 16px; }
   .review-row .movement > ha-icon { display: none; }

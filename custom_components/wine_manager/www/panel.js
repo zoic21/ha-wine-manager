@@ -3,7 +3,7 @@ import { sommelier } from "./sommelier.js";
 import { settingsDialog } from "./settings.js";
 import { wineEditor } from "./editor.js";
 import { scan } from "./scan.js";
-import { historyPage, statistics, tastingDialog } from "./reports.js";
+import { historyPage, statistics, tastingDialog, wineTastings } from "./reports.js";
 import { organize } from "./organize.js";
 import {
   el,
@@ -156,7 +156,9 @@ class WineManagerPanel extends HTMLElement {
       if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) close();
     }
     const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
+    const changed = this.data?.revision !== snapshot.revision;
     this.data = snapshot;
+    if (changed) this.drawer?.refreshTastings?.();
     this.shelfOrder = snapshot.cabinets.flatMap((group) => group.shelves);
     this.stock = countStock(snapshot.wines);
     this.renderPage({ stockUpdate: true });
@@ -243,9 +245,10 @@ class WineManagerPanel extends HTMLElement {
     requestAnimationFrame(() => this.main.querySelector(".shelf.active")?.scrollIntoView({ block: "center" }));
   }
 
-  details(id) {
+  details(id, receipt) {
     this.notify("");
-    detail(this, id);
+    const section = detail(this, id, receipt);
+    this.drawer.refreshTastings = wineTastings(this, id, section);
   }
 
   updateMeasures() {
@@ -356,6 +359,7 @@ class WineManagerPanel extends HTMLElement {
       if (action === "undo") this.notify("Mouvement annulé");
       else if (action === "layout") this.notify("Plan enregistré");
       else if (action === "taste") this.notify("Dégustation enregistrée");
+      else if (action === "legacy_comment") this.notify(change.notes ? "Commentaire enregistré" : "Commentaire supprimé");
       else if (action === "correct") {
         const count = Object.keys(change.changes).length;
         this.notify(count + (count === 1 ? " fiche corrigée" : " fiches corrigées"));

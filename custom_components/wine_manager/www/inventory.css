@@ -74,7 +74,7 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .totals ha-card:nth-child(3),.stage2{--counter-color:color-mix(in srgb,var(--success-color) 57%,var(--primary-text-color))}
 .totals ha-card:nth-child(4),.stage3{--counter-color:color-mix(in srgb,#6489ee 59%,var(--primary-text-color))}
 .toolbar ha-icon-button{--ha-icon-button-size:40px;--mdc-icon-size:20px}
-.toolbar>ha-icon-button{border:1px solid var(--divider-color);border-radius:12px;background-color:var(--card-background-color)}
+.toolbar>ha-icon-button{border:1px solid var(--divider-color);--ha-icon-button-border-radius:12px;background-color:var(--card-background-color)}
 .toolbar>.selected{color:var(--primary-color);border-color:currentColor}
 .toolbar ha-input-search{min-width:0;flex:1;--ha-input-search-height:46px;--ha-input-search-border-radius:12px}
 .measures:not(:empty){margin-top:8px}
@@ -207,7 +207,7 @@ button.shelf-title:hover{text-decoration:underline}
 ha-bottom-sheet{--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;
   --ha-bottom-sheet-content-padding:0;--ha-bottom-sheet-scrim-backdrop-filter:blur(2px)}
 ha-bottom-sheet .drawer{padding:16px 0 0;border-radius:var(--ha-dialog-border-radius,16px) var(--ha-dialog-border-radius,16px) 0 0}
-.drawer footer ha-button:first-child{flex:1}
+.drawer footer:not(.scan-next) ha-button:last-child,.drawer .scan-next ha-button:first-child{flex:1}
 .drawer footer{border-top:1px solid var(--divider-color);padding:12px;--ha-button-height:44px}
 .scroll{overflow:auto;flex:1;min-height:0;overflow-wrap:anywhere;overscroll-behavior:contain;
   border-radius:var(--ha-card-border-radius,16px) var(--ha-card-border-radius,16px) 0 0}

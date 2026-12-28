@@ -530,9 +530,32 @@ async def test_tastings_follow_the_opening(wine_server):
     assert [m["movement"] for m in page["items"]] == [4, 3]
     assert page["items"][1]["tasting"] == {"rating": 5, "notes": "Excellent"}
     assert page["items"][0]["tasting"]["rating"] == 4
+    assert report(cellar.data, dt_util.now(), "all", tastings_for=other)["total"] == 0
+    older = report(cellar.data, dt_util.now(), "all", page=1, size=1, tastings_for=key)
+    assert older["total"] == 2 and older["items"] == [page["items"][1]]
     for invalid in (None, {}, {"rating": "5"}, {"rating": 6}, {"rating": True}):
         bad_move = dict(cellar.data["history"][-1], tasting=invalid)
         assert not valid_inventory(dict(cellar.data, history=[bad_move]))
+
+
+@pytest.mark.asyncio
+async def test_comment_without_a_rating(wine_server):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    wine = {"producer": "Les Roches", "color": "Blanc", "notes": "Citron"}
+    await change(cellar, "create", wine=wine, quantity=1)
+    (key,) = cellar.data["wines"]
+    revision = cellar.data["revision"]
+    with pytest.raises(vol.Invalid):
+        await change(cellar, "legacy_comment", id=key, notes="x" * 4001)
+    assert cellar.data["revision"] == revision
+    await change(cellar, "legacy_comment", id=key, notes="   ")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    saved = cellar.snapshot()["wines"][key]
+    assert "notes" not in saved and "rating" not in saved
+    with pytest.raises(ValueError, match="introuvable"):
+        await change(cellar, "legacy_comment", id=key, notes="Citron")
 
 
 @pytest.mark.asyncio

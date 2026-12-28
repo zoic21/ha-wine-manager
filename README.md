@@ -69,11 +69,13 @@ Captures de Home Assistant avec une cave fictive · [Menu sur mobile](docs/captu
 
 La bouteille est déjà déduite du stock quand la question **Qu’avez-vous pensé de ce vin ?** apparaît. Choisissez une à cinq étoiles, ajoutez un commentaire si vous le souhaitez puis enregistrez. Un deuxième appui sur la même étoile retire un demi-point.
 
-Vous venez de déboucher la bouteille ? Touchez **Plus tard**. Dans **Historique**, utilisez **Noter** sur la ligne de la dégustation. Touchez une note existante pour la corriger, même si le vin est épuisé. Aucune de ces actions ne modifie à nouveau le stock.
+Vous venez de déboucher la bouteille ? Touchez **Plus tard**. Dans **Historique**, utilisez **Noter** sur la ligne de la dégustation. Le crayon à côté de la note permet de corriger votre avis, même si le vin est épuisé.
 
-La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs bouteilles compte pour une dégustation. Les anciens commentaires et notes restent consultables. La note antérieure sert au classement tant qu’aucune dégustation n’a été notée.
+En bas de la fiche du vin, retrouvez vos dégustations de la plus récente à la plus ancienne. Avec un compte administrateur, touchez **Modifier** à côté de la date pour corriger la note ou le texte. Pour retirer uniquement le texte, choisissez **Supprimer le commentaire** puis **Enregistrer**. La note, la sortie et le stock sont conservés. **Annuler** abandonne les changements.
 
-Captures de Home Assistant avec une cave fictive · [Dégustation sur mobile](docs/captures/degustation-mobile.png) · [Dégustation sur ordinateur](docs/captures/degustation-ordinateur.png) · [Historique](docs/captures/avis-mobile.png)
+La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs bouteilles compte pour une dégustation. Les anciens commentaires sans date se modifient aussi depuis la fiche. La note antérieure sert au classement tant qu’aucune dégustation n’a été notée.
+
+Captures de Home Assistant avec une cave fictive · [Dégustation sur mobile](docs/captures/degustation-mobile.png) · [Dégustation sur ordinateur](docs/captures/degustation-ordinateur.png) · [Avis sur la fiche](docs/captures/fiche-profil-mobile.png) · [Modifier un avis](docs/captures/modifier-degustation-mobile.png) · [Historique](docs/captures/avis-mobile.png)
 
 ## Organiser les racks et les clayettes
 
@@ -103,7 +105,7 @@ Dans **Wine Manager → Réglages → Affichage → Style des étiquettes**, cho
 
 La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le monogramme ignore les articles en début de nom. Le rendu est local, sans IA ni création de fichier par vin.
 
-Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages apparaissent sous l’étiquette. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. Les boutons d’ouverture et de déplacement restent à portée de main.
+Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages apparaissent sous l’étiquette. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. En bas de la fiche, **Déplacer** apparaît à gauche d’**Ouvrir une bouteille** dès que la cave comporte au moins deux clayettes.
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 

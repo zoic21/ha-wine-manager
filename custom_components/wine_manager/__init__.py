@@ -208,6 +208,7 @@ async def write(hass, connection, msg):
             r"^(all|current|[0-9]{4}(-(0[1-9]|1[0-2]))?)\Z"
         ),
         vol.Optional("direction", default="all"): vol.In(["all", "in", "out"]),
+        vol.Optional("tastings_for"): ID,
         vol.Optional("page", default=0): vol.All(whole, vol.Range(min=0)),
         vol.Optional("size", default=8): vol.All(whole, vol.In([6, 8])),
     }
@@ -226,6 +227,7 @@ async def read_report(hass, connection, msg):
         msg["direction"],
         msg["page"],
         msg["size"],
+        msg.get("tastings_for"),
     )
     connection.send_result(msg["id"], {"revision": data["revision"], **result})
 

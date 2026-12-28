@@ -145,6 +145,13 @@ async def test_labels_survive_menus(wine_server, page):
     labels = panel.locator(".grid .paper")
     await expect(labels).to_have_count(8)
     original = await labels.nth(1).element_handle()
+    filters = panel.locator(".toolbar > ha-icon-button")
+    await filters.hover()
+    assert await filters.evaluate("""el => {
+        const style = getComputedStyle(el);
+        return style.borderRadius === "12px" &&
+            style.getPropertyValue("--ha-icon-button-border-radius").trim() === style.borderRadius;
+    }""")
     await panel.get_by_role("button", name="Filtrer et trier").click()
     await panel.get_by_role("button", name="Appliquer").click()
     await expect(panel.locator(".wine-dialog")).to_have_count(0)
@@ -876,6 +883,9 @@ async def test_move_from_wine_detail(wine_server, page):
     key, racks = await example(cellar)
     panel = await open_panel(page, hass, url)
     await panel.locator(".face").first.click()
+    await expect(panel.locator(".drawer footer ha-button")).to_have_text(
+        ["Déplacer", "Ouvrir une bouteille"]
+    )
     await panel.locator(".drawer").get_by_role("button", name="Déplacer").click()
     box = panel.locator(".wine-dialog")
     amount = box.get_by_role("spinbutton", name="Quantité")
@@ -1080,8 +1090,59 @@ async def test_rate_from_history_and_opening(wine_server, page):
         "Moyenne · 2 dégustations"
     )
     await expect(panel.locator("ha-card.drawer .rating")).to_have_text("4,5")
+    reviews = panel.locator(".drawer .wine-review")
+    await expect(reviews).to_have_count(2)
+    await expect(reviews.last).to_contain_text("Bien équilibré, fruité")
+    edit = reviews.last.get_by_role("button", name="Modifier", exact=True)
+    await edit.press("Enter")
+    clear = box.get_by_role("button", name="Supprimer le commentaire")
+    await clear.click()
+    await expect(box.get_by_role("textbox")).to_have_value("")
+    await box.get_by_role("button", name="Annuler", exact=True).click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".review-note")).to_have_text("Bien équilibré, fruité")
+    await panel.locator(".movement").first.click()
+    await edit.click()
+    await clear.click()
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".review-note")).to_have_count(0)
+    assert cellar.data["history"][1]["tasting"] == {"rating": 4}
+    assert cellar.data["history"][2]["tasting"] == {"rating": 5}
     assert len(cellar.data["history"]) == 3
     assert not next(iter(cellar.data["wines"].values()))["stock"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "light"), (1280, "dark")], indirect=True)
+async def test_legacy_comment_from_wine(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
+    await change(cellar, "taste", id=key, movement=1, tasting={"rating": 3})
+    before = cellar.data
+    panel = await open_panel(page, hass, url)
+    box = panel.locator(".wine-dialog")
+    for comment in (WINE["notes"], "Poivré"):
+        await panel.locator(".face").click()
+        review = panel.locator(".wine-review").filter(has_text=comment)
+        await review.get_by_role("button", name="Modifier").click()
+        await expect(box.get_by_role("textbox")).to_have_value(comment)
+        if comment == WINE["notes"]:
+            await box.get_by_role("textbox").fill("Poivré")
+        else:
+            await box.get_by_role("button", name="Supprimer le commentaire").click()
+        await box.get_by_role("button", name="Enregistrer").click()
+        await expect(box).to_have_count(0)
+    assert "notes" not in cellar.data["wines"][key]
+    assert cellar.data["wines"][key]["rating"] == WINE["rating"]
+    assert cellar.snapshot()["wines"][key]["rating"] == 3
+    assert cellar.data["wines"][key]["stock"] == {rack: 1}
+    assert cellar.data["history"] == before["history"]
+    assert before["wines"][key]["notes"] == WINE["notes"]
 
 
 @pytest.mark.asyncio

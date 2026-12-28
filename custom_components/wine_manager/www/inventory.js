@@ -998,8 +998,7 @@ export function detail(p, id, receipt) {
         ? "Moyenne · " + w.tasting_count + (w.tasting_count > 1 ? " dégustations" : " dégustation")
         : "Ma dégustation"),
       rating(w)),
-    w.legacy_rating != null ? el("small", {}, "Note antérieure · " + score.format(w.legacy_rating) + " / 5") : "",
-    w.notes ? el("span", {}, w.notes) : w.rating == null ? el("small", {}, "Aucune note de dégustation") : "",
+    !w.notes && w.rating == null ? el("small", {}, "Aucune note de dégustation") : "",
   );
   const card = el(
     "ha-card", { className: "drawer" },
@@ -1046,7 +1045,7 @@ export function detail(p, id, receipt) {
     if (Object.keys(p.data.racks).length > 1) {
       const [selected, rack] = p.selection;
       const here = p.page.render === inventory && p.view === "racks" && selected === id && w.stock[rack];
-      actions.append(button("Déplacer", () => {
+      actions.prepend(button("Déplacer", () => {
         close();
         p.moveWine(id, here ? rack : undefined);
       }, "plain", "swap-vertical"));
@@ -1054,4 +1053,5 @@ export function detail(p, id, receipt) {
     card.append(actions);
   }
   showDrawer(p, id, card);
+  return note;
 }

@@ -58,7 +58,7 @@ function choices(name, options, value, select) {
   return control;
 }
 
-async function load(p, host, query, draw) {
+async function load(p, host, query, draw, retry = () => p.renderPage()) {
   try {
     const data = await p._hass.callWS({ type: "wine_manager/report", ...query });
     // A stock update or a tab change replaces the host while the request is in flight.
@@ -69,7 +69,7 @@ async function load(p, host, query, draw) {
         "ha-alert",
         { alertType: "error" },
         "Chargement impossible. ",
-        button("Réessayer", () => p.renderPage()),
+        button("Réessayer", retry),
       ),
     );
   }
@@ -85,12 +85,27 @@ function wineRow(p, id, caption, badge) {
   return row;
 }
 
+function commentField({ dialog, form }, notes) {
+  form.schema = [{ name: "notes", selector: { text: { multiline: true } } }];
+  form.data = { notes: notes || "" };
+  dialog.append(form);
+  if (!notes) return;
+  // Only change the draft. Saving an empty comment keeps the rating and opening.
+  const clear = button("Supprimer le commentaire", () => {
+    form.data = { notes: "" };
+    clear.remove();
+  }, "plain", "delete-outline");
+  clear.variant = "danger";
+  dialog.append(clear);
+}
+
 // A review annotates the existing opening, even when the last bottle has gone.
 export function tastingDialog(p, id, movement, tasting, opened) {
   const { revision, wines } = p.data;
-  const box = p.dialog(opened ? bottles(opened) + (opened === 1 ? " ouverte" : " ouvertes") : "Dégustation",
-    opened ? "Plus tard" : "Annuler", true);
-  const { dialog, form } = box;
+  const title = opened ? bottles(opened) + (opened === 1 ? " ouverte" : " ouvertes")
+    : tasting ? "Modifier la dégustation" : "Dégustation";
+  const box = p.dialog(title, opened ? "Plus tard" : "Annuler", true);
+  const { dialog } = box;
   dialog.type = "alert";
   dialog.classList.add("tasting-dialog");
   if (opened) {
@@ -100,13 +115,13 @@ export function tastingDialog(p, id, movement, tasting, opened) {
   }
   const question = "Qu’avez-vous pensé de ce vin ?";
   const stars = el("div", { className: "stars", role: "group", ariaLabel: question });
-  form.schema = [{ name: "notes", selector: { text: { multiline: true } } }];
-  form.data = { notes: tasting?.notes || "" };
-  dialog.append(winePreview(wines[id]), el("h2", {}, question), stars, form);
+  dialog.append(winePreview(wines[id]), el("h2", {}, question), stars);
+  commentField(box, tasting?.notes);
   let rating = tasting?.rating;
-  const save = p.submit(box, "Enregistrer", () => {
+  const save = p.submit(box, "Enregistrer", ({ notes }) => {
     if (rating == null) return;
-    return p.save({ action: "taste", id, movement, tasting: { rating, notes: form.data.notes?.trim() || "" } }, revision, dialog);
+    notes = notes?.trim();
+    return p.save({ action: "taste", id, movement, tasting: notes ? { rating, notes } : { rating } }, revision, dialog);
   });
   function showRating() {
     save.disabled = rating == null;
@@ -127,6 +142,59 @@ export function tastingDialog(p, id, movement, tasting, opened) {
     stars.append(star);
   }
   showRating();
+}
+
+// Older comments belong to the wine itself, without a dated opening or a required rating.
+function legacyComment(p, id) {
+  const { revision, wines } = p.data;
+  const box = p.dialog("Modifier le commentaire", "Annuler", true);
+  box.dialog.append(winePreview(wines[id]));
+  commentField(box, wines[id].notes);
+  p.submit(box, "Enregistrer", ({ notes }) =>
+    p.save({ action: "legacy_comment", id, notes: notes?.trim() || "" }, revision, box.dialog));
+}
+
+export function wineTastings(p, id, section) {
+  const wine = p.data.wines[id];
+  const review = (caption, notes, edit) => {
+    const line = el("div", { className: "line" }, el("small", {}, caption));
+    if (p.admin && edit) line.append(button("Modifier", () => {
+      p.drawer.close();
+      edit();
+    }, "plain", "pencil-outline"));
+    return el("div", { className: "wine-review" }, line, notes ? el("span", { className: "review-note" }, notes) : "");
+  };
+  const list = wine.tasting_count && el("div", { className: "wine-tastings" });
+  if (list) section.append(list);
+  if (wine.notes || wine.legacy_rating != null) {
+    const caption = wine.legacy_rating != null
+      ? "Note antérieure · " + wine.legacy_rating.toLocaleString("fr-FR") + " / 5"
+      : "Commentaire antérieur";
+    const edit = wine.notes ? () => legacyComment(p, id) : undefined;
+    section.append(review(caption, wine.notes, edit));
+  }
+  if (!list) return;
+
+  const size = 6;
+  let page = 0;
+  const refresh = () => {
+    const rows = el("div");
+    list.replaceChildren(rows);
+    load(p, rows, { period: "all", tastings_for: id, page, size }, (data) => {
+      page = data.page;
+      for (const { date: day, movement, tasting } of data.items) {
+        const caption = dayName.format(date(day)) + " · " + tasting.rating.toLocaleString("fr-FR") + " / 5";
+        rows.append(review(caption, tasting.notes, () => tastingDialog(p, id, movement, tasting)));
+      }
+      const pages = Math.ceil(data.total / size);
+      if (pages > 1) rows.append(el("div", { className: "report-pages" }, ...pageButtons(page, pages, (next) => {
+        page = next;
+        refresh();
+      })));
+    }, refresh);
+  };
+  refresh();
+  return refresh;
 }
 
 export function historyPage(p) {
@@ -210,8 +278,9 @@ export function historyPage(p) {
         const text = item.tasting ? item.tasting.rating.toLocaleString("fr-FR") + " / 5" : "Noter";
         const review = p.admin
           ? button(text, () => tastingDialog(p, item.wine, item.movement, item.tasting), "plain",
-              item.tasting ? "star" : "star-outline")
+              item.tasting ? "pencil-outline" : "star-outline")
           : el("span", { className: "rating" }, icon("star"), text);
+        if (p.admin && item.tasting) review.title = "Modifier la dégustation";
         if (item.tasting?.notes) {
           row.querySelector("[slot=supporting-text]").append(el("span", { className: "review-note" }, item.tasting.notes));
         }

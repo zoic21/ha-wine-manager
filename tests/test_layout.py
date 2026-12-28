@@ -116,6 +116,8 @@ async def test_navigation_and_sheet(wine_server, page):
     await expect(sheet).to_be_in_viewport()
     await expect(drawer).to_contain_text("Les Terrasses")
     await expect(drawer.get_by_role("button", name="Modifier le vin")).to_have_count(0)
+    await expect(drawer.get_by_text("Des fruits noirs.")).to_be_visible()
+    await expect(drawer.get_by_role("button", name="Modifier")).to_have_count(0)
     await page.keyboard.press("Escape")
     await expect(drawer).to_have_count(0)
     await page.goto(

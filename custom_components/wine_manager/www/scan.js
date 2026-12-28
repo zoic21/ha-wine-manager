@@ -10,7 +10,6 @@ import {
   title,
   quantity,
   rackName,
-  detail,
   tasteProfile,
 } from "./inventory.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
@@ -374,10 +373,7 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
     const updated = await p.save(change, revision, dialog);
     if (!updated || p.data.revision !== updated || !p.isConnected) return;
     const id = existing || Object.keys(p.data.wines).find((key) => !wines[key]);
-    if (id) {
-      p.notify("");
-      detail(p, id, { revision: updated, quantity: args.quantity, rack: args.rack });
-    }
+    if (id) p.details(id, { revision: updated, quantity: args.quantity, rack: args.rack });
   });
 
   function candidates() {

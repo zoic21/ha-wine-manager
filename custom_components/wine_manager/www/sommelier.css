@@ -19,7 +19,7 @@
   .dishes ha-filter-chip{grid-column:span 2}
   .dishes ha-filter-chip:nth-child(-n+2){grid-column:span 3}
 }
-.meal-title ha-icon-button,.ask ha-icon-button{border-radius:50%;border:1px solid var(--divider-color);
+.meal-title ha-icon-button,.ask ha-icon-button{--ha-icon-button-border-radius:50%;border:1px solid var(--divider-color);
   background:var(--card-background-color);color:var(--primary-color);--ha-icon-button-size:42px}
 .pairing{display:grid;grid-template-columns:52% minmax(0,1fr);align-items:center;overflow:hidden}
 .illustration{position:relative;display:grid;grid-template-columns:63% 37%;align-self:stretch;
@@ -49,7 +49,7 @@
 .ask:focus-within{border-color:var(--primary-color)}
 .ask ha-input{min-width:0;flex:1;--ha-color-border-neutral-quiet:transparent;--ha-color-border-neutral-normal:transparent;
   --ha-input-padding-bottom:0;--ha-font-size-m:16px;--ha-font-size-s:16px}
-.ask ha-icon-button{border:none;background:var(--primary-color);color:var(--text-primary-color);border-radius:12px}
+.ask ha-icon-button{border:none;background:var(--primary-color);color:var(--text-primary-color);--ha-icon-button-border-radius:12px}
 .ask ha-icon-button[disabled]{background:var(--soft)}
 .composer{display:grid;min-width:0;gap:8px}
 .composer>ha-button{justify-self:center}

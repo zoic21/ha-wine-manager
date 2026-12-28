@@ -5,10 +5,14 @@ from datetime import datetime, timedelta
 from .cellar import total
 
 
-def movements(history, tz):
+def movements(history, tz, tastings_for=None):
     """Share local dates and cancellation rules between both views."""
     for index in reversed(range(len(history))):
         move = history[index]
+        if tastings_for is not None and (
+            move["wine"] != tastings_for or "tasting" not in move
+        ):
+            continue
         if "cancelled_at" not in move:
             local = datetime.fromisoformat(move["date"]).astimezone(tz)
             sense = "in" if move["delta"] > 0 else "out"
@@ -36,7 +40,7 @@ def monthly_balances(data, now):
     return {"months": list(reversed(months.values()))}
 
 
-def report(data, now, period=None, direction="all", page=0, size=8):
+def report(data, now, period=None, direction="all", page=0, size=8, tastings_for=None):
     """Send only a page of movements or the past twelve monthly balances."""
     if period is None:
         return monthly_balances(data, now)
@@ -46,7 +50,7 @@ def report(data, now, period=None, direction="all", page=0, size=8):
     available = set()
     rows = []
     count = 0
-    for day, sense, move, index in movements(data["history"], now.tzinfo):
+    for day, sense, move, index in movements(data["history"], now.tzinfo, tastings_for):
         month = day[:7]
         available.add(month)
         if period != "all" and not month.startswith(period):
