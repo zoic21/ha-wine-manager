@@ -10,7 +10,7 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 ## Installation
 
-Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans capteur, compte externe ni service d’IA.
+Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans sonde, compte externe ni service d’IA.
 
 - **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager et téléchargez la version stable `1.2.0`.
 - **Manuellement** — extrayez l’[archive de la version 1.2.0](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/1.2.0.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
@@ -32,6 +32,19 @@ Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de 
 En grille et en liste, les quatre compteurs suivent la recherche, le type de vin et le filtre **À compléter** sur l’ensemble des pages. **En cave** inclut aussi les bouteilles sans date de garde.
 
 Appuyez sur **Priorité**, **À déguster** ou **À garder** pour afficher les vins concernés. Les quatre compteurs restent visibles avec les mêmes valeurs. Le résumé des résultats indique combien de bouteilles correspondent à la maturité choisie. Appuyez sur **En cave** ou sur la maturité déjà sélectionnée pour retrouver les autres vins en conservant votre recherche et vos filtres.
+
+## Compteurs dans Home Assistant
+
+Dans **Paramètres → Appareils et services → Wine Manager**, ouvrez l’appareil **Wine Manager**. Ses quatre capteurs sont disponibles dans les tableaux de bord et les automatisations. Ils comptent les bouteilles de toutes les clayettes, quels que soient la recherche et les filtres du panneau.
+
+| Capteur | Bouteilles comptées |
+| --- | --- |
+| Bouteilles en cave | Toutes les bouteilles en stock, même sans date de garde |
+| Bouteilles prioritaires | La dernière année de garde est atteinte ou dépassée |
+| Bouteilles à déguster | La période de dégustation est en cours, avant la dernière année de garde |
+| Bouteilles à garder | La première année de garde est encore à venir |
+
+Une seule date suffit pour classer un vin. Sans aucune date, il compte uniquement dans le total. Les capteurs se mettent à jour après chaque modification enregistrée et au changement d’année, à minuit dans le fuseau horaire de Home Assistant.
 
 ## Réglages
 

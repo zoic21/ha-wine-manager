@@ -177,6 +177,21 @@ def total(data, rack=None):
     )
 
 
+def bottle_counts(wines, year):
+    """Count bottles across all shelves, using the same windows as Ma cave."""
+    counts = {"total": 0, "priority": 0, "ready": 0, "keep": 0}
+    for wine in wines.values():
+        quantity = sum(wine["stock"].values())
+        counts["total"] += quantity
+        if "end" in wine and wine["end"] <= year:
+            counts["priority"] += quantity
+        elif "start" in wine and wine["start"] > year:
+            counts["keep"] += quantity
+        elif "start" in wine or "end" in wine:
+            counts["ready"] += quantity
+    return counts
+
+
 def normalized(value):
     return " ".join(normalize("NFC", value).casefold().split())
 
@@ -661,6 +676,11 @@ class Cellar:
         self.data = clean
         self.uncertain = False
 
+    def publish(self, now=None):
+        """Refresh all four sensors in one pass before notifying subscribers."""
+        self.counts = bottle_counts(self.data["wines"], (now or dt_util.now()).year)
+        async_dispatcher_send(self.hass, self.signal, self.snapshot())
+
     def snapshot(self):
         wines = self.data["wines"].copy()
         for key, (count, average) in self._ratings.items():
@@ -774,5 +794,5 @@ class Cellar:
         await self._persist(candidate, self.data)
         self._ratings = ratings
         self.data = candidate
-        async_dispatcher_send(self.hass, self.signal, self.snapshot())
+        self.publish()
         return candidate["revision"]

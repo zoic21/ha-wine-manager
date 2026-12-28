@@ -9,5 +9,13 @@
     "abort": {
       "single_instance_allowed": "Wine Manager est déjà configuré."
     }
+  },
+  "entity": {
+    "sensor": {
+      "total": { "name": "Bouteilles en cave" },
+      "priority": { "name": "Bouteilles prioritaires" },
+      "ready": { "name": "Bouteilles à déguster" },
+      "keep": { "name": "Bouteilles à garder" }
+    }
   }
 }
