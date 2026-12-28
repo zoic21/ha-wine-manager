@@ -77,7 +77,11 @@ Vous venez de déboucher la bouteille ? Touchez **Plus tard**. Dans **Historique
 
 En bas de la fiche du vin, retrouvez vos dégustations de la plus récente à la plus ancienne. Avec un compte administrateur, touchez **Modifier** à côté de la date pour corriger la note ou le texte. Pour retirer uniquement le texte, choisissez **Supprimer le commentaire** puis **Enregistrer**. La note, la sortie et le stock sont conservés. **Annuler** abandonne les changements.
 
-La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs bouteilles compte pour une dégustation. Les anciens commentaires sans date se modifient aussi depuis la fiche. La note antérieure sert au classement tant qu’aucune dégustation n’a été notée.
+La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs bouteilles compte pour une dégustation. La note antérieure sert au classement tant qu’aucune dégustation n’a été notée.
+
+**Une note apparaît sans sortie de bouteille ?** Avec un compte administrateur, touchez le [crayon dans **Ma dégustation**](docs/captures/avis-anterieur-mobile.png). Si la fiche affiche déjà une moyenne, utilisez **Modifier** sur la ligne de l’avis antérieur, sous les dégustations datées.
+
+Dans [Modifier l’avis antérieur](docs/captures/modifier-avis-anterieur-mobile.png), choisissez les étoiles et modifiez le texte à votre convenance. **Supprimer la note** conserve le commentaire. **Supprimer le commentaire** conserve la note. Pour retirer l’avis entier, utilisez les deux boutons, puis **Enregistrer**. Le stock, l’historique, la moyenne des dégustations et la remarque du vin restent inchangés.
 
 Captures de Home Assistant avec une cave fictive · [Dégustation sur mobile](docs/captures/degustation-mobile.png) · [Dégustation sur ordinateur](docs/captures/degustation-ordinateur.png) · [Avis sur la fiche](docs/captures/fiche-profil-mobile.png) · [Modifier un avis](docs/captures/modifier-degustation-mobile.png) · [Historique](docs/captures/avis-mobile.png)
 

@@ -540,6 +540,32 @@ async def test_tastings_follow_the_opening(wine_server):
 
 
 @pytest.mark.asyncio
+async def test_legacy_rating_is_optional_and_independent(wine_server):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=dict(WINE, remark="Cadeau"), quantity=3)
+    (key,) = cellar.data["wines"]
+    before = cellar.data
+    for bad in (-1, 5.1, True, "5"):
+        with pytest.raises(vol.Invalid):
+            await change(cellar, "legacy_comment", id=key, notes="", rating=bad)
+    assert cellar.data == before
+
+    await change(cellar, "legacy_comment", id=key, notes="  Cerise  ", rating=0)
+    await change(cellar, "legacy_comment", id=key, notes="")
+    wine = cellar.data["wines"][key]
+    assert wine["rating"] == 0 and "notes" not in wine
+    await change(cellar, "legacy_comment", id=key, notes="  Cerise  ", rating=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    expected = dict(before["wines"][key], notes="Cerise")
+    del expected["rating"]
+    assert cellar.snapshot()["wines"][key] == expected
+    assert cellar.data["history"] == before["history"]
+    assert before["wines"][key]["rating"] == WINE["rating"]
+
+
+@pytest.mark.asyncio
 async def test_comment_without_a_rating(wine_server):
     hass, entry, _ = wine_server
     cellar = entry.runtime_data

@@ -1050,16 +1050,7 @@ export function detail(p, id, receipt) {
   const w = p.data.wines[id];
   const count = quantity(w);
   const close = () => p.drawer?.close();
-  const note = el(
-    "section",
-    {},
-    el("div", { className: "line" },
-      el("strong", {}, w.tasting_count
-        ? "Moyenne · " + w.tasting_count + (w.tasting_count > 1 ? " dégustations" : " dégustation")
-        : "Ma dégustation"),
-      rating(w)),
-    !w.notes && w.rating == null ? el("small", {}, "Aucune note de dégustation") : "",
-  );
+  const note = el("section");
   const card = el(
     "ha-card", { className: "drawer" },
     el("div", { className: "scroll" },

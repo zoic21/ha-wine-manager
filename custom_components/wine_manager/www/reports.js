@@ -21,6 +21,7 @@ import {
   periods,
   quantity,
   rackName,
+  rating as wineRating,
   tint,
   shortTitle,
 } from "./inventory.js";
@@ -98,10 +99,12 @@ function commentField({ dialog, form }, notes) {
   dialog.append(clear);
 }
 
-// A review annotates the existing opening, even when the last bottle has gone.
+// Only an undated review belongs to the wine itself. Movement zero is a valid index.
 export function tastingDialog(p, id, movement, tasting, opened) {
   const { revision, wines } = p.data;
-  const title = opened ? bottles(opened) + (opened === 1 ? " ouverte" : " ouvertes")
+  const legacy = movement === null;
+  const title = legacy ? "Modifier l’avis antérieur"
+    : opened ? bottles(opened) + (opened === 1 ? " ouverte" : " ouvertes")
     : tasting ? "Modifier la dégustation" : "Dégustation";
   const box = p.dialog(title, opened ? "Plus tard" : "Annuler", true);
   const { dialog } = box;
@@ -112,18 +115,31 @@ export function tastingDialog(p, id, movement, tasting, opened) {
     undo.slot = "headerActionItems";
     dialog.append(undo);
   }
-  const question = "Qu’avez-vous pensé de ce vin ?";
+  const question = legacy ? "Note sur 5 (facultative)" : "Qu’avez-vous pensé de ce vin ?";
   const stars = el("div", { className: "stars", role: "group", ariaLabel: question });
   dialog.append(winePreview(wines[id]), el("h2", {}, question), stars);
-  commentField(box, tasting?.notes);
   let rating = tasting?.rating;
+  let clearRating;
+  if (legacy) {
+    clearRating = button("Supprimer la note", () => {
+      rating = null;
+      showRating();
+      stars.firstElementChild.focus({ preventScroll: true });
+    }, "plain", "delete-outline");
+    clearRating.variant = "danger";
+    dialog.append(clearRating);
+  }
+  commentField(box, tasting?.notes);
   const save = p.submit(box, "Enregistrer", ({ notes }) => {
-    if (rating == null) return;
     notes = notes?.trim();
+    if (legacy)
+      return p.save({ action: "legacy_comment", id, rating: rating ?? null, notes: notes || "" }, revision, dialog);
+    if (rating == null) return;
     return p.save({ action: "taste", id, movement, tasting: notes ? { rating, notes } : { rating } }, revision, dialog);
   });
   function showRating() {
-    save.disabled = rating == null;
+    if (legacy) clearRating.hidden = rating == null;
+    else save.disabled = rating == null;
     Array.from(stars.children).forEach((item, index) => {
       const glyph = rating >= index + 1 ? "star" : rating > index ? "star-half-full" : "star-outline";
       item.firstChild.icon = "mdi:" + glyph;
@@ -143,36 +159,41 @@ export function tastingDialog(p, id, movement, tasting, opened) {
   showRating();
 }
 
-// Older comments belong to the wine itself, without a dated opening or a required rating.
-function legacyComment(p, id) {
-  const { revision, wines } = p.data;
-  const box = p.dialog("Modifier le commentaire", "Annuler", true);
-  box.dialog.append(winePreview(wines[id]));
-  commentField(box, wines[id].notes);
-  p.submit(box, "Enregistrer", ({ notes }) =>
-    p.save({ action: "legacy_comment", id, notes: notes?.trim() || "" }, revision, box.dialog));
-}
-
 export function wineTastings(p, id, section) {
   const wine = p.data.wines[id];
-  const review = (caption, notes, edit) => {
+  const count = wine.tasting_count;
+  // When there are dated reviews, wine.rating holds their average.
+  const previous = count ? wine.legacy_rating : wine.rating;
+  const edit = (movement, tasting) => () => {
+    p.drawer.close();
+    tastingDialog(p, id, movement, tasting);
+  };
+  const editPrevious = edit(null, { rating: previous, notes: wine.notes });
+  const summary = el("div", { className: "line review-summary" }, wineRating(wine));
+  const title = count ? "Moyenne · " + plural(count, "dégustation") : "Ma dégustation";
+  section.append(el("div", { className: "line" }, el("strong", {}, title), summary));
+  if (!count) {
+    if (previous == null && !wine.notes) {
+      section.append(el("small", {}, "Aucune note de dégustation"));
+      return;
+    }
+    if (p.admin) summary.append(iconButton("Modifier l’avis antérieur", "pencil-outline", editPrevious));
+    if (wine.notes) section.append(el("span", { className: "review-note" }, wine.notes));
+    return;
+  }
+  const review = (caption, notes, onEdit) => {
     const line = el("div", { className: "line" }, el("small", {}, caption));
-    if (p.admin && edit) line.append(button("Modifier", () => {
-      p.drawer.close();
-      edit();
-    }, "plain", "pencil-outline"));
+    if (p.admin) line.append(button("Modifier", onEdit, "plain", "pencil-outline"));
     return el("div", { className: "wine-review" }, line, notes ? el("span", { className: "review-note" }, notes) : "");
   };
-  const list = wine.tasting_count && el("div", { className: "wine-tastings" });
-  if (list) section.append(list);
-  if (wine.notes || wine.legacy_rating != null) {
-    const caption = wine.legacy_rating != null
-      ? "Note antérieure · " + wine.legacy_rating.toLocaleString("fr-FR") + " / 5"
+  const list = el("div", { className: "wine-tastings" });
+  section.append(list);
+  if (wine.notes || previous != null) {
+    const caption = previous != null
+      ? "Note antérieure · " + previous.toLocaleString("fr-FR") + " / 5"
       : "Commentaire antérieur";
-    const edit = wine.notes ? () => legacyComment(p, id) : undefined;
-    section.append(review(caption, wine.notes, edit));
+    section.append(review(caption, wine.notes, editPrevious));
   }
-  if (!list) return;
 
   const size = 6;
   let page = 0;
@@ -183,7 +204,7 @@ export function wineTastings(p, id, section) {
       page = data.page;
       for (const { date: day, movement, tasting } of data.items) {
         const caption = dayName.format(date(day)) + " · " + tasting.rating.toLocaleString("fr-FR") + " / 5";
-        rows.append(review(caption, tasting.notes, () => tastingDialog(p, id, movement, tasting)));
+        rows.append(review(caption, tasting.notes, edit(movement, tasting)));
       }
       const pages = Math.ceil(data.total / size);
       if (pages > 1) rows.append(el("div", { className: "report-pages" }, ...pageButtons(page, pages, (next) => {

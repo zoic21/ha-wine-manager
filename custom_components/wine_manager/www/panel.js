@@ -359,7 +359,8 @@ class WineManagerPanel extends HTMLElement {
       if (action === "undo") this.notify("Mouvement annulé");
       else if (action === "layout") this.notify("Plan enregistré");
       else if (action === "taste") this.notify("Dégustation enregistrée");
-      else if (action === "legacy_comment") this.notify(change.notes ? "Commentaire enregistré" : "Commentaire supprimé");
+      else if (action === "legacy_comment")
+        this.notify(change.rating != null || change.notes ? "Avis enregistré" : "Avis supprimé");
       else if (action === "correct") {
         const count = Object.keys(change.changes).length;
         this.notify(count + (count === 1 ? " fiche corrigée" : " fiches corrigées"));

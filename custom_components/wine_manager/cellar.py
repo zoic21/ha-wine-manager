@@ -170,6 +170,7 @@ CHANGE = vol.Schema(
             vol.Required("action"): "legacy_comment",
             vol.Required("id"): ID,
             vol.Required("notes"): NOTES,
+            vol.Optional("rating"): vol.Any(None, RATING),
         },
         {vol.Required("action"): "undo"},
     )
@@ -559,13 +560,19 @@ def apply(data, change, capacity, user_id):
     if key and key not in wines:
         raise ValueError("Référence introuvable.")
     if action == "legacy_comment":
-        if not wines[key].get("notes"):
-            raise ValueError("Commentaire antérieur introuvable.")
         wine = wines[key].copy()
+        if "rating" not in wine and not wine.get("notes"):
+            raise ValueError("Avis antérieur introuvable.")
+        # Older panels send only the comment. Only an explicit null clears the rating.
+        if "rating" in change:
+            if change["rating"] is None:
+                wine.pop("rating", None)
+            else:
+                wine["rating"] = change["rating"]
         if change["notes"]:
             wine["notes"] = change["notes"]
         else:
-            del wine["notes"]
+            wine.pop("notes", None)
         wines[key] = wine
         return
     if action == "taste":

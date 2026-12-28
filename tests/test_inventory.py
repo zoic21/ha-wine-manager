@@ -503,6 +503,9 @@ async def test_filters_and_read_only(wine_server):
         await expect(panel.get_by_role("button", name="Modifier le vin")).to_have_count(
             0
         )
+        await expect(
+            panel.get_by_role("button", name="Modifier l’avis antérieur")
+        ).to_have_count(0)
         await page.keyboard.press("Escape")
         await expect(panel.locator("ha-card.drawer")).to_have_count(0)
         await expect(search).to_have_value("muriers")
@@ -1159,6 +1162,58 @@ async def test_rate_from_history_and_opening(wine_server, page):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(360, "dark"), (1440, "light")], indirect=True)
+async def test_legacy_rating_without_opening(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    wine = {"producer": "Les Roches", "color": "Rouge", "rating": 5, "remark": "Cadeau"}
+    await change(cellar, "create", wine=wine, quantity=3)
+    (key,) = cellar.data["wines"]
+    before = cellar.data
+    panel = await open_panel(page, hass, url)
+    box = panel.locator(".tasting-dialog")
+    edit = panel.get_by_role("button", name="Modifier l’avis antérieur")
+    clear = box.get_by_role("button", name="Supprimer la note")
+    save = box.get_by_role("button", name="Enregistrer")
+    await panel.locator(".face").click()
+    await expect(panel.locator(".drawer .rating")).to_have_text("5,0")
+    await edit.press("Enter")
+    await expect(box.locator(".stars .lit")).to_have_count(5)
+    await clear.click()
+    await expect(box.locator(".stars .lit")).to_have_count(0)
+    await expect(clear).to_be_hidden()
+    await expect(save).to_be_enabled()
+    await box.get_by_role("button", name="Annuler").click()
+    await expect(box).to_have_count(0)
+    assert cellar.data == before
+
+    await panel.locator(".face").click()
+    await edit.click()
+    await clear.click()
+    await box.get_by_role("button", name="4 sur 5", exact=True).click()
+    await expect(clear).to_be_visible()
+    await save.click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".rating")).to_have_text("4,0")
+    await panel.locator(".face").click()
+    await edit.click()
+    await clear.click()
+    await check_width(panel)
+    await save.click()
+    await expect(box).to_have_count(0)
+    await expect(panel.locator(".rating")).to_have_count(0)
+    await panel.locator(".face").click()
+    await expect(panel.locator("ha-card.drawer")).to_contain_text(
+        "Aucune note de dégustation"
+    )
+    await expect(edit).to_have_count(0)
+    expected = before["wines"][key].copy()
+    del expected["rating"]
+    assert cellar.data["wines"][key] == expected
+    assert cellar.data["history"] == before["history"]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "light"), (1280, "dark")], indirect=True)
 async def test_legacy_comment_from_wine(wine_server, page):
     hass, entry, url = wine_server
@@ -1184,6 +1239,17 @@ async def test_legacy_comment_from_wine(wine_server, page):
         await expect(box).to_have_count(0)
     assert "notes" not in cellar.data["wines"][key]
     assert cellar.data["wines"][key]["rating"] == WINE["rating"]
+    await panel.locator(".face").click()
+    previous = panel.locator(".wine-review").filter(has_text="Note antérieure")
+    await previous.get_by_role("button", name="Modifier").click()
+    await expect(box.get_by_role("group", name="Note 4,5 sur 5")).to_be_visible()
+    await box.get_by_role("button", name="Supprimer la note").click()
+    await box.get_by_role("button", name="Enregistrer").click()
+    await expect(box).to_have_count(0)
+    await panel.locator(".face").click()
+    await expect(previous).to_have_count(0)
+    await expect(panel.locator(".drawer .rating")).to_have_text("3,0")
+    assert "rating" not in cellar.data["wines"][key]
     assert cellar.snapshot()["wines"][key]["rating"] == 3
     assert cellar.data["wines"][key]["stock"] == {rack: 1}
     assert cellar.data["history"] == before["history"]

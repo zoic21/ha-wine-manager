@@ -103,6 +103,8 @@
 .tasting-dialog [slot=secondaryAction] { margin-inline-end: auto; }
 .tasting-dialog h2 { font-size: 18px; text-align: center; margin: 20px 0 8px; }
 .tasting-dialog .stars { display: flex; justify-content: center; gap: 5px; margin-bottom: 16px; }
+.tasting-dialog .stars:has(+ ha-button:not([hidden])) { margin-bottom: 0; }
+.tasting-dialog .stars + ha-button:not([hidden]) { display: flex; width: fit-content; margin: 0 auto 12px; }
 .stars ha-icon-button { --ha-icon-button-size: 44px; --mdc-icon-size: 32px; color: var(--secondary-text-color); }
 .stars .lit { color: var(--amber-color,#e99c18); }
 .tasting-dialog ha-form { margin-bottom: 0; --ha-textarea-padding-bottom: 0; }
@@ -110,6 +112,7 @@
 .review-row .movement { flex: 1; min-width: 0; }
 .review-row > ha-button { flex: none; }
 .review-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-summary ha-icon-button { color: var(--primary-color); }
 .wine-review + .wine-review { border-top: 1px solid var(--divider-color); margin-top: 10px; padding-top: 6px; }
 .wine-tastings + .wine-review { border-top: 1px solid var(--divider-color); padding-top: 6px; }
 .wine-review .line { flex-wrap: wrap; }
