@@ -67,6 +67,7 @@
 .recent,.conversation,.turn{display:grid;gap:12px;overflow-wrap:anywhere}
 .chat>ha-card:first-child{position:sticky;top:16px}
 .recent{padding:16px;gap:4px;--soft:color-mix(in srgb,var(--primary-color) 11%,var(--card-background-color))}
+.chat .recent ha-list-nav{max-height:max(150px,100dvh - 260px);overflow-y:auto;overscroll-behavior:contain}
 .recent small{color:var(--secondary-text-color);margin:14px 10px 4px}
 .recent ha-list-item-button::part(headline){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .recent ha-icon{--mdc-icon-size:18px}

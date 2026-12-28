@@ -497,3 +497,179 @@ def test_meal_shortlist_before_limit():
     assert len(keys) == 24 and keys[0] == "top"
     assert "score_white_meat" not in json.loads(prompt)["vins"][1]
     assert "top" not in shortlist(wines, [question, "Et avec du bœuf ?"], [], 2026)[0]
+
+
+@pytest.mark.asyncio
+async def test_private_history(wine_server, backup_client):
+    """Retention, retries and simultaneous requests never touch the shared cave."""
+    from test_nightly import night
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    wine_id = next(iter(cellar.data["wines"]))
+    data = cellar.data
+    history = cellar.discussions
+    user = "a" * 32
+    other = "b" * 32
+
+    async def send(index, question, retry=False):
+        await history.remember(
+            user,
+            f"{index:032x}",
+            {"question": question, "choices": [{"id": wine_id, "reason": "Épicé."}]},
+            retry,
+        )
+
+    await asyncio.gather(*(send(i, f"Question {i}") for i in range(21)))
+    threads = await history.recent(user)
+    assert [int(t["id"], 16) for t in threads] == list(range(20, 0, -1))
+    assert await history.recent(other) == []
+    await history.remember(
+        other, threads[0]["id"], {"question": "Autre", "choices": []}
+    )
+    for i in range(1, 10):
+        await send(1, f"Précision {i}")
+    await send(1, "Précision 9", retry=True)
+    await send(21, QUESTION)
+    threads = await history.recent(user)
+    assert [int(t["id"], 16) for t in threads] == [21, 1, *range(20, 2, -1)]
+    assert [t["question"] for t in threads[1]["turns"]] == [
+        "Question 1",
+        *(f"Précision {i}" for i in range(3, 10)),
+    ]
+    assert cellar.data is data
+    assert QUESTION not in json.dumps(cellar.snapshot(), ensure_ascii=False)
+    session, endpoint = backup_client
+    export = await (await session.get(endpoint)).json()
+    assert QUESTION not in json.dumps(export, ensure_ascii=False)
+    await night(cellar, 0)
+    assert cellar.backups.read("2026-12-21") == data
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    assert await cellar.discussions.recent(user) == threads
+    assert (await cellar.discussions.recent(other))[0]["turns"] == [
+        {"question": "Autre", "choices": []}
+    ]
+    await change(cellar, "edit", id=wine_id, wine=dict(WINE, price=53))
+    stale = await cellar.discussions.recent(user)
+    assert stale[0]["turns"][0]["choices"][0]["stale"]
+
+
+@pytest.mark.asyncio
+async def test_optional_history(wine_server, agent, page, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    history = cellar.discussions
+    panel = await open_panel(page, hass, url, group="system-users")
+    user = await panel.evaluate("p => p._hass.user.id")
+    await history.remember("b" * 32, "1" * 32, {"question": "Privé", "choices": []})
+    assert (
+        await panel.evaluate(
+            "p => p._hass.callWS({type:'wine_manager/sommelier_history'})"
+        )
+        == []
+    )
+    store = history.store(user)
+    await store.async_save([None, {"id": "bad"}, {"id": "a" * 32, "turns": []}])
+    assert await history.recent(user) == []
+    monkeypatch.setattr(history, "store", lambda _: store)
+    monkeypatch.setattr(store, "async_save", AsyncMock(side_effect=OSError))
+    await panel.get_by_role("link", name="Sommelier").click()
+    question = panel.get_by_role("textbox", name="Question au sommelier")
+    await question.fill(QUESTION)
+    await question.press("Enter")
+    await expect(panel.locator(".turn .pick")).to_contain_text("Les Terrasses")
+    store.async_save.assert_awaited_once()
+    monkeypatch.setattr(store, "async_load", AsyncMock(side_effect=OSError))
+    assert await history.recent(user) == []
+    await question.fill("Pour ce soir")
+    await question.press("Enter")
+    await expect(panel.locator(".turn .pick")).to_have_count(2)
+    assert len(agent.calls) == 2
+    assert await cellar.store.async_load() == cellar.data
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1280, "light")], indirect=True)
+async def test_resume_history(wine_server, agent, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await sample(cellar)
+    panel = await open_panel(page, hass, url, group="system-users")
+    user = await panel.evaluate("p => p._hass.user.id")
+    for i in range(19):
+        await cellar.discussions.remember(
+            user, f"{i:032x}", {"question": f"{i} " + "x" * 490, "choices": []}
+        )
+    await panel.get_by_role("link", name="Sommelier").click()
+    question = panel.get_by_role("textbox", name="Question au sommelier")
+    await question.fill(QUESTION)
+    await question.press("Enter")
+    await expect(panel.locator(".turn .pick")).to_have_count(2)
+    await panel.get_by_role("button", name="Moins de 20 €", exact=True).click()
+    await expect(panel.locator(".turn .pick")).to_have_count(4)
+    await page.reload(wait_until="domcontentloaded")
+    mobile = page.viewport_size["width"] < 600
+    if mobile:
+        await panel.get_by_role("button", name="Discussions récentes").click()
+    recent = panel.locator(".wine-dialog .recent" if mobile else ".chat .recent")
+    items = recent.locator("ha-list-item-button")
+    await expect(items).to_have_count(20)
+    await expect(items.first.locator("time")).to_be_visible()
+    await items.last.scroll_into_view_if_needed()
+    await expect(items.last).to_be_in_viewport()
+    await check_width(panel)
+    await items.last.get_by_role("button").press("Enter")
+    await expect(panel.locator(".turn .question")).to_have_text("0 " + "x" * 490)
+    if mobile:
+        await panel.get_by_role("button", name="Discussions récentes").click()
+    else:
+        await expect(items.last).to_be_in_viewport()
+    await recent.get_by_role("button", name=QUESTION).click()
+    await expect(panel.locator(".wine-dialog")).to_have_count(0)
+    await expect(panel.locator(".turn .pick")).to_have_count(4)
+    await expect(panel.locator(".turn").first).to_contain_text("Le poivre de la syrah")
+    assert len(agent.calls) == 2
+    await panel.get_by_role("button", name="Une autre idée").click()
+    await expect(panel.locator(".turn").last).to_contain_text("Aucun autre vin")
+    assert len(agent.calls) == 2
+    await question.fill("Pour un gigot")
+    await question.press("Enter")
+    await expect(panel.locator(".turn .pick")).to_have_count(6)
+    assert json.loads(agent.calls[-1].text)["questions"] == [
+        QUESTION,
+        "Moins de 20 €",
+        "Une autre idée",
+        "Pour un gigot",
+    ]
+    history = await cellar.discussions.recent(user)
+    assert len(history) == 20 and len(history[0]["turns"]) == 4
+    await check_width(panel)
+
+
+@pytest.mark.asyncio
+async def test_history_restart(tmp_path, monkeypatch, unused_tcp_port):
+    from conftest import run_server
+
+    async with run_server(tmp_path, monkeypatch, unused_tcp_port) as (hass, entry, _):
+        user = await hass.auth.async_create_user("Camille", group_ids=["system-admin"])
+        cellar = entry.runtime_data
+        await change(cellar, "create", wine=WINE, quantity=1)
+        wine_id = next(iter(cellar.data["wines"]))
+        turn = {"question": QUESTION, "choices": [{"id": wine_id, "reason": "Épicé."}]}
+        await cellar.discussions.remember(user.id, "1" * 32, turn)
+        before = cellar.data
+
+    async with run_server(tmp_path, monkeypatch, unused_tcp_port) as (hass, entry, _):
+        cellar = entry.runtime_data
+        (thread,) = await cellar.discussions.recent(user.id)
+        assert thread["turns"] == [turn]
+        assert cellar.data == before
+        await cellar.discussions.store(user.id).async_remove()
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        assert entry.runtime_data.data == before
+        assert await entry.runtime_data.discussions.recent(user.id) == []

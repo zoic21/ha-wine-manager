@@ -20,9 +20,10 @@ from homeassistant.util.hass_dict import HassKey
 from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .completion import GROUPS, Completion
+from .discussions import MAX_THREADS, MAX_TURNS, Discussions
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate, profile_task, split_producers
-from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
+from .sommelier import FIELDS, MEAL_PATTERNS, QUESTION, SommelierError, ask
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
@@ -37,6 +38,7 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, write)
     websocket_api.async_register_command(hass, read_report)
     websocket_api.async_register_command(hass, sommelier)
+    websocket_api.async_register_command(hass, sommelier_history)
     websocket_api.async_register_command(hass, estimate_scores)
     websocket_api.async_register_command(hass, complete_all)
     websocket_api.async_register_command(hass, identify_producers)
@@ -105,6 +107,11 @@ async def async_setup_entry(hass, entry):
             "options": dict(entry.options),
             "countries": sorted(COUNTRIES),
             "meal_patterns": MEAL_PATTERNS,
+            "sommelier": {
+                "fields": FIELDS,
+                "max_threads": MAX_THREADS,
+                "max_turns": MAX_TURNS,
+            },
         },
         require_admin=False,
         handle_safe_area=True,
@@ -112,6 +119,7 @@ async def async_setup_entry(hass, entry):
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL))
     await cellar.load()
     cellar.completion = Completion(cellar)
+    cellar.discussions = Discussions(cellar)
     entry.runtime_data = cellar
     entry.async_on_unload(
         async_track_time_change(
@@ -233,9 +241,24 @@ async def read_report(hass, connection, msg):
 
 
 @websocket_api.websocket_command(
+    {vol.Required("type"): "wine_manager/sommelier_history"}
+)
+@websocket_api.async_response
+async def sommelier_history(hass, connection, msg):
+    """Read only the authenticated user's discussions, without contacting the agent."""
+    if cellar := current(hass, connection, msg):
+        threads = await cellar.discussions.recent(connection.user.id)
+        connection.send_result(msg["id"], threads)
+
+
+@websocket_api.websocket_command(
     {
         vol.Required("type"): "wine_manager/sommelier",
-        vol.Required("questions"): vol.All([QUESTION], vol.Length(min=1, max=8)),
+        vol.Optional("thread_id"): ID,
+        vol.Optional("retry", default=False): bool,
+        vol.Required("questions"): vol.All(
+            [QUESTION], vol.Length(min=1, max=MAX_TURNS)
+        ),
         vol.Optional("previous", default=list): vol.All([ID], vol.Length(max=3)),
     }
 )
@@ -253,9 +276,20 @@ async def sommelier(hass, connection, msg):
             msg["previous"],
         )
     except SommelierError as err:
-        connection.send_error(msg["id"], "sommelier", str(err))
+        turn = {"error": str(err)}
     else:
-        connection.send_result(msg["id"], result)
+        turn = {"choices": result}
+    if thread_id := msg.get("thread_id"):
+        await cellar.discussions.remember(
+            connection.user.id,
+            thread_id,
+            {"question": msg["questions"][-1], **turn},
+            msg["retry"],
+        )
+    if "error" in turn:
+        connection.send_error(msg["id"], "sommelier", turn["error"])
+    else:
+        connection.send_result(msg["id"], turn["choices"])
 
 
 @websocket_api.websocket_command(

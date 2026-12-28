@@ -1,4 +1,4 @@
-import { scores, taste } from "./forms.js";
+import { scores } from "./forms.js";
 import {
   el,
   chip,
@@ -13,7 +13,6 @@ import {
   shortTitle,
   wineName,
   label,
-  description,
   openCave,
   rating,
   dot,
@@ -77,6 +76,7 @@ const meals = [
     fallback: "La douceur de ce vin accompagne un dessert fruité.",
   },
 ];
+const lastActivity = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 const threadPath = "/sommelier/discussion";
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
 
@@ -228,6 +228,28 @@ function accords(p, state) {
   p.main.append(section);
 }
 
+async function loadRecent(p, state) {
+  try {
+    const { wines } = p.data;
+    const threads = await p._hass.callWS({ type: "wine_manager/sommelier_history" });
+    if (state !== p.sommelier) return;
+    // Keep an in-flight question and any drafts typed while the list was loading.
+    for (const thread of threads) {
+      if (state.recent.length >= p.config.sommelier.max_threads) break;
+      if (state.recent.some((t) => t.id === thread.id)) continue;
+      for (const turn of thread.turns) {
+        for (const choice of turn.choices || []) {
+          if (!choice.stale) choice.key = wineKey(p, wines[choice.id]);
+        }
+      }
+      state.recent.push(thread);
+    }
+  } catch {
+    // The local session still works if HA is temporarily unreachable.
+    state.loading = undefined;
+  }
+}
+
 function recent(p, state, dialog) {
   function choose(thread) {
     if (dialog) dialog.open = false;
@@ -239,15 +261,25 @@ function recent(p, state, dialog) {
     { className: "recent" },
     button("Nouvelle discussion", () => choose({ turns: [] }), "outlined", "plus"),
   );
-  if (state.recent.length) {
+  state.loading ??= loadRecent(p, state);
+  state.loading.then(() => {
+    if (!links.isConnected || state !== p.sommelier || !state.recent.length) return;
     const list = el("ha-list-nav", { ariaLabel: "Discussions récentes" });
     for (const thread of state.recent) {
       const item = listItem(thread.turns[0].question, () => choose(thread), icon("message-outline"));
-      if (thread === state.thread) item.ariaCurrent = "true";
+      const when = lastActivity.format(new Date(thread.updated));
+      item.append(el("time", { slot: "supporting-text", dateTime: thread.updated }, when));
+      if (thread === state.thread) {
+        item.ariaCurrent = "true";
+        // Keep a reopened discussion in view when the sidebar is rebuilt.
+        if (!dialog) requestAnimationFrame(() => {
+          list.scrollTop = item.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+        });
+      }
       list.append(item);
     }
     links.append(el("small", {}, "Discussions récentes"), list);
-  }
+  });
   return links;
 }
 
@@ -257,53 +289,44 @@ function recentDialog(p, state) {
 }
 
 // A restock can update quantities, but a different wine or price invalidates the advice.
-function wineKey(w) {
-  return (
-    w &&
-    JSON.stringify([
-      description(w),
-      w.price,
-      w.area,
-      w.region,
-      w.country,
-      w.classification,
-      w.aromas,
-      ...Object.keys(taste).map((key) => w[key]),
-      ...Object.keys(scores).map((key) => w[key]),
-      w.grapes,
-      w.start,
-      w.end,
-      w.pairing,
-      w.rating,
-    ])
-  );
+function wineKey(p, wine) {
+  return wine && JSON.stringify(p.config.sommelier.fields.map((field) => wine[field]));
 }
 
 function currentChoices(p, turn) {
   return (turn?.choices || []).filter(({ id, key }) => {
     const w = p.data.wines[id];
-    return w && quantity(w) && key === wineKey(w);
+    return w && quantity(w) && key === wineKey(p, w);
   });
 }
 
 async function ask(p, state, thread, question, retry = false) {
   if (state.pending || !question || !p.config.options.sommelier_agent) return;
+  // getRandomValues is also available on local HTTP installations.
+  thread.id ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+  thread.updated = new Date().toISOString();
   if (retry) thread.turns.pop();
   const previous = currentChoices(p, thread.turns.at(-1)).map((choice) => choice.id);
   const turn = { question };
   thread.turns.push(turn);
-  if (thread.turns.length > 8) thread.turns.splice(1, 1); // Keep the original request and the latest refinements.
+  // Keep the original request and the latest refinements.
+  if (thread.turns.length > p.config.sommelier.max_turns) thread.turns.splice(1, 1);
   state.pending = true;
   state.thread = thread;
-  state.recent = [thread, ...state.recent.filter((t) => t !== thread)].slice(0, 5);
+  state.recent = [thread, ...state.recent.filter((t) => t.id !== thread.id)].slice(0, p.config.sommelier.max_threads);
   p.navigate(threadPath);
   try {
+    const { wines } = p.data;
     const choices = await p._hass.callWS({
       type: "wine_manager/sommelier",
+      thread_id: thread.id,
+      retry,
       questions: thread.turns.map((t) => t.question),
       previous,
     });
-    turn.choices = choices.map((choice) => ({ ...choice, key: wineKey(p.data.wines[choice.id]) }));
+    turn.choices = choices.map((choice) => ({ ...choice, key: wineKey(p, wines[choice.id]) }));
   } catch (error) {
     turn.error = error.code === "sommelier" ? error.message : "Connexion interrompue. Réessayez.";
   } finally {
