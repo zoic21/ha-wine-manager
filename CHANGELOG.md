@@ -1,5 +1,17 @@
 # Versions de Wine Manager
 
+## 1.2.1
+
+**Réglages et fiches de vin**
+
+- Pour régler la cave, ouvrez la roue dentée du panneau **Wine Manager**. L’accès en double sur la page de l’intégration Home Assistant disparaît. Vos réglages restent en place.
+- Les champs **Source** et les liens **Fiche technique** disparaissent de l’édition, des fiches et du traitement par lot. La recherche web facultative reste disponible pour compléter les vins.
+- La mise à jour et la restauration écartent les anciens liens. Pour les conserver à part, gardez un export antérieur à la mise à jour. Les autres informations des vins, les stocks et les dégustations sont conservés.
+
+Si vous venez de la version 1.1.1, la cave et ses sauvegardes automatiques sont reprises. Les transferts manuels utilisent exclusivement le JSON v2 avec le journal actuel. Refaites un export après la mise à jour.
+
+Dans HACS, installez la version stable `1.2.1`, puis redémarrez Home Assistant.
+
 ## 1.2.0
 
 **Mise à jour et sauvegardes**
