@@ -199,6 +199,14 @@ async def test_label_styles(wine_server, page):
         await expect(labels.locator("small")).to_have_text(["2022", "NM"])
         await page.evaluate("document.fonts.ready")
         await check_width(panel)
+        assert await labels.first.evaluate("""paper => {
+            const cover = getComputedStyle(paper.parentElement);
+            const frame = getComputedStyle(paper, "::after");
+            return ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].every(corner => {
+                const radius = "border" + corner + "Radius";
+                return parseFloat(cover[radius]) > parseFloat(frame[radius]) && parseFloat(frame[radius]) > 0;
+            });
+        }""")
         assert await labels.evaluate_all("""labels => labels.every(paper => {
             const name = paper.querySelector("b"), cuvee = paper.querySelector("em");
             const box = name.getBoundingClientRect();

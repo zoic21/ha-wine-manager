@@ -36,9 +36,9 @@
     M9 -10C164 57 -56 95 51.0 150S246.3 244 202.5 290"/>
   <use href="#fan" transform="translate(360) scale(-1 1)"/>
   <g fill="#eaca8a" stroke="#eaca8a">
-    <g id="corner" transform="translate(13 234) rotate(270)">
-      <path d="M0 29V0H29 M5 17V5H17" fill="none"/>
-      <path d="M4 4L13 8L17 17L8 13Z"/>
+    <g id="corner" transform="translate(17 230) rotate(270)">
+      <path d="M0 29V22A22 22 0 0 1 22 0H29" fill="none"/>
+      <path d="M10 10L19 14L23 23L14 19Z"/>
     </g>
     <use href="#corner" transform="translate(360) scale(-1 1)"/>
     <use href="#corner" transform="translate(360 247) rotate(180)"/>

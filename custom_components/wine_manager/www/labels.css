@@ -85,11 +85,18 @@
   .drawer .origin { font-size:12.5px; }
 }
 
+.grid .cover {
+  --label-radius:var(--ha-card-border-radius,var(--ha-border-radius-lg,12px));
+  --frame-radius:max(3cqw,var(--label-radius) - 2.5cqw);
+  border-radius:var(--label-radius);
+}
+.grid .paper::after { border-radius:var(--frame-radius); }
+:host(:not([monogram])) .grid .cover::after {
+  content:"";position:absolute;inset:3.6cqw;border:1px solid #ac7b3b73;border-radius:calc(var(--frame-radius) - 1cqw);
+}
+
 /* Only the ornament shrinks when the estate name wraps. */
 .grid .paper { padding:7% 6% 6%;gap:1cqw;letter-spacing:normal; }
-:host(:not([monogram])) .grid .cover::after {
-  content:"";position:absolute;inset:3.6cqw;border:1px solid #ac7b3b73;border-radius:2cqw;
-}
 .grid .paper::before { width:78%;height:32cqh;flex-shrink:1;min-height:0; }
 .grid .paper b,.grid .paper em,.grid .paper small { flex:none; }
 .grid .paper b { font-size:9.5cqw; }
