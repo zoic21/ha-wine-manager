@@ -267,7 +267,9 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert len(cellar.data["wines"]) == 8 and len(cellar.data["history"]) == 9
     await choose_rack(panel, page, 4)
     await dialog.get_by_role("spinbutton", name="Prix unitaire").fill("19.5")
-    await dialog.get_by_role("textbox", name="Remarque").fill("Découvert à Tournon")
+    remark = dialog.get_by_role("textbox", name="Remarque")
+    await expect(remark).to_have_value("")
+    await remark.fill("Découvert à Tournon")
     await check_width(panel)
     await save.click()
     await expect(panel.locator(".scan-receipt")).to_contain_text(

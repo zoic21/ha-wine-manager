@@ -233,9 +233,12 @@ def ordered_racks(data):
     }
 
 
-def shelf_label(name):
+def shelf_signature(name):
     """A number alone displays as 'Clayette N' in the panel."""
-    return f"Clayette {name}" if name.isascii() and name.isdecimal() else name
+    name = name.strip()
+    if name.isascii() and name.isdecimal():
+        name = f"Clayette {name}"
+    return normalized(name)
 
 
 def check_layout(racks, layout):
@@ -252,8 +255,7 @@ def check_layout(racks, layout):
             if key not in remaining:
                 raise ValueError("Clayette inconnue ou déjà placée.")
             remaining.remove(key)
-            raw = racks[key]["name"].strip()
-            label = normalized(shelf_label(raw))
+            label = shelf_signature(racks[key]["name"])
             if label in shelves:
                 raise ValueError(
                     f"Deux clayettes portent le même nom dans {cabinet['name']}. "
@@ -278,9 +280,9 @@ def set_rack(data, change):
         raise ValueError("Vérifiez le rack de la clayette.")
     cabinet = layout[index]
     name = change["name"]
-    signature = normalized(shelf_label(name))
+    signature = shelf_signature(name)
     if any(
-        k != key and normalized(shelf_label(racks[k]["name"])) == signature
+        k != key and shelf_signature(racks[k]["name"]) == signature
         for k in cabinet["shelves"]
     ):
         raise ValueError("Ce nom de clayette existe déjà dans ce rack.")
@@ -323,11 +325,18 @@ def undo(data, capacity, user_id):
     if (
         not last
         or "cancelled_at" in last
+        or "tasting" in last
         or last["action"] == "out"
         or last["revision"] != data["revision"]
         or last["user"] != user_id
     ):
         raise ValueError("Ce mouvement ne peut plus être annulé.")
+    if last["created"]:
+        # A mislabelled restock must not erase a wine referenced by earlier moves.
+        history = reversed(data["history"])
+        next(history)
+        if any(m["wine"] == last["wine"] and "cancelled_at" not in m for m in history):
+            raise ValueError("Ce mouvement ne peut plus être annulé.")
     if last["action"] == "move":
         move(data, last["wine"], last["destination"], last["delta"], capacity)
     move(data, last["wine"], last["rack"], -last["delta"], capacity)
@@ -542,73 +551,40 @@ def correct(data, change):
         update_fields(wines, key, fields, signatures)
 
 
-def apply(data, change, capacity, user_id):
-    """Update a private copy. Publish only after all checks and the write succeed."""
-    action = change["action"]
-    wines = data["wines"]
-    key, rack = change.get("id"), change.get("rack")
-    if action == "rack":
-        set_rack(data, change)
-        return
-    if action == "layout":
-        check_layout(data["racks"], change["cabinets"])
-        data["cabinets"] = change["cabinets"]
-        return
-    if action == "undo":
-        return undo(data, capacity, user_id)
-
-    if key and key not in wines:
-        raise ValueError("Référence introuvable.")
-    if action == "legacy_comment":
-        wine = wines[key].copy()
-        if "rating" not in wine and not wine.get("notes"):
-            raise ValueError("Avis antérieur introuvable.")
-        # Older panels send only the comment. Only an explicit null clears the rating.
-        if "rating" in change:
-            if change["rating"] is None:
-                wine.pop("rating", None)
-            else:
-                wine["rating"] = change["rating"]
-        if change["notes"]:
-            wine["notes"] = change["notes"]
+def update_legacy_comment(wines, key, change):
+    wine = wines[key].copy()
+    if "rating" not in wine and not wine.get("notes"):
+        raise ValueError("Avis antérieur introuvable.")
+    # Older panels send only the comment. Only an explicit null clears the rating.
+    if "rating" in change:
+        if change["rating"] is None:
+            wine.pop("rating", None)
         else:
-            wine.pop("notes", None)
-        wines[key] = wine
-        return
-    if action == "taste":
-        # The checked cellar revision pins the index even after a restore.
-        index = change["movement"]
-        history = data["history"]
-        if index >= len(history):
-            raise ValueError("Dégustation introuvable.")
-        movement = history[index]
-        if (
-            movement["action"] != "drink"
-            or movement["wine"] != key
-            or "cancelled_at" in movement
-        ):
-            raise ValueError("Cette sortie ne peut pas être notée.")
-        history[index] = {**movement, "tasting": change["tasting"]}
-        return
-    if action in ("create", "edit"):
-        wine = change["wine"]
-        check_wine(wine, (identity(w) for k, w in wines.items() if k != key))
-        if action == "edit":
-            # Keep historical fields that are no longer in the editor.
-            for field in ("rating", "notes", "purchase_date", "score_meat"):
-                if field in wines[key]:
-                    wine.setdefault(field, wines[key][field])
-            wines[key] = {**wine, "stock": wines[key]["stock"]}
-            return
-        key = uuid4().hex
-        wines[key] = {**wine, "stock": {}}
-        if not data["racks"] and not rack:
-            rack = set_rack(
-                data, {"name": "Clayette 1", "cabinet": change.get("cabinet", 0)}
-            )
-        elif "cabinet" in change:
-            raise ValueError("Choisissez une clayette.")
+            wine["rating"] = change["rating"]
+    if change["notes"]:
+        wine["notes"] = change["notes"]
+    else:
+        wine.pop("notes", None)
+    wines[key] = wine
 
+
+def record_tasting(history, key, change):
+    # The checked cellar revision pins the index even after a restore.
+    index = change["movement"]
+    if index >= len(history):
+        raise ValueError("Dégustation introuvable.")
+    movement = history[index]
+    if (
+        movement["action"] != "drink"
+        or movement["wine"] != key
+        or "cancelled_at" in movement
+    ):
+        raise ValueError("Cette sortie ne peut pas être notée.")
+    history[index] = {**movement, "tasting": change["tasting"]}
+
+
+def record_movement(data, change, key, rack, capacity, user_id):
+    action = change["action"]
     delta = change["quantity"] * (-1 if action in ("drink", "move") else 1)
     # Debit first so a full cellar can be rearranged. Both legs share one draft.
     move(data, key, rack, delta, capacity)
@@ -630,6 +606,49 @@ def apply(data, change, capacity, user_id):
             **({"price": change["price"]} if "price" in change else {}),
         }
     )
+
+
+def apply(data, change, capacity, user_id):
+    """Update a private copy. Publish only after all checks and the write succeed."""
+    action = change["action"]
+    wines = data["wines"]
+    key, rack = change.get("id"), change.get("rack")
+    if action == "rack":
+        set_rack(data, change)
+        return
+    if action == "layout":
+        check_layout(data["racks"], change["cabinets"])
+        data["cabinets"] = change["cabinets"]
+        return
+    if action == "undo":
+        return undo(data, capacity, user_id)
+
+    if key and key not in wines:
+        raise ValueError("Référence introuvable.")
+    if action == "legacy_comment":
+        return update_legacy_comment(wines, key, change)
+    if action == "taste":
+        return record_tasting(data["history"], key, change)
+    if action in ("create", "edit"):
+        wine = change["wine"]
+        check_wine(wine, (identity(w) for k, w in wines.items() if k != key))
+        if action == "edit":
+            # Keep historical fields that are no longer in the editor.
+            for field in ("rating", "notes", "purchase_date", "score_meat"):
+                if field in wines[key]:
+                    wine.setdefault(field, wines[key][field])
+            wines[key] = {**wine, "stock": wines[key]["stock"]}
+            return
+        key = uuid4().hex
+        wines[key] = {**wine, "stock": {}}
+        if not data["racks"] and not rack:
+            rack = set_rack(
+                data, {"name": "Clayette 1", "cabinet": change.get("cabinet", 0)}
+            )
+        elif "cabinet" in change:
+            raise ValueError("Choisissez une clayette.")
+
+    record_movement(data, change, key, rack, capacity, user_id)
 
 
 def tasting_summary(history):
@@ -701,7 +720,8 @@ class Cellar:
 
     def publish(self, now=None):
         """Refresh all four sensors in one pass before notifying subscribers."""
-        self.counts = bottle_counts(self.data["wines"], (now or dt_util.now()).year)
+        self.year = (now or dt_util.now()).year
+        self.counts = bottle_counts(self.data["wines"], self.year)
         async_dispatcher_send(self.hass, self.signal, self.snapshot())
 
     def snapshot(self):
@@ -716,6 +736,7 @@ class Cellar:
             }
         return {
             "revision": self.data["revision"],
+            "year": self.year,
             "wines": wines,
             "cabinets": self.data["cabinets"],
             "racks": ordered_racks(self.data),

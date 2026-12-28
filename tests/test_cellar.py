@@ -626,3 +626,54 @@ async def test_bad_creation_flag_cannot_erase_previous_stock(wine_server):
         await change(cellar, "undo")
     assert cellar.data is previous
     assert (await cellar.store.async_load())["wines"][key]["stock"] == {rack: 3}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("restock", [False, True])
+async def test_undo_preserves_tasted_wine(wine_server, restock):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "drink", id=key, rack=rack, quantity=1)
+    await change(cellar, "taste", id=key, movement=1, tasting={"rating": 4})
+    if restock:
+        await change(cellar, "add", id=key, rack=rack, quantity=1)
+    damaged = await cellar.store.async_load()
+    if restock:
+        damaged["history"][-1]["created"] = True
+    else:
+        damaged["history"][-1]["revision"] = damaged["revision"]
+    await cellar.store.async_save(damaged)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    cellar = entry.runtime_data
+    with pytest.raises(ValueError, match="annulé"):
+        await change(cellar, "undo")
+    assert cellar.data == damaged == await cellar.store.async_load()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.runtime_data.data == damaged
+    assert entry.runtime_data.snapshot()["wines"][key]["rating"] == 4
+
+
+@pytest.mark.asyncio
+async def test_capacity_after_unconfirmed_delivery(wine_server, monkeypatch):
+    from custom_components.wine_manager.cellar import UnconfirmedWrite
+
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=1)
+    (key,) = cellar.data["wines"]
+    (rack,) = cellar.data["racks"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    with monkeypatch.context() as patch:
+        patch.setattr(cellar.store, "async_load", AsyncMock(side_effect=OSError))
+        with pytest.raises(UnconfirmedWrite):
+            await change(cellar, "add", id=key, rack=rack, quantity=10)
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"capacity": 2}
+    )
+    assert result["errors"] == {"capacity": "stock_unconfirmed"}
+    assert "capacity" not in entry.options
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.runtime_data.counts["total"] == 11

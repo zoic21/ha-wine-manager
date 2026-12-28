@@ -106,6 +106,8 @@ async def test_new_year_without_stock_changes(wine_server, monkeypatch):
     for offset, expected in [(1, (6, 0, 6, 0)), (2, (6, 6, 0, 0))]:
         january = datetime(now.year + offset, 1, 1, tzinfo=now.tzinfo)
         callbacks[0](january)
+        assert cellar.snapshot()["year"] == january.year
+        assert "year" not in cellar.data
         assert counts(hass) == expected
     assert cellar.data["revision"] == 1
     assert await hass.config_entries.async_unload(entry.entry_id)

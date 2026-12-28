@@ -53,3 +53,13 @@ def test_scan_accepts_a_window_starting_with_the_vintage():
         {"producer": "Domaine", "vintage": "2023", "start": 2023, "end": 2028}
     )
     assert result["suggestions"] == {"start": 2023, "end": 2028}
+
+
+def test_mixed_uncertainty():
+    from custom_components.wine_manager.scan import parse_reading
+
+    fields = {"wine": "Sancerre", "vintage": 2021, "format": "75"}
+    for uncertain in ([], ["wine"], ["wine", "millésime"]):
+        result = parse_reading(dict(fields, uncertain=uncertain, start=2024))
+        expected = list(fields) if "millésime" in uncertain else uncertain
+        assert result["uncertain"] == expected

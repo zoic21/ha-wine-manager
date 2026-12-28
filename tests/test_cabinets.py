@@ -115,6 +115,8 @@ async def test_organize_panel(wine_server, page):
         await change(cellar, "rack", name=name, capacity=6)
     two, zero, ten = cellar.data["racks"]
     await change(cellar, "create", wine=WINE, rack=zero, quantity=3)
+    # A legacy number with surrounding spaces still has a single visible label.
+    cellar.data["racks"][zero]["name"] = " 0 "
     key = next(iter(cellar.data["wines"]))
     before = deepcopy(cellar.data)
     panel = await open_panel(page, hass, url)
@@ -125,7 +127,23 @@ async def test_organize_panel(wine_server, page):
     def button(name):
         return panel.get_by_role("button", name=name, exact=True)
 
+    async def check_alignment(count):
+        fields = dialog.get_by_role("textbox")
+        menus = button("Options du rack")
+        await expect(menus).to_have_count(count)
+        for i in range(count):
+            # Measure in a single frame, even during HA's opening animation.
+            assert await fields.nth(i).evaluate(
+                """(field, menu) => {
+                const a = field.getBoundingClientRect();
+                const b = menu.getBoundingClientRect();
+                return a.height > 0 && b.height > 0 && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1;
+            }""",
+                await menus.nth(i).element_handle(),
+            )
+
     await button("Organiser").click()
+    await check_alignment(1)
     await button("Monter Clayette 0").press("Enter")
     labels = dialog.locator(".organize .line > span")
     await expect(labels).to_have_text(["Clayette 0", "Clayette 2", "Clayette 10"])
@@ -140,6 +158,7 @@ async def test_organize_panel(wine_server, page):
     inputs = dialog.get_by_role("textbox")
     await inputs.first.fill("Gauche")
     await inputs.last.fill("Droite")
+    await check_alignment(2)
     await button("Changer de rack pour Clayette 0").click()
     await page.get_by_role("menuitem", name="Déplacer vers Droite").click()
     await expect(labels).to_have_text(["Clayette 2", "Clayette 10", "Clayette 0"])

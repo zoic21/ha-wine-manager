@@ -29,7 +29,9 @@ async def test_inventory(wine_server, width, scheme):
         )
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+        now = datetime(2026, 12, 26, tzinfo=UTC)
+        entry.runtime_data.publish(now)
+        await page.clock.set_fixed_time(now)
         panel = await open_panel(page, hass, url)
 
         def button(name):
@@ -45,8 +47,28 @@ async def test_inventory(wine_server, width, scheme):
         await page.keyboard.press("Enter")
         await expect(listing).to_be_checked()
         await expect(listing).to_be_focused()
+        toolbar = panel.locator(".toolbar")
+        controls = toolbar.locator(
+            "ha-input-search, :scope > ha-icon-button, .list-options ha-button, .views"
+        )
+        await expect(controls).to_have_count(4)
+        rects = await controls.evaluate_all(
+            "items => items.map(el => el.getBoundingClientRect().toJSON())"
+        )
+        assert {box["height"] for box in rects} == {42 if width < 600 else 44}
+        if width >= 600:
+            assert len({box["top"] for box in rects}) == 1
         await check_width(panel)
         await grid.click()
+        if width == 390:
+            await expect(panel.locator(".grid .position span").first).to_have_text(
+                "2 · 4"
+            )
+            for viewport in (320, 360, 390):
+                await page.set_viewport_size({"width": viewport, "height": 920})
+                assert await panel.locator(".grid .position span").first.evaluate(
+                    "el => el.scrollWidth <= el.clientWidth"
+                )
         await panel.locator(".face").first.click()
         drawer = panel.locator("ha-card.drawer")
         if width < 600:
@@ -170,6 +192,41 @@ async def test_labels_survive_menus(wine_server, page):
     await expect(labels).to_have_count(8)
     assert await labels.nth(1).evaluate("(el, old) => el === old", original)
 
+    for view in ("Grille", "Liste"):
+        await panel.get_by_role("radio", name=view, exact=True).click()
+        card = panel.locator(".wine").first
+        face = card.locator(".face")
+        jump = card.locator(".position")
+        minus = card.locator(".step ha-icon-button").first.get_by_role("button")
+        await face.press("Enter")
+        await page.keyboard.press("Escape")
+        await expect(face).to_be_focused()
+        for control in (jump, minus):
+            await page.keyboard.press("Tab")
+            await expect(control).to_be_focused()
+            await expect(card).to_have_css("outline-style", "none")
+            assert await control.evaluate("el => el.matches(':focus-visible')")
+        await page.keyboard.press("Shift+Tab")
+        await expect(jump).to_be_focused()
+        await expect(jump).to_have_css("outline-style", "solid")
+        await page.keyboard.press("Shift+Tab")
+        await expect(face).to_be_focused()
+        await expect(face).to_have_css("outline-style", "solid")
+        prop = "border-color" if view == "Grille" else "background-color"
+        await minus.hover()
+        neutral = await card.evaluate(
+            "(el, prop) => getComputedStyle(el).getPropertyValue(prop)", prop
+        )
+        await face.hover()
+        assert (
+            await card.evaluate(
+                "(el, prop) => getComputedStyle(el).getPropertyValue(prop)", prop
+            )
+            != neutral
+        )
+        await jump.hover()
+        await expect(card).to_have_css(prop, neutral)
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
@@ -283,7 +340,9 @@ async def test_complete_wine_sheet(wine_server, page):
     del wine["wine"]
     cellar.remember_profile("owner", wine)
     await change(cellar, "create", wine=wine, quantity=1)
-    await page.clock.set_fixed_time(datetime(2026, 12, 27, tzinfo=UTC))
+    now = datetime(2026, 12, 27, tzinfo=UTC)
+    entry.runtime_data.publish(now)
+    await page.clock.set_fixed_time(now)
     panel = await open_panel(page, hass, url)
     await panel.locator(".face").click()
     drawer = panel.locator("ha-card.drawer")
@@ -334,6 +393,8 @@ async def test_create(wine_server):
         await box.get_by_role("spinbutton", name="Millésime").fill("2022")
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("12.5")
         remark = box.get_by_role("textbox", name="Remarque")
+        await expect(remark).to_have_value("")
+        assert "Camille" not in await remark.evaluate("el => el.placeholder")
         await remark.fill("Offert par Camille")
         await remark.press("Enter")
         await page.keyboard.insert_text("Pour mon anniversaire")
@@ -449,7 +510,9 @@ async def test_filters_and_read_only(wine_server):
         page = await browser.new_page(
             viewport={"width": 360, "height": 800}, is_mobile=True, color_scheme="dark"
         )
-        await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+        now = datetime(2026, 12, 26, tzinfo=UTC)
+        entry.runtime_data.publish(now)
+        await page.clock.set_fixed_time(now)
         panel = await open_panel(page, hass, url, group="system-users")
         await expect(panel.get_by_role("button", name="Ajouter")).to_have_count(0)
         await expect(panel.locator(".step ha-icon-button")).to_have_count(0)
@@ -928,6 +991,47 @@ async def test_incomplete_filter(wine_server, page):
     await expect(panel.locator(".face")).to_have_count(4)
     await expect(totals).to_have_text(["8", "0", "0", "0"])
     await check_width(panel)
+    if page.viewport_size["width"] == 320:
+        # Legacy bottles may have a cuvée but no producer.
+        first, second = list(cellar.data["wines"])[:2]
+        cellar.data["wines"][first] = {
+            **cellar.data["wines"][first],
+            "producer": WINE["producer"],
+        }
+        del cellar.data["wines"][first]["region"]
+        cellar.data["wines"][second] = {
+            "wine": "Le Clos",
+            "color": "Rouge",
+            "format": 75,
+            "stock": {rack: 2},
+        }
+        cellar.publish()
+        await filters.click()
+        await dialog.locator("ha-switch").click()
+        await dialog.get_by_role("button", name="Appliquer").click()
+        await expect(dialog).to_have_count(0)
+        await expect(panel.locator(".summary .missing").nth(1)).to_have_text(
+            "Domaine · Pays · Région · Cépages · Accords"
+        )
+        await expect(panel.locator(".summary strong").first).to_have_text(
+            WINE["producer"]
+        )
+        for view in ("Liste", "Grille"):
+            await panel.get_by_role("radio", name=view, exact=True).click()
+            for width in (320, 360, 390):
+                await page.set_viewport_size({"width": width, "height": 844})
+                assert await panel.locator(
+                    ".summary .missing, .summary strong"
+                ).evaluate_all(
+                    """items => items.every(el => el.scrollWidth <= el.clientWidth + 1 &&
+                        el.scrollHeight <= el.clientHeight + 1)"""
+                )
+                if view == "Grille":
+                    steps = panel.locator(".grid .step")
+                    assert await steps.evaluate_all("""([a, b]) =>
+                        Math.abs(a.getBoundingClientRect().y - b.getBoundingClientRect().y) < 1
+                    """)
+                await check_width(panel)
 
 
 @pytest.mark.asyncio
@@ -1114,7 +1218,9 @@ async def test_rate_from_history_and_opening(wine_server, page):
     box = panel.locator(".tasting-dialog")
     minus = panel.locator(".step ha-icon-button").first
     await minus.click()
-    await expect(box.get_by_role("button", name="Enregistrer")).to_be_disabled()
+    await expect(
+        box.get_by_role("button", name="Enregistrer la note", exact=True)
+    ).to_be_disabled()
     await box.get_by_role("button", name="Plus tard").click()
     await expect(box).to_have_count(0)
     await expect(panel.locator(".totals strong").first).to_have_text("1")
@@ -1338,7 +1444,9 @@ async def test_list_column_order(wine_server, page):
     ]:
         wine = {"producer": name, "color": "Rouge", "format": 75, **fields}
         await change(cellar, "create", wine=wine, rack=racks[rack], quantity=count)
-    await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+    entry.runtime_data.publish(now)
+    await page.clock.set_fixed_time(now)
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("radio", name="Liste", exact=True).click()
     names = panel.locator(".list .summary strong")
@@ -1509,3 +1617,96 @@ async def test_service_free_text_and_fold(wine_server, page):
     await expect(dialog).to_have_count(0)
     (saved,) = cellar.data["wines"].values()
     assert "service" not in saved and saved["decant"] == text
+
+
+@pytest.mark.asyncio
+async def test_double_tap_covered_corks(wine_server, mobile_page):
+    """The sticky summary can put Move or Open exactly under the finger."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    _, racks = await example(cellar)
+    key = next(k for k, w in cellar.data["wines"].items() if w["wine"] == "Bellevue")
+    await change(cellar, "add", id=key, rack=racks[-1], quantity=1)
+    before = await cellar.store.async_load()
+    page = mobile_page
+    await page.set_viewport_size({"width": 320, "height": 844})
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("radio", name="Clayettes", exact=True).tap()
+    corks = panel.locator(".shelf").last.locator(".cork[data-wine]")
+
+    async def double_tap(cork, covered_by=None):
+        bounds = await cork.bounding_box()
+        x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
+        await page.touchscreen.tap(x, y)
+        await page.wait_for_timeout(90)
+        action = (
+            panel.get_by_role("button", name=covered_by, exact=True)
+            if covered_by
+            else cork
+        )
+        box = await action.bounding_box()
+        assert box["x"] <= x <= box["x"] + box["width"]
+        assert box["y"] <= y <= box["y"] + box["height"]
+        await page.touchscreen.tap(x, y)
+        await panel.evaluate("p => p._hass.callWS({type:'get_config'})")
+        await hass.async_block_till_done()
+        assert cellar.data == before == await cellar.store.async_load()
+        await expect(panel.locator(".wine-dialog")).to_have_count(0)
+        await expect(panel.locator(".occupation strong")).to_have_text("33 bouteilles")
+
+    await double_tap(corks.nth(3), "Ouvrir ici")
+    await expect(panel.locator(".where .details small").first).to_contain_text("75 cl")
+    assert await panel.locator(".where .details small").first.evaluate(
+        "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight"
+    )
+    close = panel.get_by_role("button", name="Fermer le résumé")
+    await close.tap()
+    await double_tap(corks.nth(2), "Déplacer")
+    await close.tap()
+    await double_tap(panel.locator(".cork[data-wine]").first)
+    await expect(panel.locator(".rack-name")).to_contain_text("Clayette 1")
+    await panel.get_by_role("button", name="Ouvrir ici").tap()
+    await expect(panel.locator(".occupation strong")).to_have_text("32 bouteilles")
+    save = panel.get_by_role("button", name="Enregistrer la note", exact=True)
+    await expect(save).to_be_in_viewport(ratio=1)
+    assert await save.evaluate("el => el.scrollWidth <= el.clientWidth")
+    await panel.get_by_role("button", name="Annuler la sortie").tap()
+    await expect(panel.locator(".occupation strong")).to_have_text("33 bouteilles")
+    assert cellar.data["wines"] == before["wines"]
+    assert cellar.data["history"][-1]["cancelled_at"]
+
+
+@pytest.mark.asyncio
+async def test_paris_new_year_in_utc_browser(wine_server, page):
+    from zoneinfo import ZoneInfo
+
+    from test_sensor import counts
+
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    wine = dict(WINE, start=2027, end=2030)
+    await change(cellar, "create", wine=wine, quantity=2)
+    before = await cellar.store.async_load()
+    paris = ZoneInfo("Europe/Paris")
+    cellar.publish(datetime(2026, 12, 31, 23, 59, tzinfo=paris))
+    tab = await page.context.browser.new_page(timezone_id="UTC")
+    await tab.clock.set_fixed_time(datetime(2026, 12, 31, 23, tzinfo=UTC))
+    panel = await open_panel(tab, hass, url)
+    await expect(panel.locator(".totals strong")).to_have_text(["2", "0", "0", "2"])
+    await panel.locator(".face").click()
+    marker = panel.locator(".drawer .scale i")
+    await expect(marker).to_have_attribute("data-year", "2026")
+    cellar.publish(datetime(2027, 1, 1, tzinfo=paris))
+    assert counts(hass) == (2, 0, 2, 0)
+    await expect(marker).to_have_attribute("data-year", "2027")
+    await expect(panel.locator(".drawer .badge")).to_have_text("À déguster")
+    await tab.keyboard.press("Escape")
+    await expect(panel.locator(".totals strong")).to_have_text(["2", "0", "2", "0"])
+    await panel.locator(".totals button").nth(2).click()
+    await expect(panel.locator(".wine .badge")).to_have_text("À déguster")
+    await panel.get_by_role("link", name="Statistiques").click()
+    await expect(panel.locator(".maturity strong")).to_have_text(["0", "2", "0"])
+    await panel.get_by_role("link", name="Sommelier").click()
+    await expect(panel.locator(".pairing h3")).to_contain_text("Les Terrasses")
+    assert cellar.data == before == await cellar.store.async_load()
+    await tab.close()

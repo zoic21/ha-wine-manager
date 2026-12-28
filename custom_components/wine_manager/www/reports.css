@@ -77,6 +77,7 @@
   .report-title ha-control-select{width:116px}
   .wine-row{--ha-row-item-gap:8px}
   .wine-row .cover{width:43px}
+  .movement::part(headline){-webkit-line-clamp:6;overflow-wrap:anywhere}
   .gain,.loss{min-width:36px;font-size:13px}
   .distribution{gap:12px}
   .breakdown>div{gap:7px;min-height:45px;grid-template-columns:auto minmax(0,1fr) auto 36px}
@@ -93,6 +94,7 @@
   .wine-row{--ha-row-item-gap:6px}
   .wine-row::part(supporting-text),.report-filter,.breakdown>div{font-size:12px}
   .distribution{gap:9px;grid-template-columns:36% minmax(0,1fr)}
+  .donut strong{font-size:17px}
   .donut small{font-size:10px}
   .metric:last-child small{margin:0}
   .trend-footer ha-button{--ha-button-padding:0 6px}

@@ -112,7 +112,9 @@ async def test_local_month_and_undo(wine_server):
 async def test_reports(wine_server, page):
     hass, entry, url = wine_server
     await sample(entry.runtime_data)
-    await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+    entry.runtime_data.publish(now)
+    await page.clock.set_fixed_time(now)
     panel = await open_panel(page, hass, url, group="system-users")
     stats = panel.get_by_role("link", name="Statistiques")
     await stats.click()
@@ -257,6 +259,26 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     )
     await expect(panel.locator(".deadlines")).to_contain_text("À préciser")
     await panel.get_by_role("link", name="Historique").click()
+    await change(cellar, "add", id=key, rack=rack, quantity=2)
+    await change(cellar, "edit", id=key, wine=dict(WINE, format=150))
+    await change(cellar, "drink", id=key, rack=rack, quantity=2)
+    await change(
+        cellar,
+        "taste",
+        id=key,
+        movement=len(cellar.data["history"]) - 1,
+        tasting={"rating": 4, "notes": "Fruits noirs"},
+    )
+    await expect(panel.locator(".review-note")).to_have_text("Fruits noirs")
+    await expect(panel.get_by_role("button", name="Noter", exact=True)).to_have_count(1)
+    for width in (320, 360, 390):
+        await page.set_viewport_size({"width": width, "height": 844})
+        titles = panel.locator('.movement [part="headline"]')
+        await expect(titles.first).to_contain_text("Les Terrasses 2022 · 150 cl")
+        assert await titles.evaluate_all("""titles => titles.every(title =>
+            title.scrollHeight <= title.clientHeight + 1 && title.scrollWidth <= title.clientWidth + 1
+        )""")
+        await check_width(panel)
     await panel.locator(".movement").first.click()
     await expect(panel.locator("ha-card.drawer")).to_contain_text(
         "0 bouteilles en cave"

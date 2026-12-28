@@ -175,9 +175,12 @@ export async function settingsDialog(p, start = "display") {
           return;
         }
         showCapacity();
-        error.textContent = result.errors?.capacity === "capacity_below_stock"
-          ? "La capacité est inférieure au stock actuel."
-          : "Indiquez un nombre entier positif pour la capacité.";
+        const issue = result.errors?.capacity;
+        error.textContent = issue === "stock_unconfirmed"
+          ? "Rechargez Wine Manager et vérifiez le stock avant de modifier la capacité."
+          : issue === "capacity_below_stock"
+            ? "La capacité est inférieure au stock actuel."
+            : "Indiquez un nombre entier positif pour la capacité.";
       } catch {
         error.textContent = "Enregistrement impossible. Vérifiez les réglages et la connexion.";
       }

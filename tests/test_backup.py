@@ -384,3 +384,29 @@ async def test_empty_plan_still_needs_confirmation_if_customized(
         await session.post(endpoint + "?revision=1&action=restore", json=doc)
     ).status == 400
     assert cellar.data["cabinets"][0]["name"] == "Mes vins"
+
+
+@pytest.mark.asyncio
+async def test_restored_numbered_shelf(wine_server, backup_client):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    session, endpoint = backup_client
+    await change(cellar, "create", wine=WINE, quantity=1)
+    await change(cellar, "rack", name="2")
+    first, second = cellar.data["racks"]
+    backup = await (await session.get(endpoint)).json()
+    assert backup["version"] == 2
+    backup["racks"][first]["name"] = " 1 "
+    backup["cabinets"].append({"name": "Autre", "shelves": []})
+    result = await session.post(endpoint + "?revision=2&action=replace", json=backup)
+    assert result.status == 200
+    before = await cellar.store.async_load()
+    assert before["revision"] == 3
+    for args in ({}, {"id": second}):
+        with pytest.raises(ValueError, match="existe déjà"):
+            await change(cellar, "rack", name="Clayette 1", **args)
+        assert before == cellar.data == await cellar.store.async_load()
+    await change(cellar, "rack", name="Clayette 1", cabinet=1)
+    assert cellar.data["racks"][first]["name"] == " 1 "
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.runtime_data.data == cellar.data

@@ -71,7 +71,8 @@
 .recent small{color:var(--secondary-text-color);margin:14px 10px 4px}
 .recent ha-list-item-button::part(headline){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .recent ha-icon{--mdc-icon-size:18px}
-.recent [aria-current]{background:var(--soft);border-radius:12px;color:var(--primary-color)}
+.recent [aria-current]{color:var(--primary-color)}
+.recent [aria-current]::part(base){background:var(--soft)}
 .chat-head{position:sticky;top:0;z-index:1;background:var(--card-background-color);border-radius:16px 16px 0 0;padding:8px 14px;border-bottom:1px solid var(--divider-color)}
 .chat-head ha-icon-button{display:none}
 .chat-head ha-button{margin-right:auto}

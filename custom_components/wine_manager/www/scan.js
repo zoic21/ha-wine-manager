@@ -286,6 +286,48 @@ function same(a, b) {
   return signature(a) === signature(b);
 }
 
+// The editor defaults to 75 cl. Only the original reading can establish a certain match.
+function exactReference(entries, values, pending) {
+  if (pending.size || !values.producer || !values.wine || !values.color || !values.vintage || !values.format) return;
+  return entries.find(([, wine]) => same(values, wine))?.[0];
+}
+
+function possibleReferences(entries, values, pending, formatKnown) {
+  const producer = normal(values.producer);
+  const cuvee = normal(values.wine);
+  if (!producer && !cuvee) return [];
+  return entries.filter(([, wine]) => {
+    if (values.color && !pending.has("color") && values.color !== wine.color) return false;
+    if (values.vintage && !pending.has("vintage") && values.vintage !== wine.vintage) return false;
+    if (formatKnown && !pending.has("format") && values.format !== wine.format) return false;
+    if (producer && wine.producer) {
+      return producer === normal(wine.producer) && (!cuvee || !wine.wine || cuvee === normal(wine.wine));
+    }
+    return cuvee && cuvee === normal(wine.wine);
+  });
+}
+
+function suggestionsFor(scanned, originalVintage, vintage) {
+  const suggestions = { ...scanned };
+  if (originalVintage !== vintage) {
+    delete suggestions.start;
+    delete suggestions.end;
+  }
+  return suggestions;
+}
+
+function scanCommand(entries, existing, args, values, suggestions, price, remark) {
+  const cost = clean(price);
+  if (existing) return { change: { action: "add", id: existing, ...args, ...cost } };
+  const wine = clean({ ...values, ...suggestions, ...cost, ...remark });
+  if (!wine.producer?.trim()) return { error: "Indiquez le domaine." };
+  if (!wine.color) return { error: "Choisissez le type de vin." };
+  if (!wine.format) return { error: "Indiquez un format entre 1 et 10 000 cl." };
+  if (entries.some(([, w]) => same(wine, w)))
+    return { error: "Ce vin existe déjà. Sélectionnez sa fiche pour compléter le stock." };
+  return { change: { action: "create", wine, ...args } };
+}
+
 function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   const box = p.dialog("Ajouter un vin", "Annuler", true);
   const { dialog, form } = box;
@@ -293,12 +335,10 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   const { revision, wines, racks } = p.data;
   const entries = Object.entries(wines);
   const count = Object.keys(values).length;
-  // A default bottle size is not evidence that the label matches an existing wine.
-  const identified = Boolean(values.producer && values.wine && values.color && values.vintage && values.format);
+  const pending = new Set(uncertain);
+  let existing = exactReference(entries, values, pending);
   let formatKnown = values.format != null;
   values.format ??= 75;
-  let existing;
-  const pending = new Set(uncertain);
   const heading = el("strong");
   const again = button(
     "Reprendre",
@@ -325,12 +365,7 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   let suggestions;
   const suggestionBox = el("ha-expansion-panel", { className: "scan-suggestions", header: "Suggestions de l’IA" });
   function showSuggestions() {
-    suggestions = { ...scanned };
-    // These dates belong to the vintage read on the label, even if the user corrects it.
-    if (values.vintage !== vintage) {
-      delete suggestions.start;
-      delete suggestions.end;
-    }
+    suggestions = suggestionsFor(scanned, vintage, values.vintage);
     suggestionBox.hidden = Boolean(existing) || !Object.keys(suggestions).length;
     suggestionBox.replaceChildren(icon("creation", "leading-icon"));
     for (const [key, v] of Object.entries(suggestions)) {
@@ -356,23 +391,10 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
     if (pending.size) return;
     const args = position.read();
     if (!args) return;
-    const cost = clean(price.data);
-    const wine = clean({
-      ...values,
-      ...(optIn.data.useSuggestions ? suggestions : {}),
-      ...cost,
-      ...remark.data,
-    });
-    if (!existing) {
-      if (!wine.producer?.trim()) return p.error(dialog, "Indiquez le domaine.");
-      if (!wine.color) return p.error(dialog, "Choisissez le type de vin.");
-      if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
-      if (entries.some(([, w]) => same(wine, w)))
-        return p.error(dialog, "Ce vin existe déjà. Sélectionnez sa fiche pour compléter le stock.");
-    }
-    const change = existing
-      ? { action: "add", id: existing, ...args, ...cost }
-      : { action: "create", wine, ...args };
+    const { change, error } = scanCommand(
+      entries, existing, args, values, optIn.data.useSuggestions ? suggestions : {}, price.data, remark.data,
+    );
+    if (error) return p.error(dialog, error);
     const updated = await p.save(change, revision, dialog);
     if (!updated || p.data.revision !== updated || !p.isConnected) return;
     const id = existing || Object.keys(p.data.wines).find((key) => !wines[key]);
@@ -382,18 +404,8 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   function candidates() {
     submit.disabled = pending.size > 0;
     matches.replaceChildren();
-    const producer = normal(values.producer);
-    const cuvee = normal(values.wine);
-    if (existing || (!producer && !cuvee)) return;
-    const likely = entries.filter(([, wine]) => {
-      if (values.color && !pending.has("color") && values.color !== wine.color) return false;
-      if (values.vintage && !pending.has("vintage") && values.vintage !== wine.vintage) return false;
-      if (formatKnown && !pending.has("format") && values.format !== wine.format) return false;
-      if (producer && wine.producer) {
-        return producer === normal(wine.producer) && (!cuvee || !wine.wine || cuvee === normal(wine.wine));
-      }
-      return cuvee && cuvee === normal(wine.wine);
-    });
+    if (existing) return;
+    const likely = possibleReferences(entries, values, pending, formatKnown);
     if (!likely.length) return;
     matches.append(el("strong", {}, "Référence possible en cave"));
     for (const [id, w] of likely) {
@@ -482,6 +494,5 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
     candidates();
     position.selectWine(id);
   }
-  const exact = !pending.size && identified && entries.find(([, w]) => same(values, w));
-  show(exact?.[0]);
+  show(existing);
 }

@@ -61,6 +61,7 @@ async def async_setup(hass, config):
         "apero.webp",
         "fromage.webp",
         "inventory.js",
+        "detail.js",
         "organize.js",
         "labels.css",
         "estate.woff",
@@ -133,8 +134,12 @@ async def async_setup_entry(hass, entry):
 
 async def async_unload_entry(hass, entry):
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
-    async with entry.runtime_data.lock:
-        entry.runtime_data.closed = True
+    cellar = entry.runtime_data
+    async with cellar.lock:
+        cellar.closed = True
+    # A previous save must finish before the next instance reads the history.
+    async with cellar.discussions.lock:
+        pass
     return True
 
 

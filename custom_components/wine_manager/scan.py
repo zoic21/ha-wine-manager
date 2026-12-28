@@ -118,9 +118,7 @@ def validated_values(data, keys, *, vintage=None):
 def parse_reading(data):
     values = validated_values(data, (*LABEL, *SUGGESTIONS))
     uncertain = data.get("uncertain", []) if isinstance(data, dict) else []
-    if not isinstance(uncertain, list) or (
-        uncertain and not any(k in uncertain for k in LABEL)
-    ):
+    if not isinstance(uncertain, list) or any(k not in LABEL for k in uncertain):
         uncertain = LABEL
     return {
         "fields": {k: values[k] for k in LABEL if k in values},

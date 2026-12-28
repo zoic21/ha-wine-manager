@@ -4,6 +4,7 @@ import { settingsDialog } from "./settings.js";
 import { wineEditor } from "./editor.js";
 import { scan } from "./scan.js";
 import { historyPage, statistics, tastingDialog, wineTastings } from "./reports.js";
+import { detail } from "./detail.js";
 import { organize } from "./organize.js";
 import {
   el,
@@ -17,7 +18,6 @@ import {
   shelfName,
   pageSize,
   results,
-  detail,
   colors,
   periods,
   orders,
@@ -117,6 +117,8 @@ class WineManagerPanel extends HTMLElement {
     this.drawer?.close();
     for (const dialog of this.shadowRoot.querySelectorAll(".wine-dialog")) dialog.open = false;
     if (this.layout) this.renderPage();
+    if (this.tabTarget === next.path) this.main.scrollIntoView({ block: "start", behavior: "instant" });
+    this.tabTarget = undefined;
   }
 
   set panel(panel) {
@@ -156,12 +158,18 @@ class WineManagerPanel extends HTMLElement {
       if (renamed || staleReceipt || JSON.stringify(wine) !== JSON.stringify(snapshot.wines[id])) close();
     }
     const searching = this.main.querySelector("ha-input-search:focus-within, .ask ha-input:focus-within");
+    const stockUpdate = !!this.data;
     const changed = this.data?.revision !== snapshot.revision;
     this.data = snapshot;
+    const year = snapshot.year ?? new Date().getFullYear();
+    if (year !== this.year) {
+      this.year = year;
+      this.drawer?.refreshWindow();
+    }
     if (changed) this.drawer?.refreshTastings?.();
     this.shelfOrder = snapshot.cabinets.flatMap((group) => group.shelves);
     this.stock = countStock(snapshot.wines);
-    this.renderPage({ stockUpdate: true });
+    this.renderPage({ stockUpdate });
     const input = searching && this.main.querySelector(searching.localName);
     if (input) input.updateComplete.then(() => input.focus());
   }
@@ -199,6 +207,7 @@ class WineManagerPanel extends HTMLElement {
       const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement);
       if (!link || link.origin !== location.origin || !tabs.some((tab) => tab.path === link.pathname)) return;
       event.preventDefault();
+      if (link.pathname !== this.page.path) this.tabTarget = link.pathname;
       this.navigate(link.pathname.slice("/wine-manager".length));
     }, { capture: true });
     this.shadowRoot.append(

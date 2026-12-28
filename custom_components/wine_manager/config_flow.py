@@ -46,7 +46,9 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
                     cellar = Cellar(self.hass, self.config_entry)
                     await cellar.load()
                 async with cellar.lock:
-                    if capacity < total(cellar.data):
+                    if cellar.uncertain:
+                        errors["capacity"] = "stock_unconfirmed"
+                    elif capacity < total(cellar.data):
                         errors["capacity"] = "capacity_below_stock"
             if not errors:
                 if capacity is not None:

@@ -85,7 +85,7 @@ function pairings(p, meal) {
   const match = new RegExp(p.config.meal_patterns[meal.score]);
   const options = [];
   for (const [id, w] of Object.entries(p.data.wines)) {
-    const stage = maturity(w);
+    const stage = maturity(w, p.year);
     if (!quantity(w) || stage === 3) continue;
     const explicit = match.test(norm(w.pairing || ""));
     // Colour alone says nothing about a wine’s suitability for dessert.
@@ -233,26 +233,35 @@ async function loadRecent(p, state) {
     const { wines } = p.data;
     const threads = await p._hass.callWS({ type: "wine_manager/sommelier_history" });
     if (state !== p.sommelier) return;
-    // Keep an in-flight question and any drafts typed while the list was loading.
+    const merged = new Map(state.recent.map((thread) => [thread.id, thread]));
     for (const thread of threads) {
-      if (state.recent.length >= p.config.sommelier.max_threads) break;
-      if (state.recent.some((t) => t.id === thread.id)) continue;
+      const local = merged.get(thread.id);
+      if (local && (local === state.pending || Date.parse(local.updated) >= Date.parse(thread.updated))) continue;
       for (const turn of thread.turns) {
         for (const choice of turn.choices || []) {
           if (!choice.stale) choice.key = wineKey(p, wines[choice.id]);
         }
       }
-      state.recent.push(thread);
+      // Never replace the open conversation until explicitly selected again.
+      thread.draft = local?.draft;
+      merged.set(thread.id, thread);
     }
+    state.recent = [...merged.values()]
+      .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated))
+      .slice(0, p.config.sommelier.max_threads);
   } catch {
     // The local session still works if HA is temporarily unreachable.
-    state.loading = undefined;
   }
 }
 
-function recent(p, state, dialog) {
+function recent(p, state, dialog, refresh = true) {
   function choose(thread) {
     if (dialog) dialog.open = false;
+    const active = state.thread;
+    if (active.id && active.draft !== undefined) {
+      const saved = state.recent.find((t) => t.id === active.id);
+      if (saved) saved.draft = active.draft;
+    }
     state.thread = thread;
     p.navigate(threadPath);
   }
@@ -261,15 +270,15 @@ function recent(p, state, dialog) {
     { className: "recent" },
     button("Nouvelle discussion", () => choose({ turns: [] }), "outlined", "plus"),
   );
-  state.loading ??= loadRecent(p, state);
-  state.loading.then(() => {
+  if (refresh) state.loading ??= loadRecent(p, state).finally(() => { state.loading = undefined; });
+  Promise.resolve(state.loading).then(() => {
     if (!links.isConnected || state !== p.sommelier || !state.recent.length) return;
     const list = el("ha-list-nav", { ariaLabel: "Discussions récentes" });
     for (const thread of state.recent) {
       const item = listItem(thread.turns[0].question, () => choose(thread), icon("message-outline"));
       const when = lastActivity.format(new Date(thread.updated));
       item.append(el("time", { slot: "supporting-text", dateTime: thread.updated }, when));
-      if (thread === state.thread) {
+      if (thread.id === state.thread.id) {
         item.ariaCurrent = "true";
         // Keep a reopened discussion in view when the sidebar is rebuilt.
         if (!dialog) requestAnimationFrame(() => {
@@ -313,7 +322,7 @@ async function ask(p, state, thread, question, retry = false) {
   thread.turns.push(turn);
   // Keep the original request and the latest refinements.
   if (thread.turns.length > p.config.sommelier.max_turns) thread.turns.splice(1, 1);
-  state.pending = true;
+  state.pending = thread;
   state.thread = thread;
   state.recent = [thread, ...state.recent.filter((t) => t.id !== thread.id)].slice(0, p.config.sommelier.max_threads);
   p.navigate(threadPath);
@@ -347,14 +356,14 @@ function composer(p, state, thread) {
   const input = el("ha-input", {
     appearance: "outlined",
     accessibleLabel: "Question au sommelier",
-    placeholder: thread ? "Pose ta question…" : "Demande au sommelier…",
+    placeholder: thread ? "Votre question…" : "Question au sommelier…",
     value: target.draft || "",
     maxlength: 500,
     enterkeyhint: "send",
-    disabled: !enabled || state.pending,
+    disabled: !enabled || !!state.pending,
     oninput: () => {
       target.draft = input.value;
-      send.disabled = state.pending || !input.value.trim();
+      send.disabled = !!state.pending || !input.value.trim();
     },
     onkeydown: (e) => {
       if (e.key === "Enter" && !e.isComposing) {
@@ -363,7 +372,7 @@ function composer(p, state, thread) {
       }
     },
   });
-  send.disabled = !enabled || state.pending || !input.value.trim();
+  send.disabled = !enabled || !!state.pending || !input.value.trim();
   const box = el("div", { className: "composer" });
   if (thread && enabled && !state.pending) {
     const last = thread.turns.at(-1);
@@ -433,7 +442,7 @@ function discussion(p, state, stockUpdate) {
     el(
       "div",
       { className: "sommelier chat" },
-      el("ha-card", {}, recent(p, state)),
+      el("ha-card", {}, recent(p, state, null, !stockUpdate && p.clientWidth > 900)),
       el("ha-card", { className: "chat-body" }, header, content, input),
     ),
   );

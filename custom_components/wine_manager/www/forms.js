@@ -64,7 +64,6 @@ export const fields = {
 
 export const remarkField = {
   name: "remark",
-  default: "Offert par Camille pour mon anniversaire",
   selector: { text: { autocomplete: "off", multiline: true } },
 };
 

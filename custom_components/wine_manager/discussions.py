@@ -36,9 +36,13 @@ THREAD = vol.Schema(
 )
 
 
-def wine_key(wine):
+def wine_key(wine, *, legacy=False):
     """Recognize a changed recommendation without copying the wine into history."""
     values = [wine.get(field) for field in FIELDS]
+    if not legacy:
+        values = [
+            int(v) if isinstance(v, float) and v.is_integer() else v for v in values
+        ]
     return sha256(json.dumps(values).encode()).hexdigest()
 
 
@@ -62,8 +66,11 @@ def restore(threads, wines):
             for choice in turn.get("choices", ()):
                 key = choice["id"]
                 if key not in keys:
-                    keys[key] = wine_key(wines[key]) if key in wines else None
-                if choice.pop("key") != keys[key]:
+                    wine = wines.get(key)
+                    keys[key] = (
+                        (wine_key(wine), wine_key(wine, legacy=True)) if wine else ()
+                    )
+                if choice.pop("key") not in keys[key]:
                     choice["stale"] = True
     return threads
 
@@ -99,6 +106,14 @@ class Discussions:
             return []
 
     async def remember(self, user_id, thread_id, turn, retry=False):
+        """Keep the lock until the write completes, even after disconnection."""
+        await asyncio.shield(
+            self.cellar.hass.async_create_task(
+                self._remember(user_id, thread_id, turn, retry)
+            )
+        )
+
+    async def _remember(self, user_id, thread_id, turn, retry):
         """Merge one completed turn, even when two devices are in use."""
         try:
             if turn.get("choices"):

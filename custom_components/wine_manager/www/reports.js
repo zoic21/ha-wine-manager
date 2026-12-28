@@ -130,7 +130,7 @@ export function tastingDialog(p, id, movement, tasting, opened) {
     dialog.append(clearRating);
   }
   commentField(box, tasting?.notes);
-  const save = p.submit(box, "Enregistrer", ({ notes }) => {
+  const save = p.submit(box, opened ? "Enregistrer la note" : "Enregistrer", ({ notes }) => {
     notes = notes?.trim();
     if (legacy)
       return p.save({ action: "legacy_comment", id, rating: rating ?? null, notes: notes || "" }, revision, dialog);
@@ -546,7 +546,7 @@ function distribution(p, card, wines) {
 
 function maturityCard(p, wines) {
   const card = el("ha-card", { className: "report" }, heading("Maturité", el("small", {}, "Bouteilles")));
-  const counts = maturityCounts(wines);
+  const counts = maturityCounts(wines, p.year);
   for (let i = 1; i < periods.length; i++) {
     if (i === 4 && !counts[i]) continue;
     const bar = el("i");
@@ -580,7 +580,7 @@ function deadlines(p, wines) {
   const deadlines = el("ha-list-nav", { ariaLabel: "Fin de garde estimée" });
   for (const [id, w] of soon)
     deadlines.append(
-      wineRow(p, id, bottles(quantity(w)), el("span", { className: "stage" + maturity(w) }, w.end || "À préciser")),
+      wineRow(p, id, bottles(quantity(w)), el("span", { className: "stage" + maturity(w, p.year) }, w.end || "À préciser")),
     );
   if (soon.length) card.append(deadlines);
   return card;

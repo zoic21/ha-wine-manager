@@ -87,6 +87,29 @@ async def test_long_labels_and_large_stock(wine_server):
         await page.get_by_role("menuitem", name="Par région").click()
         await expect(panel.locator(".breakdown")).to_contain_text(wine["region"])
         await check_width(panel)
+        await change(cellar, "rack", name="Réserve")
+        await change(
+            cellar,
+            "create",
+            rack=list(cellar.data["racks"])[-1],
+            wine=WINE,
+            quantity=32,
+        )
+        await expect(panel.locator(".donut strong")).to_have_text("100032")
+        for width in (320, 360, 390):
+            await page.set_viewport_size({"width": width, "height": 640})
+            assert await panel.locator(".donut").evaluate("""ring => {
+                const circle = ring.getBoundingClientRect();
+                const center = ring.querySelector("div").getBoundingClientRect();
+                return [...ring.querySelectorAll("strong, small")].every(el => {
+                    const text = document.createRange();
+                    text.selectNodeContents(el);
+                    const rect = text.getBoundingClientRect();
+                    return text.getClientRects().length === 1 && rect.width <= center.width &&
+                        rect.top >= circle.top + circle.height * .16 && rect.bottom <= circle.bottom - circle.height * .16;
+                });
+            }""")
+            await check_width(panel)
         await browser.close()
 
 
@@ -133,3 +156,33 @@ async def test_navigation_and_sheet(wine_server, page):
         "aria-current", "page"
     )
     await expect(panel.locator(".face").first).to_be_visible()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (390, "light")], indirect=True)
+async def test_switch_tabs_after_scrolling(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    for _ in range(4):
+        await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+    await change(
+        cellar,
+        "taste",
+        id=key,
+        movement=len(cellar.data["history"]) - 1,
+        tasting={"rating": 4, "notes": "Fruits noirs et tanins soyeux. " * 5},
+    )
+    panel = await open_panel(page, hass, url)
+    main = panel.locator("main")
+    toolbar = panel.locator("hass-tabs-subpage ha-menu-button")
+    await panel.get_by_role("link", name="Historique").tap()
+    await expect(panel.locator(".movement").first).to_be_visible()
+    for tab, selector in (("Statistiques", ".overview"), ("Sommelier", ".dishes")):
+        await main.evaluate("el => el.scrollIntoView({block:'end',behavior:'instant'})")
+        assert (await main.bounding_box())["y"] < 56
+        await panel.get_by_role("link", name=tab).tap()
+        await expect(panel.locator(selector)).to_be_in_viewport(ratio=1)
+        header = await toolbar.bounding_box()
+        assert (await main.bounding_box())["y"] >= header["y"] + header["height"]
+        await check_width(panel)

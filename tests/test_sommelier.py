@@ -182,7 +182,9 @@ async def test_sommelier(wine_server, agent, page):
     await sample(cellar)
     data = cellar.data
     first = next(iter(data["wines"]))
-    await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+    entry.runtime_data.publish(now)
+    await page.clock.set_fixed_time(now)
     admin = page.viewport_size["width"] < 600
     panel = await open_panel(
         page, hass, url, group="system-admin" if admin else "system-users"
@@ -673,3 +675,158 @@ async def test_history_restart(tmp_path, monkeypatch, unused_tcp_port):
         assert await hass.config_entries.async_reload(entry.entry_id)
         assert entry.runtime_data.data == before
         assert await entry.runtime_data.discussions.recent(user.id) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disconnect", [False, True])
+async def test_history_reload_during_write(wine_server, monkeypatch, disconnect):
+    hass, entry, _ = wine_server
+    cellar = entry.runtime_data
+    history = cellar.discussions
+    user = "a" * 32
+    store = history.store(user)
+    save = store.async_save
+    writing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed_save(data):
+        writing.set()
+        await release.wait()
+        await save(data)
+
+    monkeypatch.setattr(history, "store", lambda _: store)
+    monkeypatch.setattr(store, "async_save", delayed_save)
+    first = asyncio.create_task(
+        history.remember(user, "1" * 32, {"question": "A", "choices": []})
+    )
+    await writing.wait()
+    if disconnect:
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+    reload_entry = asyncio.create_task(hass.config_entries.async_reload(entry.entry_id))
+    try:
+        async with asyncio.timeout(5):
+            while not cellar.closed:
+                await asyncio.sleep(0)
+        assert history.lock.locked() and not reload_entry.done()
+        assert not cellar.lock.locked()
+    finally:
+        release.set()
+    if not disconnect:
+        await first
+    assert await reload_entry
+    current = entry.runtime_data.discussions
+    await current.remember(user, "2" * 32, {"question": "B", "choices": []})
+    threads = await current.recent(user)
+    assert [t["turns"][0]["question"] for t in threads] == ["B", "A"]
+    assert not await current.recent("b" * 32)
+
+
+def test_history_numbers():
+    from hashlib import sha256
+
+    from custom_components.wine_manager.discussions import restore, wine_key
+    from custom_components.wine_manager.sommelier import FIELDS
+
+    wine = dict(WINE, format=75.0, price=18.0)
+    previous = sha256(json.dumps([wine.get(k) for k in FIELDS]).encode()).hexdigest()
+
+    def stale(key, current):
+        choice = {"id": "a", "key": key}
+        restore([{"turns": [{"choices": [choice]}]}], {"a": current})
+        return choice.get("stale")
+
+    assert not stale(previous, wine)
+    assert not stale(wine_key(wine), WINE)
+    half = dict(wine, format=37.5)
+    assert not stale(wine_key(half), half)
+    assert stale(wine_key(half), dict(half, format=37))
+    for key in (wine_key(wine), previous):
+        assert stale(key, half)
+        assert stale(key, dict(wine, price=19))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(1280, "dark")], indirect=True)
+async def test_refresh_recent_discussions(wine_server, agent, page, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    history = cellar.discussions
+    panel = await open_panel(page, hass, url)
+    user = await panel.evaluate("p => p._hass.user.id")
+
+    async def other_device(index, text):
+        await history.remember(user, f"{index:032x}", {"question": text, "choices": []})
+
+    for i in range(20):
+        await other_device(i, f"Question {i}")
+    await panel.get_by_role("link", name="Sommelier").click()
+    show = panel.get_by_role("button", name="Discussions récentes")
+    dialog = panel.locator(".wine-dialog")
+    rows = dialog.locator(".recent ha-list-item-button")
+    await show.click()
+    await expect(rows).to_have_count(20)
+    await expect(rows.first).to_have_js_property("headline", "Question 19")
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    await other_device(20, "Encore une question")
+    await show.click()
+    await expect(rows.first).to_have_js_property("headline", "Encore une question")
+    await expect(rows).to_have_count(20)
+    await expect(rows.last).to_have_js_property("headline", "Question 1")
+    await rows.first.click()
+    await expect(dialog).to_have_count(0)
+    await expect(panel.locator(".turn .question")).to_have_text("Encore une question")
+    question = panel.get_by_role("textbox", name="Question au sommelier")
+    await expect(question).to_have_attribute("placeholder", "Votre question…")
+    await question.fill("Brouillon")
+    await expect(question).to_have_value("Brouillon")
+    assert await panel.evaluate("p => p.sommelier.thread.draft") == "Brouillon"
+    current = panel.locator(".chat .recent [aria-current]")
+    await current.hover()
+    assert await current.evaluate("""item => {
+        const part = name => getComputedStyle(item.shadowRoot.querySelector('[part="' + name + '"]'));
+        return getComputedStyle(item).backgroundColor === "rgba(0, 0, 0, 0)" &&
+            part("base").backgroundColor !== "rgba(0, 0, 0, 0)" &&
+            part("base").borderRadius === part("ripple").borderRadius;
+    }""")
+    await (
+        panel.locator(".chat .recent")
+        .get_by_role("button", name="Nouvelle discussion")
+        .press("Tab")
+    )
+    assert await current.evaluate("el => el.matches(':focus-within')")
+
+    reads = AsyncMock(wraps=history.recent)
+    monkeypatch.setattr(history, "recent", reads)
+    await change(cellar, "create", wine=WINE, quantity=1)
+    await expect(panel.locator(".chat .recent ha-list-item-button")).to_have_count(20)
+    await expect(question).to_have_value("Brouillon")
+    reads.assert_not_awaited()
+
+    await panel.get_by_role("button", name="Accords du jour").click()
+    await other_device(2, "Précision depuis un autre appareil")
+    with monkeypatch.context() as patch:
+        patch.setattr(history, "recent", AsyncMock(return_value=[]))
+        await show.click()
+        await expect(rows.first).to_have_js_property("headline", "Encore une question")
+        await page.keyboard.press("Escape")
+        await expect(dialog).to_have_count(0)
+    await show.click()
+    await expect(rows.first).to_have_js_property("headline", "Question 2")
+    await expect(rows.nth(1)).to_have_js_property("headline", "Encore une question")
+    await expect(rows).to_have_count(20)
+    await rows.first.click()
+    await expect(panel.locator(".turn .question")).to_have_text(
+        ["Question 2", "Précision depuis un autre appareil"]
+    )
+    await (
+        panel.locator(".chat .recent")
+        .get_by_role("button", name="Encore une question")
+        .click()
+    )
+    await expect(question).to_have_value("Brouillon")
+    assert not agent.calls
