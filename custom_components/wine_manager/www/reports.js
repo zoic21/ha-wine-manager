@@ -18,7 +18,6 @@ import {
   menu,
   norm,
   openCave,
-  orders,
   periods,
   quantity,
   rackName,
@@ -552,7 +551,7 @@ function deadlines(p, wines) {
     { className: "report deadlines" },
     heading(
       "Fin de garde estimée",
-      button("Tout voir", () => openCave(p, { order: orders[3] })),
+      button("Tout voir", () => openCave(p, { order: "Fin de garde" })),
     ),
   );
   const soon = wines.toSorted(([, a], [, b]) => (a.end || Infinity) - (b.end || Infinity)).slice(0, 3);

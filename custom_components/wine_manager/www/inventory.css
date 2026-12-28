@@ -119,24 +119,39 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 @container(max-width:76px){.step small{display:none}}
 .pagination{margin-top:12px}
 .pagination span{margin-right:auto}
-.list-options{margin:0 0 8px;color:var(--secondary-text-color);font-size:13px;
-  --ha-button-height:40px;--ha-button-border-radius:12px;--mdc-icon-size:18px}
-.list-options ha-button{flex:none}
-.list-options ha-button::part(base){padding-inline:10px;white-space:nowrap}
+.list-options{--ha-button-height:42px;--ha-button-border-radius:12px;--mdc-icon-size:18px}
+.list-options ha-button::part(base){padding-inline:10px;white-space:nowrap;font-size:13px}
+.toolbar:has(.list-options) ha-input-search{min-width:145px}
+.toolbar:has(.list-options)~.column-order{display:none}
+@container(min-width:950px){
+  .toolbar:has(.list-options)~.desktop-order{display:none}
+}
 .list+.pagination{justify-content:center}
-.list{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;overflow:hidden}
-.list .wine,.legend{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 15% 19% 140px;gap:18px;padding:9px 16px}
-.list .wine{border:none;border-top:1px solid var(--divider-color);border-radius:0;box-shadow:none}
-.list .face{display:flex;align-items:center;gap:12px}
+.list{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;overflow:clip;
+  --year-width:100px;--stock-width:140px}
+.list .wine,.legend{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) var(--year-width) 14% 124px 66px var(--stock-width);
+  gap:12px;padding:9px 16px}
+.list .wine{border:none;border-top:1px solid var(--divider-color);border-radius:0;box-shadow:none;scroll-margin-top:46px}
+.list .face{grid-column:span 2;display:flex;align-items:center;gap:12px}
+.list .vintage{flex:none;width:var(--year-width);text-align:center;font-variant-numeric:tabular-nums}
+.list .summary .line small,.list .mobile-meta{display:none}
 .choice .cover,.list .cover{width:40px;aspect-ratio:.8;border-radius:8px;flex:none}
-.list .position{padding-inline:0;color:var(--primary-color)}
-.list .mobile-meta{display:none}
-.list .meta,.where .meta{padding:0}
+.list .position{justify-content:center;min-width:0;padding-inline:0;color:var(--primary-color)}
+.list .meta{display:contents}
+.list .meta>*{justify-self:center}
+.list .unrated{color:var(--secondary-text-color)}
+.where .meta{padding:0}
 .list .summary .line{justify-content:start;gap:8px}
-.legend{background:color-mix(in srgb,var(--primary-color) 6%,var(--card-background-color));
-  grid-template-columns:minmax(0,1fr) 15% calc(19% - 60px) 42px 140px}
-.legend span:last-child{text-align:center}
-.legend span:nth-child(4){text-align:right;padding-right:6px}
+.legend{position:sticky;top:0;z-index:2;padding-block:0;color:var(--primary-text-color);font-size:13px;font-weight:600;
+  background:color-mix(in srgb,var(--primary-color) 7%,var(--card-background-color));box-shadow:0 1px var(--divider-color)}
+.legend button{display:flex;justify-content:center;align-items:center;gap:4px;min-height:44px;text-align:center;--mdc-icon-size:16px}
+.legend button:first-child{justify-content:start;text-align:left}
+.legend button:is([aria-pressed=true],:focus-visible){color:var(--primary-color)}
+.legend button:not([aria-pressed=true],:focus-visible) ha-icon{display:none}
+@media(hover:hover){
+  .legend button:hover{color:var(--primary-color)}
+  .legend button:not([aria-pressed=true],:focus-visible):hover ha-icon{display:inline-flex}
+}
 .occupation{display:grid;margin-right:auto}
 .occupation strong{font-size:16px}
 .occupation~.views{margin:0}
@@ -261,13 +276,17 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
   .where .meta,.where .details .grapes,.where .details>small:not(:first-child){display:none}
   .where .line:last-child{position:sticky;bottom:0;background:var(--ha-card-background,var(--card-background-color))}
   .types{display:none}
-  .list .wine{grid-template-columns:minmax(0,1fr) auto}
-  .list .step{min-width:112px}
-  .list .step>span{container-type:normal;flex:auto;padding-inline:4px}
+  .list{--stock-width:120px}
+  .list .wine,.legend{grid-template-columns:minmax(0,1fr) minmax(var(--stock-width),max-content)}
+  .list .face{grid-column:auto}
+  .list .summary .line small{display:block}
+  .list .step>span{container-type:normal;flex:auto;padding-inline:4px;white-space:nowrap}
   .list .step small{display:none}
-  .legend,.list .meta,.list .position{display:none}
+  .legend button:not(:first-child,:last-child),.list .vintage,.list .meta,.list .position{display:none}
   .list .mobile-meta{display:block;font-size:11px;margin-top:3px}
-  .list .wine:first-of-type{border-top:0}
+}
+@container(min-width:950px) and (max-width:1099px){
+  .toolbar:has(.list-options) .types:has(ha-filter-chip:nth-child(6)){flex-basis:100%}
 }
 @container(max-width:799px){
   .totals ha-icon{display:none}
@@ -282,6 +301,7 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
   .badge{font-size:11px;padding:5px;gap:3px}
   .toolbar{gap:5px}
   .list .wine{padding:12px 9px;gap:6px}
+  .legend{padding-inline:9px;gap:6px}
   .list .face{gap:9px}
   .toolbar ha-input-search{--ha-input-search-height:42px}
   .views{width:120px;--control-select-thickness:42px}
@@ -291,8 +311,14 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
   .cork{flex-basis:36px;font-size:10px;border-width:2px}
   .where{gap:8px;padding:12px}
 }
+@container(max-width:549px){
+  .toolbar:has(.list-options){display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .toolbar:has(.list-options) ha-input-search{grid-column:1/-1;grid-row:1;padding-right:48px}
+  .toolbar:has(.list-options)>ha-icon-button{grid-column:2;grid-row:1;justify-self:end}
+}
 @container(max-width:379px){
-  .list .step{min-width:100px}
+  .list{--stock-width:106px}
+  .legend{font-size:12px}
   .step ha-icon-button{--ha-icon-button-size:34px}
   .grid .badge{padding-inline:4px}
   .grid .badge ha-icon{display:none}

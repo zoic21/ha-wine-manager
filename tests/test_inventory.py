@@ -477,8 +477,9 @@ async def test_filters_and_read_only(wine_server):
         await panel.get_by_role("radio", name="Liste", exact=True).click()
         await panel.locator(".totals button").nth(2).click()
         await expect(totals).to_have_text(["9", "0", "3", "6"])
-        await expect(panel.locator(".list-options")).to_contain_text(
-            "3 bouteilles · 1 vin"
+        await expect(panel.locator('.legend [data-sort="Nom"]')).to_have_text("1 vin")
+        await expect(panel.locator('.legend [data-sort="Quantité"]')).to_have_text(
+            "3 bouteilles"
         )
         await search.fill("Chablis")
         await expect(panel.locator(".face")).to_have_count(0)
@@ -1204,6 +1205,44 @@ async def test_edit_long_domain(wine_server, page):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(1440, "dark")], indirect=True)
+async def test_list_column_order(wine_server, page):
+    """Sort by the displayed values, keeping missing years and scores last."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    for name in ("Est", "Ouest", "Nord"):
+        await change(cellar, "rack", name=name)
+    racks = list(cellar.data["racks"])
+    for name, rack, count, fields in [
+        ("Clos", 1, 3, {"vintage": 2020, "rating": 4.5, "start": 2030}),
+        ("Domaine", 0, 1, {"vintage": 2018, "rating": 3, "end": 2026}),
+        ("Maison", 2, 2, {"start": 2025}),
+    ]:
+        wine = {"producer": name, "color": "Rouge", "format": 75, **fields}
+        await change(cellar, "create", wine=wine, rack=racks[rack], quantity=count)
+    await page.clock.set_fixed_time(datetime(2026, 12, 26, tzinfo=UTC))
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("radio", name="Liste", exact=True).click()
+    names = panel.locator(".list .summary strong")
+    await expect(panel.locator(".list .unrated")).to_have_text("—")
+    for column, expected in [
+        ("Millésime", ["Domaine", "Clos", "Maison"]),
+        ("Millésime", ["Clos", "Domaine", "Maison"]),
+        ("Maturité", ["Domaine", "Maison", "Clos"]),
+        ("Clayette", ["Domaine", "Clos", "Maison"]),
+        ("Note", ["Clos", "Domaine", "Maison"]),
+        ("Note", ["Domaine", "Clos", "Maison"]),
+        ("Quantité", ["Clos", "Maison", "Domaine"]),
+        ("Nom", ["Clos", "Domaine", "Maison"]),
+    ]:
+        heading = panel.locator(f'.legend [data-sort="{column}"]')
+        await heading.press("Enter")
+        await expect(heading).to_be_focused()
+        await expect(heading).to_have_attribute("aria-pressed", "true")
+        await expect(names).to_have_text(expected)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
 async def test_list_page_size(wine_server, page):
     """Page size is local to the list and may be changed in read-only mode."""
@@ -1229,6 +1268,16 @@ async def test_list_page_size(wine_server, page):
     await expect(control).to_have_count(0)
     await listing.click()
     await expect(rows).to_have_count(auto)
+    await expect(
+        panel.locator(".toolbar > ha-icon-button + .list-options + .views")
+    ).to_be_visible()
+    await expect(control).to_have_accessible_name(f"Par page : Auto ({auto})")
+    header = panel.locator(".legend")
+    await expect(header.locator("button:visible")).to_have_count(2 if auto == 5 else 6)
+    await expect(rows.first.locator(".vintage")).to_be_visible(visible=auto == 10)
+    await expect(rows.first.locator(".summary .line small")).to_be_visible(
+        visible=auto == 5
+    )
     first_label = await rows.first.locator(".paper").element_handle()
     await check_width(panel)
     await control.press("Enter")
@@ -1240,7 +1289,7 @@ async def test_list_page_size(wine_server, page):
         page.get_by_role("menuitem", name="5 par page", exact=True)
     ).to_be_focused()
     await page.keyboard.press("Enter")
-    await expect(control).to_have_accessible_name("5 par page")
+    await expect(control).to_have_accessible_name("Par page : 5")
     await expect(rows).to_have_count(5)
     assert await first_label.evaluate("el => el.isConnected")
     await expect(control).to_be_focused()
@@ -1248,16 +1297,27 @@ async def test_list_page_size(wine_server, page):
     await next_page.click()
     await next_page.click()
     await expect(rows).to_have_count(3)
+    await expect(header.locator('[data-sort="Nom"]')).to_have_text("13 vins")
+    await expect(header.locator('[data-sort="Quantité"]')).to_have_text("15 bouteilles")
     await choose("10 par page")
     await expect(panel.locator(".pagination")).to_contain_text("2 / 2")
     await expect(rows.first).to_contain_text("2009")
     await choose("Tous les vins")
     await expect(rows).to_have_count(13)
+    await expect(control).to_have_accessible_name("Par page : Tous")
     await expect(next_page).to_have_count(0)
     await check_width(panel)
+    await rows.last.evaluate(
+        "el => el.scrollIntoView({block:'end', behavior:'instant'})"
+    )
+    await expect(header).to_be_in_viewport(ratio=0.99)
+    await header.locator('[data-sort="Quantité"]').click()
+    await expect(rows.first).to_be_in_viewport()
     search = panel.get_by_role("searchbox", name="Rechercher un vin")
     await search.fill("200")
     await expect(rows).to_have_count(10)
+    await expect(header.locator('[data-sort="Nom"]')).to_have_text("10 vins")
+    await expect(header.locator('[data-sort="Quantité"]')).to_have_text("10 bouteilles")
     await choose("5 par page")
     await expect(rows).to_have_count(5)
     await expect(search).to_have_value("200")
@@ -1271,12 +1331,16 @@ async def test_list_page_size(wine_server, page):
     await expect(panel.locator(".grid .wine")).to_have_count(4 if auto == 5 else 8)
     await page.reload(wait_until="domcontentloaded")
     await listing.click()
-    await expect(control).to_have_accessible_name("5 par page")
+    await expect(control).to_have_accessible_name("Par page : 5")
     await expect(rows).to_have_count(5)
-    await choose(f"Auto · {auto} par page")
-    await expect(rows).to_have_count(auto)
     await page.set_viewport_size({"width": 1280 if auto == 5 else 390, "height": 850})
-    await expect(rows).to_have_count(10 if auto == 5 else 5)
+    await expect(rows).to_have_count(5)
+    new_auto = 10 if auto == 5 else 5
+    await choose(f"Auto · {new_auto} par page")
+    await expect(rows).to_have_count(new_auto)
+    await page.set_viewport_size({"width": 320 if auto == 5 else 1440, "height": 850})
+    await expect(rows).to_have_count(auto)
+    await expect(control).to_have_accessible_name(f"Par page : Auto ({auto})")
     await check_width(panel)
     assert cellar.data is before
 

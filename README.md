@@ -59,9 +59,13 @@ Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/
 
 ## Choisir le nombre de vins par page
 
-Dans **Ma cave → Liste**, ouvrez le menu **par page** au-dessus des vins, à droite du compteur. Choisissez **5, 10, 20, 50 ou 100** vins par page ou **Tous les vins** pour afficher tous les résultats de la recherche et des filtres. En mode **Auto**, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
+Dans **Ma cave → Liste**, ouvrez **Par page** près du sélecteur de vue. Choisissez **5, 10, 20, 50 ou 100** vins ou **Tous les vins**. En mode **Auto**, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
 
 Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et les clayettes gardent leur présentation.
+
+L’en-tête reste visible pendant le défilement. Les nombres de vins et de bouteilles tiennent compte de la recherche et des filtres sur l’ensemble des pages. Appuyez sur le nombre de vins pour trier par nom ou sur le nombre de bouteilles pour trier par quantité. Un second appui inverse le tri.
+
+Sur ordinateur, vous pouvez aussi trier directement par **Millésime**, **Clayette**, **Maturité** ou **Note**. Sur téléphone, le millésime reste près du domaine et ces tris sont accessibles dans **Filtrer et trier**.
 
 Captures de Home Assistant avec une cave fictive · [Menu sur mobile](docs/captures/liste-mobile.png) · [Liste sur ordinateur](docs/captures/liste-ordinateur.png)
 

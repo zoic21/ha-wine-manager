@@ -9,7 +9,8 @@ for (const [family, file] of [["WineEstate", "estate.woff"], ["WineCuvee", "cuve
 // Inventory views share a single snapshot. Only the integration writes stock.
 export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
 export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
-export const orders = ["Ordre de la cave", "Nom", "Note", "Fin de garde", "Quantité"];
+const columns = ["Nom", "Millésime", "Clayette", "Maturité", "Note", "Quantité"];
+export const orders = ["Ordre de la cave", ...columns, "Fin de garde"];
 export const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
 const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", trailingZeroDisplay: "stripIfInteger" });
@@ -48,8 +49,8 @@ export function button(text, onclick, appearance = "plain", glyph) {
   return btn;
 }
 
-export function menu(options, value, select) {
-  const trigger = button(options.find(([key]) => key === value)[1], null, "outlined");
+export function menu(options, value, select, caption) {
+  const trigger = button(caption ?? options.find(([key]) => key === value)[1], null, "outlined");
   trigger.slot = "trigger";
   trigger.append(icon("chevron-down", "end"));
   const dropdown = el(
@@ -241,7 +242,12 @@ function card(p, [id, w]) {
     ),
   );
   if (p.admin) step.append(iconButton("Ajouter une bouteille de " + name, "plus", () => p.quick(id, "add")));
-  item.append(face, jump, el("div", { className: "meta" }, badge(w), rating(w)), step);
+  const meta = el("div", { className: "meta" }, badge(w), rating(w));
+  if (p.view === "list") {
+    face.append(el("span", { className: "vintage" }, w.vintage || "NM"));
+    if (w.rating == null) meta.append(el("span", { className: "unrated", title: "Sans note" }, "—"));
+  }
+  item.append(face, jump, meta, step);
   return item;
 }
 
@@ -286,12 +292,14 @@ function savedListSize(p) {
 }
 
 function listSizeMenu(p) {
+  const automatic = () => "Auto · " + autoSize(p) + " par page";
   const options = [
-    ["auto", "Auto · " + autoSize(p) + " par page"],
+    ["auto", automatic()],
     ...listSizes.map((n) => [n, n + " par page"]),
     ["all", "Tous les vins"],
   ];
-  return menu(options, p.listSize, (value) => {
+  const size = p.listSize === "all" ? "Tous" : p.listSize === "auto" ? "Auto (" + autoSize(p) + ")" : p.listSize;
+  const dropdown = menu(options, p.listSize, (value) => {
     if (value === p.listSize) return;
     p.listSize = value;
     try {
@@ -300,9 +308,15 @@ function listSizeMenu(p) {
       // Keep the choice for this session.
     }
     results(p);
-    const trigger = p.results.querySelector(".list-options ha-button");
+    const trigger = p.main.querySelector(".list-options ha-button");
     trigger.updateComplete.then(() => trigger.focus({ preventScroll: true }));
+  }, "Par page : " + size);
+  dropdown.className = "list-options";
+  // With a fixed page size, resizing doesn't rebuild the menu.
+  dropdown.addEventListener("wa-show", () => {
+    dropdown.querySelector("ha-dropdown-item").textContent = automatic();
   });
+  return dropdown;
 }
 
 export function pageSize(p) {
@@ -314,16 +328,64 @@ export function pageSize(p) {
   return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
 }
 
-function showWines(p, visible) {
+const descending = (order, reversed) => ["Note", "Quantité"].includes(order) !== Boolean(reversed);
+
+function sortWines(p, items) {
+  const { order, reversed } = p.filters;
+  if (!order) return;
+  const direction = descending(order, reversed) ? -1 : 1;
+  const shelves = order === "Clayette" && new Map(p.shelfOrder.map((id, i) => [id, i]));
+  const currentYear = year();
+  const value = {
+    Nom: title,
+    Millésime: (w) => w.vintage,
+    Clayette: (w) => shelves.get(p.locations(w.stock)[0]),
+    Maturité: (w) => w.start || w.end ? maturity(w, currentYear) : null,
+    Note: (w) => w.rating,
+    Quantité: quantity,
+    "Fin de garde": (w) => w.end,
+  }[order];
+  // Compute one key per wine. Missing dates and ratings stay last in either direction.
+  const keys = new Map(items.map(([id, w]) => [id, value(w)]));
+  items.sort(([a], [b]) => {
+    const x = keys.get(a), y = keys.get(b);
+    if (x == null || y == null) return Number(x == null) - Number(y == null);
+    return direction * (order === "Nom" ? x.localeCompare(y, "fr") : x - y);
+  });
+}
+
+function listHeader(p) {
+  const row = el("div", { className: "legend", role: "group", ariaLabel: "Tri des vins" });
+  for (const order of columns) {
+    const active = p.filters.order === order;
+    const down = descending(order, active && p.filters.reversed);
+    const label = "Trier par " + order.toLowerCase();
+    const sort = el("button", {
+      title: label, ariaPressed: String(active),
+      ariaDescription: active ? (down ? "Tri décroissant" : "Tri croissant") : label,
+      onclick: () => {
+        const stuck = row.getBoundingClientRect().top > row.parentElement.getBoundingClientRect().top + 2;
+        p.filters.reversed = active && !p.filters.reversed;
+        p.filters.order = order;
+        p.index = 0;
+        p.renderPage();
+        if (stuck) p.results.scrollIntoView({ block: "start", behavior: "instant" });
+        p.results.querySelector('[data-sort="' + order + '"]').focus({ preventScroll: true });
+      },
+    }, el("span", {}, order), icon(down ? "arrow-down" : "arrow-up"));
+    sort.dataset.sort = order;
+    row.append(sort);
+  }
+  return row;
+}
+
+function showWines(p, visible, wineCount, bottleCount) {
   const box = p.results.querySelector("." + p.view) || el("div", { className: p.view });
-  if (!box.parentNode && p.view === "list")
-    box.append(
-      el(
-        "div",
-        { className: "legend" },
-        ...["Vin", "Clayette", "Maturité", "Note", "Stock"].map((t) => el("span", {}, t)),
-      ),
-    );
+  if (p.view === "list") {
+    if (!box.parentNode) box.append(listHeader(p));
+    box.querySelector('[data-sort="Nom"] span').textContent = wineCount + (wineCount === 1 ? " vin" : " vins");
+    box.querySelector('[data-sort="Quantité"] span').textContent = bottles(bottleCount);
+  }
   // Stock and sort changes create a fresh section. Resizing and searching
   // keep the same order, so leave matching cards and their labels mounted.
   for (const row of box.querySelectorAll(".wine"))
@@ -346,15 +408,16 @@ export function results(p) {
   });
   const period = periods.indexOf(f.period || periods[0]);
   const items = period ? matchesSearch.filter(([, w]) => maturity(w) === period) : matchesSearch;
-  const order = orders.indexOf(f.order);
-  if (order > 0)
-    items.sort(([, a], [, b]) => {
-      if (order === 1) return title(a).localeCompare(title(b), "fr");
-      if (order === 2) return (b.rating ?? -1) - (a.rating ?? -1);
-      if (order === 3) return (a.end || Infinity) - (b.end || Infinity);
-      return quantity(b) - quantity(a);
-    });
+  sortWines(p, items);
   const limit = pageSize(p);
+  const options = p.main.querySelector(".list-options");
+  if (p.view !== "list") options?.remove();
+  else if (!options || limit !== p.limit || options.dataset.size !== p.listSize) {
+    options?.remove();
+    const dropdown = listSizeMenu(p);
+    dropdown.dataset.size = p.listSize;
+    p.main.querySelector(".views").before(dropdown);
+  }
   // Keep the first wine of the previous page in view when changing page size.
   if (p.view === "list" && p.index && p.limit !== limit)
     p.index = Math.floor((p.index * p.limit) / limit);
@@ -371,17 +434,11 @@ export function results(p) {
         button("Effacer les filtres", () => p.reset()),
       ),
     );
-  showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))));
+  showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))), items.length, counts[period]);
   p.results.querySelector(".pagination")?.remove();
-  const unit = p.view === "list" ? "vin" : "référence";
-  const summary = el("span", {}, bottles(counts[period]) + " · " + items.length + " " + unit + (items.length === 1 ? "" : "s"));
   const footer = el("div", { className: "pagination" });
-  if (p.view === "list") {
-    p.results.querySelector(".list-options")?.remove();
-    p.results.prepend(el("div", { className: "line list-options" }, summary, listSizeMenu(p)));
-  } else {
-    footer.append(summary);
-  }
+  if (p.view === "grid")
+    footer.append(el("span", {}, bottles(counts[period]) + " · " + items.length + " référence" + (items.length === 1 ? "" : "s")));
   if (pages > 1) {
     const go = (page) => {
       p.index = page;
@@ -512,18 +569,21 @@ export function inventory(p) {
   }
   for (const key of ["incomplete", "color", "period", "order"]) {
     if (!p.filters[key]) continue;
-    p.main.append(
-      button(
-        key === "incomplete" ? fields.incomplete : p.filters[key],
-        () => {
-          delete p.filters[key];
-          p.index = 0;
-          p.renderPage();
-        },
-        "plain",
-        "close",
-      ),
+    const filter = button(
+      key === "incomplete" ? fields.incomplete : p.filters[key],
+      () => {
+        delete p.filters[key];
+        if (key === "order") delete p.filters.reversed;
+        p.index = 0;
+        p.renderPage();
+      },
+      "plain",
+      "close",
     );
+    if (key === "order" && columns.includes(p.filters.order)) {
+      filter.className = ["Nom", "Quantité"].includes(p.filters.order) ? "column-order" : "desktop-order";
+    }
+    p.main.append(filter);
   }
   p.results = el("section", { ariaLive: "polite" });
   p.main.append(p.results);

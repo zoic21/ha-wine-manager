@@ -441,6 +441,7 @@ class WineManagerPanel extends HTMLElement {
         color: colors.includes(data.color) ? data.color : "",
         period: periods.includes(data.period) ? data.period : "",
         order: data.order === orders[0] ? "" : data.order,
+        reversed: data.order === this.filters.order && this.filters.reversed,
       };
       if (Object.keys(filters).every((key) => (filters[key] || "") === (this.filters[key] || ""))) return;
       this.filters = filters;
