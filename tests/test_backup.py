@@ -32,6 +32,10 @@ async def test_roundtrip(wine_server, backup_client):
     session, endpoint = backup_client
     cellar = entry.runtime_data
     key, racks = await populated(cellar)
+    # Older JSON backups can contain imported stock with its original reference.
+    cellar.data["history"][0].update(
+        action="import", source={"producer": "Clos Val", "color": "Rouge", "format": 75}
+    )
     await change(
         cellar, "move", id=key, rack=racks[1], destination=racks[3], quantity=1
     )
@@ -255,6 +259,7 @@ async def test_backup_panel(wine_server, page):
     dialog = panel.locator(".wine-dialog")
     settings = panel.get_by_role("button", name="Réglages")
     await settings.click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
     async with page.expect_download() as downloading:
         await dialog.get_by_role("button", name="Exporter la cave").click()
     download = await downloading.value
@@ -288,6 +293,7 @@ async def test_backup_panel(wine_server, page):
     await expect(dialog).to_have_count(0)
     assert cellar.data["revision"] == 1
     await settings.click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
     await preview()
     key, rack = next(iter(cellar.data["wines"])), next(iter(cellar.data["racks"]))
     await change(cellar, "drink", id=key, rack=rack, quantity=1)

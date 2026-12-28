@@ -33,7 +33,8 @@ async def test_complete_all(wine_server, reader, page):
 
     async def open_job():
         await panel.get_by_role("button", name="Réglages").click()
-        await dialog.get_by_role("button", name="Compléter tous les vins").click()
+        await dialog.get_by_role("button", name="Outils de la cave").click()
+        await dialog.get_by_role("button", name="Compléter les fiches").click()
 
     await open_job()
     await expect(dialog.get_by_role("button", name="Lancer")).to_be_disabled()
@@ -246,7 +247,8 @@ async def test_review_drinking_windows(wine_server, reader, page):
 
     async def open_job():
         await panel.get_by_role("button", name="Réglages").click()
-        await dialog.get_by_role("button", name="Compléter tous les vins").click()
+        await dialog.get_by_role("button", name="Outils de la cave").click()
+        await dialog.get_by_role("button", name="Compléter les fiches").click()
 
     await open_job()
     await expect(body.get_by_role("checkbox")).to_have_count(8)

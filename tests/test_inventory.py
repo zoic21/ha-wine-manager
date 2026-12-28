@@ -3,7 +3,6 @@
 import asyncio
 import os
 from datetime import UTC, datetime
-from io import BytesIO
 
 import pytest
 import pytest_asyncio
@@ -183,7 +182,7 @@ async def test_label_styles(wine_server, page):
     labels = panel.locator(".grid .paper")
     dialog = panel.locator(".wine-dialog")
     settings = panel.get_by_role("button", name="Réglages")
-    picker = dialog.get_by_role("button", name="Style des étiquettes")
+    picker = dialog.get_by_role("radiogroup", name="Style des étiquettes")
 
     async def verify(monogram=False):
         await expect(labels.locator("b")).to_have_text(
@@ -222,14 +221,12 @@ async def test_label_styles(wine_server, page):
     await expect(labels.first).to_have_attribute("data-initial", "M")
     await expect(labels.last).to_have_attribute("data-initial", "R")
     await settings.click()
-    await picker.click()
-    await page.get_by_role("menuitem", name="Monogramme").click()
+    await picker.get_by_role("radio", name="Monogramme").click()
     await dialog.get_by_role("button", name="Annuler").click()
     await expect(dialog).to_have_count(0)
     assert not entry.options
     await settings.click()
-    await picker.click()
-    await page.get_by_role("menuitem", name="Monogramme").click()
+    await picker.get_by_role("radio", name="Monogramme").click()
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(panel).to_have_attribute("monogram", "")
     await verify(monogram=True)
@@ -240,8 +237,7 @@ async def test_label_styles(wine_server, page):
     await panel.get_by_role("radio", name="Liste", exact=True).click()
     await expect(panel.locator(".list .paper").first).to_be_visible()
     await settings.click()
-    await picker.click()
-    await page.get_by_role("menuitem", name="Gravure").click()
+    await picker.get_by_role("radio", name="Gravure").click()
     await dialog.get_by_role("button", name="Enregistrer").click()
     await expect(panel).not_to_have_attribute("monogram", "")
     await verify()
@@ -516,15 +512,13 @@ async def test_filters_and_read_only(wine_server):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "dark"), (1280, "light")], indirect=True)
 async def test_locate_pages_and_search(wine_server, page):
-    from custom_components.wine_manager.tracker import build_plan
-
     hass, entry, url = wine_server
     cellar = entry.runtime_data
-    rows = "name,quantity\n" + "".join(f"Clos {i:03d},2\n" for i in range(41))
-    data = cellar.draft(0)
-    build_plan(data, BytesIO(rows.encode()), False, None, "admin")
-    async with cellar.lock:
-        await cellar.commit(data)
+    await change(cellar, "rack", name="Haut")
+    rack = next(iter(cellar.data["racks"]))
+    for i in range(41):
+        wine = {"producer": f"Clos {i:03d}", "color": "Rouge"}
+        await change(cellar, "create", wine=wine, rack=rack, quantity=2)
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("radio", name="Clayettes", exact=True).click()
     await panel.get_by_role("button", name="Localiser", exact=True).click()

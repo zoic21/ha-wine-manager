@@ -400,18 +400,6 @@ def move(data, key, rack, delta, capacity):
     data["wines"][key] = {**wine, "stock": stock}
 
 
-def remember_import(history, key, wine):
-    """Keep the original reference on its first movement for repeat imports."""
-    for index, movement in enumerate(history):
-        if movement["wine"] != key:
-            continue
-        if movement["action"] == "import" and "source" not in movement:
-            fields = ("producer", "wine", "vintage", "format", "color", "area")
-            source = {name: wine[name] for name in fields if name in wine}
-            history[index] = {**movement, "source": source}
-        return
-
-
 def undo(data, capacity, user_id):
     last = data["history"][-1] if data["history"] else None
     if (
@@ -430,7 +418,7 @@ def undo(data, capacity, user_id):
 
 
 def check_wine(wines, key, wine, signatures):
-    """For a batch of new wines, reuse the importer's index."""
+    """Reuse the reference index for batch edits and backup checks."""
     if wine.get("start", 0) > wine.get("end", 9999):
         raise ValueError("La fin de garde doit suivre le début de garde.")
     signature = identity(wine)
@@ -497,10 +485,8 @@ def apply(data, change, capacity, user_id, *, signatures=None):
         return
     if action in ("create", "edit"):
         wine = change["wine"]
-        signature = check_wine(wines, key, wine, signatures)
+        check_wine(wines, key, wine, signatures)
         if action == "edit":
-            if signature != identity(wines[key]):
-                remember_import(data["history"], key, wines[key])
             # Older versions recorded an undated review and a purchase date.
             for field in ("rating", "notes", "purchase_date"):
                 if field in wines[key]:

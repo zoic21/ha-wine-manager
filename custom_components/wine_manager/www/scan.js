@@ -263,7 +263,7 @@ export function scan(p, rack) {
         "Configurer la lecture",
         () => {
           dialog.open = false;
-          p.settings();
+          p.settings("ai");
         },
         "plain",
         "cog-outline",

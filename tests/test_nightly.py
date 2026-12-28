@@ -249,8 +249,11 @@ async def test_restore_night_in_panel(wine_server, page):
     panel = await open_panel(page, hass, url)
     dialog = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Réglages").click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
     await dialog.get_by_role("button", name="Importer la cave").click()
-    choose = dialog.get_by_role("button", name="Sauvegarde automatique")
+    choose = dialog.locator(".nightly").get_by_role(
+        "button", name="Sauvegarde automatique"
+    )
     await choose.click()
     await page.get_by_role("menuitem", name="23 décembre 2026").click()
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("2")

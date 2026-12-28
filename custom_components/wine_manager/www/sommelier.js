@@ -363,7 +363,7 @@ function composer(p, state, thread) {
   if (!enabled)
     box.append(
       p.admin
-        ? button("Configurer le sommelier", () => p.settings(), "plain", "cog-outline")
+        ? button("Configurer le sommelier", () => p.settings("ai"), "plain", "cog-outline")
         : el("small", {}, "Aucun agent de conversation configuré."),
     );
   return box;

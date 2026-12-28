@@ -39,18 +39,18 @@
 .paper small::before,.paper small::after {
   content:"";width:1.5em;height:1px;background:#b5843f;
 }
-:host([monogram]) .paper {
+:is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper {
   --accent:#f6d79d;color:#fff6dc;
   background:url(./guilloche.svg) center/100% 100% no-repeat,
     image-set(linear-gradient(140deg,#ffffff19,transparent 38%,#0005) 1x);
   background-color:var(--velvet);
 }
-:host([monogram]) .paper::after { border-color:#d6ae6e; }
-:host([monogram]) .paper::before {
+:is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper::after { border-color:#d6ae6e; }
+:is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper::before {
   content:attr(data-initial);display:grid;place-items:center;mask:none;aspect-ratio:140/92;
   width:49%;color:#ffe8b1;font:14cqw/1 Georgia,serif;background:url(./seal.svg) center/contain no-repeat;
 }
-:host([monogram]) .paper small { color:#ffe8b1;font-family:inherit; }
+:is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper small { color:#ffe8b1;font-family:inherit; }
 
 /* On the wine sheet the label is the heading. Only its ornament has a fixed size. */
 .drawer .cover { container-type:inline-size;aspect-ratio:auto; }
@@ -110,5 +110,5 @@
   .paper::after { inset:1px; }
   .paper b,.paper em,.paper small::before,.paper small::after { display:none; }
   .paper small { font-size:clamp(8px,20cqw,11px);letter-spacing:0; }
-  :host([monogram]) .paper::before { width:78%;font-size:22cqw; }
+  :is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper::before { width:78%;font-size:22cqw; }
 }

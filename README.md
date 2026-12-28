@@ -35,7 +35,16 @@ En grille et en liste, les quatre compteurs suivent la recherche, le type de vin
 
 Appuyez sur **Priorité**, **À déguster** ou **À garder** pour afficher les vins concernés. Les quatre compteurs restent visibles avec les mêmes valeurs. Le résumé des résultats indique combien de bouteilles correspondent à la maturité choisie. Appuyez sur **En cave** ou sur la maturité déjà sélectionnée pour retrouver les autres vins en conservant votre recherche et vos filtres.
 
-Dans **Réglages**, choisissez la vue de démarrage commune au foyer, une capacité globale et les éventuels capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant. Les vues peuvent être changées temporairement dans le panneau.
+## Réglages
+
+Ouvrez la roue dentée avec un compte administrateur. Chaque section repliée résume vos choix. Vous pouvez passer d’une section à l’autre avant d’appuyer sur **Enregistrer**.
+
+- **Affichage** — choisissez la vue de démarrage du foyer (Grille, Liste ou Clayettes) et comparez les deux styles d’étiquettes. Changer de vue dans la cave reste temporaire.
+- **Cave et capteurs** — indiquez la capacité en bouteilles et sélectionnez les capteurs de température et d’humidité. Vous pouvez masquer les mesures sans retirer les capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant.
+- **Intelligence artificielle** — configurez le sommelier, la lecture des étiquettes et, si nécessaire, une tâche distincte pour les fiches et les accords.
+- **Outils de la cave** — complétez ou corrigez les fiches, exportez la cave ou restaurez une sauvegarde. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
+
+Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/captures/etiquettes-reglages.png) · [Affichage sur ordinateur](docs/captures/reglages-ordinateur.png) · [Outils sur mobile](docs/captures/sauvegarde-mobile.png)
 
 ## Choisir le nombre de vins par page
 
@@ -79,7 +88,7 @@ Captures de Home Assistant avec une cave fictive · [Mobile](docs/captures/claye
 
 ## Étiquettes virtuelles
 
-Dans **Wine Manager → Réglages → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
+Dans **Wine Manager → Réglages → Affichage → Style des étiquettes**, choisissez **Gravure** (papier ivoire et dessin du domaine, par défaut) ou **Monogramme** (initiale dorée sur fond coloré), puis touchez **Enregistrer**. Ce choix s’applique à toute la cave et à tous les utilisateurs.
 
 La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le monogramme ignore les articles en début de nom. Le rendu est local, sans IA ni création de fichier par vin.
 
@@ -113,7 +122,7 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/cap
 
 ### Retrouver la fiche technique du domaine
 
-Dans **Réglages**, vous pouvez choisir une **Tâche IA pour les fiches et les accords**. Si vous laissez ce champ vide, Wine Manager utilise la tâche des étiquettes. Pour réserver la recherche web aux fiches et aux accords, activez-la sur cette seconde tâche dans Home Assistant et désactivez-la sur celle des étiquettes. La recherche dépend du fournisseur et peut entraîner un coût supplémentaire.
+Dans **Réglages → Intelligence artificielle**, choisissez une tâche IA pour **Fiches et accords**. Si vous laissez ce champ vide, Wine Manager utilise la tâche des étiquettes. Pour réserver la recherche web aux fiches et aux accords, activez-la sur cette seconde tâche dans Home Assistant et désactivez-la sur celle des étiquettes. La recherche dépend du fournisseur et peut entraîner un coût supplémentaire.
 
 Après un scan, vérifiez la cuvée et le millésime puis ouvrez **Modifier le vin → Compléter avec l’IA**. Wine Manager demande à l’IA de consulter en priorité la fiche technique PDF du domaine, puis la page officielle de la cuvée. Il lui demande d’écarter les données d’un autre millésime et de laisser **Source** vide si elle n’a pas pu consulter une fiche correspondante.
 
@@ -125,7 +134,7 @@ Captures de Home Assistant avec une fiche fictive et des réponses IA simulées 
 
 ### Compléter tous les vins avec l’IA
 
-Dans **Réglages → Compléter tous les vins**, choisissez les champs à revoir. Les cases sont décochées à chaque nouvelle série. Vérifiez le nombre de fiches concernées avant d’appuyer sur **Lancer**. Cette commande réservée aux administrateurs inclut les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches. Les demandes et les recherches web peuvent être facturées.
+Dans **Réglages → Outils de la cave → Compléter les fiches**, choisissez les champs à revoir. Les cases sont décochées à chaque nouvelle série. Vérifiez le nombre de fiches concernées avant d’appuyer sur **Lancer**. Cette commande réservée aux administrateurs inclut les vins sans stock, quels que soient les filtres actifs. Elle envoie au maximum une demande par référence à la tâche IA des fiches. Les demandes et les recherches web peuvent être facturées.
 
 Pour revoir uniquement les dates, cochez **Période de dégustation (début et fin)**. Wine Manager écarte les vins sans millésime et ne transmet pas les anciennes dates à l’IA. Il demande en priorité les indications du domaine pour le millésime concerné. Si la réponse est incomplète, si les années sont inversées ou si la période commence avant le millésime, les deux dates existantes sont conservées.
 
@@ -140,7 +149,7 @@ Captures de Home Assistant avec des vins fictifs et une IA simulée · [Choix de
 
 ### Corriger les domaines et les régions de toute la cave
 
-Dans **Réglages → Corriger tous les vins**, les administrateurs peuvent vérifier toute la cave en une fois, y compris les vins sans stock et les fiches masquées par un filtre. L’aperçu local est gratuit et fonctionne sans IA. Toutes les corrections proposées sont cochées. Décochez celles à écarter, puis appuyez sur **Appliquer** pour enregistrer la sélection de toutes les pages.
+Dans **Réglages → Outils de la cave → Corriger les fiches**, les administrateurs peuvent vérifier toute la cave en une fois, y compris les vins sans stock et les fiches masquées par un filtre. L’aperçu local est gratuit et fonctionne sans IA. Toutes les corrections proposées sont cochées. Décochez celles à écarter, puis appuyez sur **Appliquer** pour enregistrer la sélection de toutes les pages.
 
 - **Domaine et cuvée** — « Domaine Desbois – Cuvée Les Roses » devient « Domaine Desbois » dans Domaine et « Les Roses » dans Cuvée. Si la cuvée est déjà renseignée, Wine Manager conserve sa graphie et peut retirer sa répétition du domaine.
 - **Région et pays** — « Bordeaux, France » devient « Bordeaux » dans Région. Wine Manager ajoute la France dans Pays si ce champ est vide. En cas de pays contradictoire, la région reste intacte.
@@ -153,9 +162,9 @@ Captures de Home Assistant avec des vins fictifs et une IA simulée · [Aperçu 
 
 ## Exporter et importer la cave
 
-Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Exporter la cave**, téléchargez le fichier JSON daté. Il contient à lui seul les données de la cave.
+Ces commandes sont réservées aux administrateurs. Dans **Wine Manager → Réglages → Outils de la cave → Exporter la cave**, téléchargez le fichier JSON daté. Il contient à lui seul les données de la cave.
 
-1. Sur l’installation de destination, ouvrez **Réglages → Importer la cave** et choisissez le fichier JSON téléchargé. Si vous avez un ancien ZIP Wine Manager, extrayez uniquement `cave.json` et sélectionnez-le.
+1. Sur l’installation de destination, ouvrez **Réglages → Outils de la cave → Importer la cave** et choisissez le fichier JSON téléchargé. Si vous avez un ancien ZIP Wine Manager, extrayez uniquement `cave.json` et sélectionnez-le.
 2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes et les mouvements. Vous pouvez encore annuler sans modifier la cave.
 3. Dans une cave vide, appuyez sur **Importer**. Pour une cave existante, exportez-la au préalable si vous souhaitez la conserver. Activez **Remplacer ma cave et son historique**, puis appuyez sur **Remplacer**. **Cette opération remplace toute la cave et ne peut pas être annulée.**
 
@@ -173,29 +182,15 @@ Chaque nuit à **3 h, heure locale de Home Assistant**, si l’intégration fonc
 
 **À zéro bouteille, aucune copie n’est créée ni supprimée**, même s’il reste des fiches, des clayettes ou des mouvements. Les copies précédentes restent disponibles sans limite de durée. La rotation reprend la prochaine nuit où la cave contient des bouteilles.
 
-Pour revenir à une date antérieure, ouvrez **Réglages → Importer la cave → Sauvegarde automatique** avec un compte administrateur. Choisissez la date, vérifiez le stock et les mouvements puis confirmez. La restauration remplace la cave entière. Les modifications postérieures à la date choisie sont perdues.
+Pour revenir à une date antérieure, ouvrez **Réglages → Outils de la cave → Importer la cave → Sauvegarde automatique** avec un compte administrateur. Choisissez la date, vérifiez le stock et les mouvements puis confirmez. La restauration remplace la cave entière. Les modifications postérieures à la date choisie sont perdues.
 
 Pour vous protéger aussi d’une panne du disque, gardez un export JSON ou une sauvegarde complète de Home Assistant sur un autre support.
 
 Captures de Home Assistant avec une cave fictive · [Réglages sur mobile](docs/captures/sauvegarde-mobile.png) · [Aperçu sur mobile](docs/captures/restauration-mobile.png) · [Aperçu sur ordinateur](docs/captures/restauration-ordinateur.png)
 
-## Importer Wine Tracker
-
-Si une clayette existe dans plusieurs racks, l’import s’arrête pour éviter d’attribuer les bouteilles au mauvais endroit. Donnez-lui un nom unique avant de relancer l’import. Les nouveaux emplacements sont créés dans le premier rack.
-
-1. Conservez votre export Wine Tracker. Dans **Wine Manager → Réglages → Importer Wine Tracker**, choisissez le ZIP complet (schéma 1) pour reprendre aussi les accords textuels ou le fichier `wines.csv` seul. Les images du ZIP sont ignorées. L’import est réservé aux administrateurs.
-2. Contrôlez les totaux et les cinq premières références dans l’aperçu. Le nombre de bouteilles regroupe les différents emplacements d’une même référence. Activez **Reprendre les prix en euros (sans conversion)** seulement si les prix sont déjà en euros.
-3. Validez avec **Importer**. Le stock, les fiches et les mouvements **Import** sont enregistrés ensemble. Les anciennes dégustations et discussions ne sont pas rejouées. Aucun appel à l’IA n’est effectué.
-
-Quand l’export contient un nom sans producteur, Wine Manager reprend le nom dans **Domaine** et laisse la cuvée vide. L’aperçu indique combien de références sont concernées. Les anciennes fiches sans domaine restent consultables. Renseignez le domaine lors de leur prochaine modification.
-
-Les lignes sans stock et les références déjà présentes sont ignorées, même si elles sont épuisées dans Wine Manager. La comparaison porte sur le domaine, la cuvée, la couleur, le millésime et le format. Sans cuvée, elle tient aussi compte de l’appellation. Trois rouges et deux blancs d’une même cuvée apparaissent donc sur deux lignes dans l’aperçu. Si vous complétez une fiche importée, Wine Manager garde aussi la référence d’origine pour éviter un doublon lors d’un nouvel import. Si plusieurs lignes du fichier désignent le même vin, la première fournit la fiche et les quantités se cumulent par emplacement. Les clayettes sont créées si nécessaire. Les bouteilles sans emplacement vont dans **À ranger**.
-
-L’import accepte 2 000 lignes, 100 Mo pour le ZIP et 8 Mo pour les données CSV ou JSON. Le lecteur accepte les CSV UTF-8 séparés par des virgules ou des points-virgules, y compris les nombres à virgule dans un champ unique. Une ligne invalide ou un dépassement de capacité bloque le lot.
-
 ## Ajouter un vin par photo
 
-Dans **Wine Manager → Réglages → Tâche IA pour lire les étiquettes**, sélectionnez une entité [AI Task](https://www.home-assistant.io/integrations/ai_task/) de Home Assistant. Choisissez un modèle capable de lire des images et de fournir des données structurées. Enregistrez. Si la liste est vide, vérifiez que votre intégration IA fournit une entité de génération de données compatible avec les pièces jointes.
+Dans **Wine Manager → Réglages → Intelligence artificielle → Lecture des étiquettes**, sélectionnez une entité [AI Task](https://www.home-assistant.io/integrations/ai_task/) de Home Assistant. Choisissez un modèle capable de lire des images et de fournir des données structurées. Enregistrez. Si la liste est vide, vérifiez que votre intégration IA fournit une entité de génération de données compatible avec les pièces jointes.
 
 1. Touchez l’appareil photo dans l’en-tête ou **Ajouter → Scanner une étiquette**. Prenez une photo ou choisissez **Galerie**. Si la caméra est inaccessible, essayez la galerie ou **Saisie manuelle**.
 2. Zoomez et déplacez l’image pour isoler l’étiquette. Sur ordinateur, les flèches déplacent le cadrage. Vérifiez le service indiqué puis appuyez sur **Lire l’étiquette**.
@@ -224,7 +219,7 @@ La lecture d’une étiquette peut proposer huit scores indépendants dans la m�
 
 Le pourcentage affiché est une appréciation de l’accord. Sous 50 %, le vin est écarté uniquement pour ce plat. Par exemple, un vin peut convenir au bœuf et être écarté pour une volaille. Sans score, le sommelier privilégie les accords écrits, puis le type de vin. Pour un dessert, en l’absence de score et d’accord écrit, il faut une sucrosité d’au moins 70 sur 100. La maturité et votre note affinent le classement, sans nouvel appel à l’IA.
 
-Pour poser une question libre, choisissez dans **Réglages → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger. Si votre assistant habituel pilote la maison, configurez un second agent chez le même fournisseur, avec le contrôle désactivé. Vous pourrez conserver votre assistant habituel pour la domotique.
+Pour poser une question libre, choisissez dans **Réglages → Intelligence artificielle → Agent du sommelier** une entité de conversation Home Assistant capable de répondre en JSON, avec le contrôle de la maison désactivé. La tâche IA de lecture des étiquettes reste indépendante. Chaque compte doit avoir accès à l’agent pour l’interroger. Si votre assistant habituel pilote la maison, configurez un second agent chez le même fournisseur, avec le contrôle désactivé. Vous pourrez conserver votre assistant habituel pour la domotique.
 
 1. Demandez par exemple « Quel rouge à moins de 20 € pour de l’agneau rôti ? ». Aucune catégorie n’est obligatoire. Le sommelier propose jusqu’à trois références. Touchez une réponse pour ouvrir la fiche.
 2. Précisez le plat ou le budget. **Une autre idée** écarte les vins de la dernière réponse. Si la sélection est vide, élargissez le budget ou le choix de couleurs. **Discussions récentes** permet de reprendre un échange du panneau. **Nouvelle discussion** repart sans les contraintes précédentes. **Accords du jour** revient au choix du plat.
@@ -232,7 +227,7 @@ Pour poser une question libre, choisissez dans **Réglages → Agent du sommelie
 
 Quand la question désigne un seul type de plat reconnu, Wine Manager écarte les scores inférieurs à 50 % pour ce plat et privilégie les meilleurs accords avant de sélectionner les 24 vins à soumettre à l’agent. Un score absent laisse le vin en lice. Si vous mentionnez plusieurs plats, l’agent reçoit les scores disponibles sans filtrage sur un seul plat.
 
-Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. « Pas plus de 20 € » inclut aussi les vins à 20 €. Si vous avez importé votre cave sans les prix, posez d’abord une question sans budget. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
+Le filtre local reconnaît des formulations simples en français. Avec « moins de 20 € », il exclut les prix inconnus et les vins à 20 € ou plus. « Pas plus de 20 € » inclut aussi les vins à 20 €. Si vos fiches ne contiennent pas de prix, posez d’abord une question sans budget. Les demandes plus complexes et l’explication de l’accord dépendent du modèle choisi. Vérifiez la fiche avant d’ouvrir une bouteille.
 
 ## Données
 

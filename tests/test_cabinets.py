@@ -1,7 +1,6 @@
 """A shelf stays the same stock location when the plan changes."""
 
 from copy import deepcopy
-from io import BytesIO
 
 import probatio as vol
 import pytest
@@ -11,7 +10,6 @@ from test_nightly import night
 from test_panel import check_width, open_panel
 
 from custom_components.wine_manager.cellar import valid_inventory
-from custom_components.wine_manager.tracker import build_plan
 
 
 @pytest.mark.asyncio
@@ -105,16 +103,6 @@ async def test_invalid_layout_unchanged(wine_server, backup_client):
         await cellar.update(
             revision - 1, {"action": "layout", "cabinets": [left]}, "owner"
         )
-    draft = cellar.draft(revision)
-    with pytest.raises(ValueError, match="plusieurs racks"):
-        build_plan(
-            draft,
-            BytesIO(b"name,quantity,location\nClos A,1,Haut\nClos B,1,Clayette 1\n"),
-            False,
-            None,
-            "owner",
-        )
-    assert draft["cabinets"][0] != left
     assert cellar.data == before == await cellar.store.async_load()
 
 

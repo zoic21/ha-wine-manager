@@ -25,7 +25,6 @@ from .completion import GROUPS, Completion
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate, profile_task, split_producers
 from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
-from .tracker import TrackerView
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
@@ -44,13 +43,12 @@ async def async_setup(hass, config):
     websocket_api.async_register_command(hass, identify_producers)
     hass.http.register_view(ScanView)
     hass.http.register_view(BackupView)
-    hass.http.register_view(TrackerView)
     directory = Path(__file__).parent / "www"
     files = (
         "panel.js",
         "editor.js",
         "backup.js",
-        "tracker.js",
+        "settings.js",
         "sommelier.js",
         "sommelier.css",
         "viande.webp",

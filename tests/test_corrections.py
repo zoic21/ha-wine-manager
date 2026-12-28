@@ -1,7 +1,6 @@
 """Review and apply domain, cuvée and country fixes across the whole cellar."""
 
 import asyncio
-from io import BytesIO
 
 import probatio as vol
 import pytest
@@ -24,7 +23,8 @@ async def populate(cellar, rows):
 async def open_review(panel):
     dialog = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Réglages").click()
-    await dialog.get_by_role("button", name="Corriger tous les vins").click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
+    await dialog.get_by_role("button", name="Corriger les fiches").click()
     await dialog.locator(".corrections").wait_for()
     return dialog
 
@@ -174,17 +174,13 @@ async def test_optional_ai_and_selection(wine_server, page, reader):
 
 
 @pytest.mark.asyncio
-async def test_atomic_selection_and_reimport(wine_server):
-    from custom_components.wine_manager.tracker import build_plan
-
+async def test_atomic_selection_and_reload(wine_server):
     hass, entry, _ = wine_server
     cellar = entry.runtime_data
-    csv = b"name,quantity,location\nClos Val - Roses,2,Haut\nClos Val - Roses,3,Bas\n"
-    data = cellar.draft(0)
-    build_plan(data, BytesIO(csv), False, None, "owner")
-    await cellar.commit(data)
-    key = next(iter(data["wines"]))
-    rack = next(iter(data["racks"]))
+    (key,) = await populate(cellar, [{"producer": "Clos Val - Roses"}])
+    await change(cellar, "rack", name="Bas")
+    rack, bottom = cellar.data["racks"]
+    await change(cellar, "add", id=key, rack=bottom, quantity=3)
     await change(cellar, "create", wine=WINE, rack=rack, quantity=1)
     other = list(cellar.data["wines"])[1]
     before = cellar.data
@@ -218,12 +214,10 @@ async def test_atomic_selection_and_reimport(wine_server):
     )
     assert sum(isinstance(result, ValueError) for result in outcomes) == 1
     assert await hass.config_entries.async_reload(entry.entry_id)
-    cellar = entry.runtime_data
-    restored = cellar.draft(cellar.data["revision"])
-    assert sorted(restored["wines"][key]["stock"].values()) == [2, 3]
-    assert restored["history"][0]["source"]["producer"] == "Clos Val - Roses"
-    summary = build_plan(restored, BytesIO(csv), False, None, "owner")
-    assert summary["duplicates"] == 2 and summary["bottles"] == 0
+    restored = entry.runtime_data.data
+    assert restored["wines"][key]["stock"] == {rack: 2, bottom: 3}
+    assert restored["wines"][key]["producer"] == "Clos Val"
+    assert restored["history"] == before["history"]
 
 
 @pytest.mark.asyncio

@@ -1,12 +1,9 @@
 import { fields, clean, text, number, select } from "./forms.js";
 import { sommelier } from "./sommelier.js";
-import { importTracker } from "./tracker.js";
-import { exportCellar, importCellar } from "./backup.js";
-import { completeAll } from "./completion.js";
+import { settingsDialog } from "./settings.js";
 import { wineEditor } from "./editor.js";
 import { scan } from "./scan.js";
 import { historyPage, statistics, tastingDialog } from "./reports.js";
-import { correctAll } from "./corrections.js";
 import { organize } from "./organize.js";
 import {
   el,
@@ -741,96 +738,8 @@ class WineManagerPanel extends HTMLElement {
     wineEditor(this, box, id, rack);
   }
 
-  async settings() {
-    const { dialog, form, footer } = this.dialog("Réglages", "Annuler");
-    dialog.classList.add("settings-dialog");
-    const loading = el(
-      "div",
-      { className: "settings-loading", role: "status" },
-      el("ha-spinner", { size: "medium" }),
-      "Chargement des réglages…",
-    );
-    form.hidden = true;
-    form.after(loading);
-    const endpoint = "config/config_entries/options/flow";
-    const error = el("ha-alert", { alertType: "error", hidden: true });
-    const save = el("ha-button", { appearance: "accent", slot: "primaryAction", disabled: true }, "Enregistrer");
-    dialog.prepend(error);
-    const open = (show) => () => {
-      dialog.addEventListener("closed", () => show(this), { once: true });
-      dialog.open = false;
-    };
-    const complete = button("Compléter tous les vins", open(completeAll), "outlined", "creation");
-    const correct = button("Corriger tous les vins", open(correctAll), "outlined", "text-box-check-outline");
-    const download = button("Exporter la cave", () => exportCellar(this, download, error), "outlined", "download-outline");
-    const restore = button("Importer la cave", open(importCellar), "outlined", "upload-outline");
-    const migrate = button("Importer Wine Tracker", open(importTracker), "plain", "file-import-outline");
-    const actions = el("div", { className: "backup-actions" }, complete, correct, download, restore, migrate);
-    form.addEventListener("value-changed", () => {
-      complete.disabled = correct.disabled = true;
-      complete.title = correct.title = "Enregistrez les réglages avant de modifier les vins.";
-      restore.disabled = migrate.disabled = true;
-      restore.title = migrate.title = "Enregistrez les réglages avant l’import.";
-    });
-    footer.append(save);
-    let timeout;
-    try {
-      const step = await this._hass.callApi("POST", endpoint, { handler: this.config.entry_id });
-      const url = endpoint + "/" + step.flow_id;
-      const cancel = () => {
-        if (this.cancelFlow === cancel) this.cancelFlow = undefined;
-        this._hass.callApi("DELETE", url).catch(() => {});
-      };
-      if (!dialog.isConnected || !dialog.open) return cancel();
-      this.cancelFlow = cancel;
-      dialog.addEventListener("closed", cancel, { once: true });
-      const view = step.data_schema.find((field) => field.name === "view");
-      view.selector.select.options = Object.entries(views).map(([value, [label]]) => ({ value, label }));
-      const style = step.data_schema.find((field) => field.name === "label_style");
-      style.selector.select.options = [
-        { value: "engraving", label: "Gravure" },
-        { value: "monogram", label: "Monogramme" },
-      ];
-      form.schema = step.data_schema;
-      form.data = { view: "grid", label_style: "engraving", show_conditions: true, ...this.config.options };
-      // HA imports each selector on first use, after the options request completes.
-      const types = new Set(form.schema.map((field) => Object.keys(field.selector)[0]));
-      const selectors = [...types].map((type) => customElements.whenDefined("ha-selector-" + type));
-      await Promise.race([
-        Promise.all(selectors),
-        new Promise((_, reject) => { timeout = setTimeout(reject, 15000); }),
-      ]);
-      if (!dialog.isConnected || !dialog.open) return;
-      form.hidden = false;
-      save.disabled = false;
-      save.onclick = async () => {
-        if (save.disabled) return;
-        save.disabled = true;
-        try {
-          const result = await this._hass.callApi("POST", url, form.data);
-          if (result.type === "create_entry") {
-            dialog.removeEventListener("closed", cancel);
-            if (this.cancelFlow === cancel) this.cancelFlow = undefined;
-            dialog.open = false;
-            return;
-          }
-          error.textContent =
-            result.errors?.capacity === "capacity_below_stock"
-              ? "La capacité est inférieure au stock actuel."
-              : "Indiquez un nombre entier positif pour la capacité.";
-        } catch {
-          error.textContent = "Enregistrement impossible. Vérifiez les réglages et la connexion.";
-        }
-        error.hidden = false;
-        save.disabled = false;
-      };
-    } catch {
-      error.textContent = "Impossible de charger les réglages. Fermez puis réessayez.";
-      error.hidden = false;
-    } finally {
-      clearTimeout(timeout);
-      if (dialog.open) loading.replaceWith(actions);
-    }
+  settings(section) {
+    return settingsDialog(this, section);
   }
 }
 

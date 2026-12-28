@@ -44,7 +44,7 @@ Dans HACS, installez la version stable `1.1.0`, puis redémarrez Home Assistant 
 
 - Le scanner IA reste disponible depuis l’appareil photo et la galerie. Wine Manager transmet le cadrage en mémoire à la tâche IA et le libère à la fin de la lecture, même en cas d’erreur ou d’annulation. Le fournisseur IA applique ses propres règles de conservation.
 - Toute la cave affiche les étiquettes générées localement, en style **Gravure** ou **Monogramme**. Le nettoyage inclut les anciens scans interrompus et préserve les images d’origine incertaine.
-- L’export de la cave produit un seul fichier JSON. Pour restaurer un ancien ZIP Wine Manager, extrayez `cave.json` et importez ce fichier. L’import Wine Tracker ignore les photos.
+- L’export de la cave produit un seul fichier JSON. Pour restaurer un ancien ZIP Wine Manager, extrayez `cave.json` et importez ce fichier.
 
 **Autres nouveautés depuis la version 1.0.0**
 
@@ -91,7 +91,7 @@ Home Assistant 2026.12.3 ou ultérieur est requis. Dans HACS, téléchargez Wine
 
 - Les vues **Grille**, **Liste** et **Clayettes**, les filtres par couleur et les choix de plats utilisent les sélecteurs de Home Assistant.
 - Dans les formulaires, la quantité se règle avec les boutons ou les flèches du clavier. Sur les cartes, **−** et **+** gardent leur action directe sur le stock.
-- Les mouvements, les fins de garde, la localisation et les discussions récentes utilisent les listes de Home Assistant. Les suggestions de l’IA, les accords par plat et l’aperçu de l’import se déplient dans des sections natives.
+- Les mouvements, les fins de garde, la localisation et les discussions récentes utilisent les listes de Home Assistant. Les suggestions de l’IA et les accords par plat se déplient dans des sections natives.
 
 **Mise à jour** — Sélectionnez la préversion dans HACS puis redémarrez Home Assistant. Les données de la cave et les réglages sont conservés sans migration.
 
@@ -100,7 +100,7 @@ Home Assistant 2026.12.3 ou ultérieur est requis. Dans HACS, téléchargez Wine
 **Ma cave**
 
 - Dans **Filtrer et trier**, activez **À compléter** pour retrouver les vins en stock auxquels il manque le domaine, le pays, la région, les cépages ou les accords. Les cartes et la fiche indiquent quoi renseigner. Un accord écrit ou un score suffit pour les accords.
-- L’import Wine Tracker, la saisie manuelle et le scan distinguent les couleurs d’une même cuvée. Trois rouges et deux blancs gardent deux stocks distincts. L’aperçu d’import et le réassort indiquent la couleur. Si le scan ne la lit pas, choisissez la référence avant de compléter le stock.
+- La saisie manuelle et le scan distinguent les couleurs d’une même cuvée. Trois rouges et deux blancs gardent deux stocks distincts. Le réassort indique la couleur. Si le scan ne la lit pas, choisissez la référence avant de compléter le stock.
 
 **Sommelier et IA**
 
@@ -124,25 +124,22 @@ Dans HACS, affichez les préversions de Wine Manager, installez `0.5.0-dev.4` pu
 **Stock et affichage**
 
 - Si le scan ne lit pas la contenance, les autres formats présents en cave restent proposés. Choisissez la bonne référence avant d’ajouter une bouteille.
-- Une fiche importée puis complétée avec cette version conserve sa référence Wine Tracker d’origine. Réimporter le même fichier ne rajoute pas les bouteilles de cette référence.
 - Les étiquettes sans photo affichent la cuvée quand elle existe. Les noms longs et les grands compteurs restent lisibles sur écran étroit.
 
 **Pour tester** — Affichez les préversions dans HACS, installez `0.5.0-dev.3` et redémarrez Home Assistant en conservant l’intégration. La complétion utilise la tâche IA du scan. La discussion avec le sommelier utilise l’agent de conversation. Les tests utilisent un export fictif et des réponses IA simulées.
 
-[Guide et captures](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.3/README.md#compléter-une-fiche) · [Import Wine Tracker](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.3/README.md#importer-wine-tracker)
+[Guide et captures](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.3/README.md#compléter-une-fiche)
 
 ## 0.5.0-dev.2
 
-**J5 · Import Wine Tracker et accords par plat**
+**J5 · Accords par plat**
 
-- Dans **Réglages → Importer Wine Tracker**, choisissez le ZIP complet pour les étiquettes ou le CSV pour les fiches seules. Vérifiez le nombre de bouteilles, les clayettes et les premières références avant de valider. Seuls les administrateurs peuvent importer.
-- Les quantités d’une même référence sont regroupées par emplacement. Les vins déjà présents et les lignes sans stock sont ignorés. Les anciens mouvements ne sont pas rejoués. Activez la reprise des prix uniquement s’ils sont déjà en euros.
-- La lecture d’une étiquette peut proposer quatre scores d’accord. Sur une fiche importée, ouvrez **Modifier le vin → Accords par plat** pour les saisir à la main ou utiliser **Estimer avec l’IA** avec la tâche IA du scan.
+- La lecture d’une étiquette peut proposer quatre scores d’accord. Sur une fiche, ouvrez **Modifier le vin → Accords par plat** pour les saisir à la main ou utiliser **Estimer avec l’IA** avec la tâche IA du scan.
 - Le sommelier classe les accords localement. Un score inférieur à 50 % écarte le vin pour le plat. Un champ vide garde le choix automatique. La discussion libre utilise l’agent de conversation configuré sans contrôle de la maison.
 
-**Pour tester** — affichez les préversions dans HACS, installez `0.5.0-dev.2` et redémarrez Home Assistant sans supprimer l’intégration. Conservez votre export d’origine. L’import ne lance aucun appel à l’IA. Si vous n’avez pas repris les prix, posez d’abord une question sans budget.
+**Pour tester** — affichez les préversions dans HACS, installez `0.5.0-dev.2` et redémarrez Home Assistant sans supprimer l’intégration.
 
-[Guide d’import](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.2/README.md#importer-wine-tracker) · [Configurer le sommelier](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.2/README.md#utiliser-le-sommelier)
+[Configurer le sommelier](https://github.com/zoic21/ha-wine-manager/blob/0.5.0-dev.2/README.md#utiliser-le-sommelier)
 
 ## 0.5.0-dev.1
 

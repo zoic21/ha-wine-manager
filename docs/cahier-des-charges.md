@@ -25,8 +25,10 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 - Utiliser les onglets de Home Assistant pour **Ma cave**, **Sommelier**, **Historique** et **Statistiques**. Sur [mobile](captures/gravure-mobile.png), ils restent en bas de l’écran, au-dessus de la zone réservée aux gestes. Sur ordinateur, ils restent en haut. Le retour du navigateur et la flèche, lorsqu’elle est visible, retrouvent l’onglet précédent.
 - Reprendre le bleu du thème Home Assistant pour les actions principales et la sélection. Utiliser des boutons ronds pastel pour le stock et associer un libellé aux couleurs de maturité. Suivre le thème clair ou sombre et privilégier les [composants natifs](../AGENTS.md).
 - Ouvrir **Ma cave** en grille par défaut. Les réglages permettent de choisir **Grille**, **Liste** ou **Clayettes** au démarrage et d’afficher les mesures disponibles. La capacité et les capteurs de température et d’humidité sont facultatifs. Ne jamais afficher de valeur fictive si une mesure manque.
-- Ouvrir les réglages à leur taille finale. Pendant le [chargement dans Home Assistant](captures/chargement-reglages-mobile.webp), laisser **Annuler** accessible et **Enregistrer** désactivé. Afficher les champs et les commandes de gestion de la cave ensemble. Signaler un échec de chargement.
-- Dans les [réglages](captures/etiquettes-reglages.png), proposer **Style des étiquettes** à l’administrateur. Conserver le choix pour tout le foyer après enregistrement et rechargement. Annuler laisse le style précédent en place.
+- Ouvrir les réglages à leur taille finale. Pendant le [chargement dans Home Assistant](captures/chargement-reglages-mobile.webp), laisser **Annuler** accessible et **Enregistrer** désactivé. Signaler un échec de chargement.
+- Regrouper les réglages dans quatre sections natives. Ouvrir **Affichage** par défaut ou **Intelligence artificielle** depuis les raccourcis du scanner et du sommelier. Afficher un résumé des choix dans chaque section repliée. Conserver les saisies lors du passage d’une section à l’autre. Activer **Enregistrer** uniquement en cas de modification.
+- Réunir la capacité, les capteurs et l’affichage des mesures dans **Cave et capteurs**. Dans **Outils de la cave**, distinguer les traitements des fiches de l’import et de l’export JSON. Si des modifications sont en attente, seul l’export reste disponible.
+- Dans les [réglages](captures/etiquettes-reglages.png), présenter les deux styles avec les mêmes étiquettes générées que dans la cave. Conserver le choix pour tout le foyer après enregistrement et rechargement. Annuler laisse le style précédent en place.
 
 **Recette** — Partir d’une installation vierge sans IA ni capteur. Ouvrir la cave vide, accéder à l’ajout manuel puis revenir au panneau. Choisir la liste dans les réglages, enregistrer et rouvrir le panneau. Le choix doit être conservé. Recharger l’intégration sans dupliquer le panneau ni ses écoutes.
 
@@ -34,7 +36,7 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 **Implémentation J1** — L’entrée de configuration identifie la cave. Home Assistant conserve les réglages communs au foyer. Seuls les administrateurs les modifient. Les vues restent accessibles aux autres utilisateurs. Les essais de saisie de J1 ne sont pas repris en J2.
 
-[Réglages mobiles](maquettes/mobile-reglages.webp) · [Réglages sur ordinateur](maquettes/ordinateur-reglages.webp) · [Thème sombre sur mobile](maquettes/mobile-cave-sombre.webp) · [Thème sombre sur ordinateur](maquettes/ordinateur-cave-sombre.webp)
+[Réglages mobiles](captures/etiquettes-reglages.png) · [Réglages sur ordinateur](captures/reglages-ordinateur.png) · [Thème sombre sur mobile](maquettes/mobile-cave-sombre.webp) · [Thème sombre sur ordinateur](maquettes/ordinateur-cave-sombre.webp)
 
 ## J2 · Ma cave, fiche et stock
 
@@ -129,7 +131,7 @@ Maquettes initiales du scanner · [Prise de vue](maquettes/scan-photo.webp) · [
 
 ### Compléter toute la cave
 
-- Dans **Réglages → Compléter tous les vins**, afficher le nombre de références concernées, dont celles sans stock, et prévenir du coût éventuel. Réserver la commande et son suivi aux administrateurs. Attendre la confirmation **Lancer** avant toute demande.
+- Dans **Réglages → Outils de la cave → Compléter les fiches**, afficher le nombre de références concernées, dont celles sans stock, et prévenir du coût éventuel. Réserver la commande et son suivi aux administrateurs. Attendre la confirmation **Lancer** avant toute demande.
 - Commencer chaque série sans sélection. Autoriser le recalcul des périodes de dégustation, températures de service, carafages, cépages, accords et scores, profils gustatifs et sources. Traiter aussi les fiches déjà complètes. Proposer séparément de remplir les autres champs vides.
 - Utiliser la tâche et les règles de confidentialité du complément individuel. Ne demander et n’accepter que les champs visés. Privilégier la fiche technique du domaine pour le millésime concerné. Pour le recalcul de la période, exclure les vins sans millésime, masquer les anciennes années et exiger deux années ordonnées à partir du millésime.
 - Afficher les changements avant et après pour tout recalcul. Attendre **Tout appliquer** pour enregistrer l’ensemble des pages en une seule écriture, y compris les éventuels champs vides. **Abandonner** écarte le lot. Garder les propositions en mémoire jusqu’au choix, au rechargement ou au redémarrage. Conserver l’enregistrement automatique par lots uniquement si les champs vides sont sélectionnés seuls.
@@ -139,9 +141,9 @@ Maquettes initiales du scanner · [Prise de vue](maquettes/scan-photo.webp) · [
 
 ### Corriger les domaines et les régions
 
-- Dans **Réglages → Corriger tous les vins**, examiner toutes les références sans appel IA, sans tenir compte des filtres ni des quantités. Distinguer une cuvée du domaine et retirer une cuvée répétée sans remplacer celle déjà renseignée. Séparer le pays de la région uniquement si le pays est reconnu et compatible avec la fiche.
+- Dans **Réglages → Outils de la cave → Corriger les fiches**, examiner toutes les références sans appel IA, sans tenir compte des filtres ni des quantités. Distinguer une cuvée du domaine et retirer une cuvée répétée sans remplacer celle déjà renseignée. Séparer le pays de la région uniquement si le pays est reconnu et compatible avec la fiche.
 - Proposer aux administrateurs une analyse IA facultative des noms ambigus, par groupes de 20 noms distincts. Afficher le nombre de demandes et le coût éventuel. N’accepter que des fragments du nom initial. Signaler les propositions IA.
-- Montrer un aperçu avec des cases indépendantes pour le nom et la région. Valider toutes les pages en une seule écriture. Écarter les doublons, refuser un aperçu obsolète et préserver le stock, les dégustations et la détection des réimports.
+- Montrer un aperçu avec des cases indépendantes pour le nom et la région. Valider toutes les pages en une seule écriture. Écarter les doublons, refuser un aperçu obsolète et préserver le stock et les dégustations.
 
 **Captures réelles avec données fictives** · [Mobile](captures/corrections-mobile.webp) · [Ordinateur](captures/corrections-ordinateur.webp)
 
@@ -205,7 +207,7 @@ Depuis les réglages, un administrateur peut exporter un unique fichier JSON dat
 
 ### Sauvegardes automatiques de la cave
 
-À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Dans **Réglages → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les mouvements avant de confirmer la restauration.
+À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Dans **Réglages → Outils de la cave → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les mouvements avant de confirmer la restauration.
 
 **Recette**
 
@@ -214,9 +216,3 @@ Depuis les réglages, un administrateur peut exporter un unique fichier JSON dat
 - Restaurer une ancienne copie en ignorant les références aux images. Vérifier aussi le changement de date après confirmation et le refus d’une restauration si le stock a changé pendant l’aperçu.
 
 Captures dans Home Assistant avec une cave fictive · [Commandes mobiles](captures/sauvegarde-mobile.png) · [Restauration mobile](captures/restauration-mobile.png) · [Restauration sur ordinateur](captures/restauration-ordinateur.png)
-
-## Reprise de Wine Tracker
-
-Un administrateur peut prévisualiser le ZIP Wine Tracker de schéma 1 ou son fichier `wines.csv`. L’aperçu regroupe les quantités par référence et précise le domaine, la couleur et l’emplacement ou le nombre de clayettes. Il présente au maximum cinq références, les totaux portent sur le lot complet. Le ZIP permet aussi de récupérer les accords textuels. Ignorer les images sans ouvrir les fichiers correspondants. Le stock actuel est ventilé par emplacement. Quand le producteur est absent, reprendre le nom du vin comme domaine, laisser la cuvée vide et signaler le nombre de cas dans l’aperçu. Vérifier également les anciennes fiches dont le nom seul était stocké comme cuvée avant d’importer. Les couleurs, les millésimes et les formats restent distincts. Les références déjà présentes et les lignes sans stock sont ignorées. Conserver l’identité d’origine d’un vin importé quand sa fiche est complétée pour éviter de recompter ses bouteilles lors du réimport du même fichier. La reprise des prix en euros demande un choix explicite. L’import n’envoie rien à l’IA.
-
-**Recette** — Vérifier l’aperçu sans écriture, l’annulation avant confirmation, le refus aux comptes non administrateurs, les limites des clayettes et l’absence de doublons après un second import. Contrôler le stock et l’absence de photo après rechargement. L’import, l’estimation des scores puis une question avec contrainte de prix ont été testés dans Home Assistant de 320 à 1 440 px en clair et sombre. Les tests utilisent un export fictif au format Wine Tracker 1.11.0 et des réponses IA simulées. La vérification sur un export utilisateur avec son fournisseur IA reste à faire.

@@ -144,6 +144,7 @@ async def test_panel(wine_server, width, theme):
             await expect(panel.get_by_text("Votre cave est vide")).to_be_visible()
 
         await button("Réglages").click()
+        await dialog.get_by_role("button", name="Cave et capteurs").click()
         capacity = dialog.get_by_role("spinbutton")
         await capacity.fill("4.5")
         await button("Enregistrer").click()
@@ -153,8 +154,8 @@ async def test_panel(wine_server, width, theme):
         assert not entry.options
         await capacity.fill("48")
         await check_width(panel)
-        await dialog.get_by_role("button", name="Affichage par défaut").click()
-        await page.get_by_role("menuitem", name="Liste").click()
+        await dialog.get_by_role("button", name="Affichage").click()
+        await dialog.get_by_role("radio", name="Liste").click()
         await button("Enregistrer").click()
         await expect(panel.get_by_text("0 / 48 bouteilles")).to_be_visible()
         await page.reload(wait_until="domcontentloaded")
@@ -162,6 +163,7 @@ async def test_panel(wine_server, width, theme):
             panel.get_by_role("radio", name="Liste", exact=True)
         ).to_be_checked()
         await button("Réglages").click()
+        await dialog.get_by_role("button", name="Cave et capteurs").click()
         await dialog.get_by_role("spinbutton").fill("24")
         async with page.expect_response(
             lambda response: (
@@ -213,9 +215,13 @@ async def test_settings_loading(wine_server, page):
         before = await dialog.locator("ha-dialog-header").bounding_box()
     finally:
         release.set()
-    await expect(save).to_be_enabled()
     await expect(loading).to_be_hidden()
+    await expect(save).to_be_disabled()
+    await expect(dialog.get_by_role("radio", name="Grille")).to_be_checked()
+    await expect(export).to_be_hidden()
+    await dialog.get_by_role("button", name="Cave et capteurs").press("Enter")
     await expect(dialog.get_by_role("spinbutton")).to_be_visible()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
     await expect(export).to_be_visible()
     after = await dialog.locator("ha-dialog-header").bounding_box()
     assert abs(before["y"] - after["y"]) <= 1
@@ -339,3 +345,65 @@ async def test_readings_and_access(wine_server):
         await page.wait_for_url("**/home/**")
         assert not errors
         await browser.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "light"), (1280, "dark")], indirect=True)
+async def test_settings_sections(wine_server, page):
+    """Keep edits across sections, and allow tools again after a full revert."""
+    hass, entry, url = wine_server
+    hass.states.async_set(
+        "sensor.cellar",
+        "13",
+        {"device_class": "temperature", "friendly_name": "Cave " * 22},
+    )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Réglages").click()
+    dialog = panel.locator(".settings-dialog")
+
+    def button(name):
+        return dialog.get_by_role("button", name=name)
+
+    save = button("Enregistrer")
+    await expect(save).to_be_disabled()
+    await dialog.get_by_role("radio", name="Clayettes").click()
+    await dialog.get_by_role("radio", name="Monogramme").check()
+    await expect(save).to_be_enabled()
+    await button("Cave et capteurs").click()
+    await expect(button("Affichage")).to_have_accessible_name(
+        "Affichage Clayettes · Monogramme"
+    )
+    await dialog.get_by_role("spinbutton").fill("120")
+    await dialog.locator("ha-switch").click()
+    await dialog.get_by_role("button", name="Température").click()
+    await page.get_by_role("option", name="Cave").click()
+    await check_width(panel)
+    await button("Outils de la cave").click()
+    await expect(button("Cave et capteurs")).to_have_accessible_name(
+        "Cave et capteurs 120 bouteilles · Température"
+    )
+    await expect(button("Importer la cave")).to_be_disabled()
+    await expect(button("Compléter les fiches")).to_be_disabled()
+    await expect(button("Corriger les fiches")).to_be_disabled()
+    await expect(button("Exporter la cave")).to_be_enabled()
+    await save.click()
+    await expect(dialog).to_have_count(0)
+    await hass.async_block_till_done()
+    assert dict(entry.options) == {
+        "view": "racks",
+        "label_style": "monogram",
+        "show_conditions": False,
+        "capacity": 120,
+        "temperature": "sensor.cellar",
+    }
+    await panel.get_by_role("button", name="Réglages").click()
+    await expect(dialog.get_by_role("radio", name="Clayettes")).to_be_checked()
+    await expect(dialog.get_by_role("radio", name="Monogramme")).to_be_checked()
+    await dialog.get_by_role("radio", name="Gravure").check()
+    await expect(save).to_be_enabled()
+    await dialog.get_by_role("radio", name="Monogramme").check()
+    await expect(save).to_be_disabled()
+    await button("Outils de la cave").press("Space")
+    await expect(button("Importer la cave")).to_be_enabled()
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)

@@ -7,7 +7,7 @@ export async function exportCellar(p, download, error) {
   if (download.disabled) return;
   error.hidden = true;
   download.disabled = true;
-  download.lastChild.textContent = "Export en cours…";
+  download.headline = "Export en cours…";
   try {
     const response = await p._hass.fetchWithAuth(endpoint);
     if (!response.ok) return failed((await response.json()).message);
@@ -20,7 +20,7 @@ export async function exportCellar(p, download, error) {
     failed("Export impossible. Vérifiez la connexion.");
   } finally {
     download.disabled = false;
-    download.lastChild.textContent = "Exporter la cave";
+    download.headline = "Exporter la cave";
   }
 
   function failed(message) {
