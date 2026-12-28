@@ -49,6 +49,7 @@ export const fields = {
   service: "Température de service",
   decant: "Carafage",
   pairing: "Accords",
+  remark: "Remarque",
   notes: "Commentaire (facultatif)",
   price: "Prix unitaire (€)",
   id: "Vin",
@@ -59,6 +60,12 @@ export const fields = {
   incomplete: "À compléter",
   period: "Maturité",
   order: "Trier par",
+};
+
+export const remarkField = {
+  name: "remark",
+  default: "Offert par Camille pour mon anniversaire",
+  selector: { text: { autocomplete: "off", multiline: true } },
 };
 
 export function clean(data) {

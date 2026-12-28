@@ -324,6 +324,7 @@ async def test_optional_details_and_ai_only_profile(wine_server):
         {"purchase_date": "2025-02-29"},
         {"purchase_date": "20260701"},
         {"classification": "a" * 501},
+        {"remark": "a" * 4001},
         {"power": True},
         {"sweetness": -1},
         {"tannins": 101},

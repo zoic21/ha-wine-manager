@@ -267,6 +267,8 @@ async def test_scan_new_reference(wine_server, reader, page):
     assert len(cellar.data["wines"]) == 8 and len(cellar.data["history"]) == 9
     await choose_rack(panel, page, 4)
     await dialog.get_by_role("spinbutton", name="Prix unitaire").fill("19.5")
+    await dialog.get_by_role("textbox", name="Remarque").fill("Découvert à Tournon")
+    await check_width(panel)
     await save.click()
     await expect(panel.locator(".scan-receipt")).to_contain_text(
         "2 bouteilles ajoutées"
@@ -276,6 +278,8 @@ async def test_scan_new_reference(wine_server, reader, page):
     wine = list(cellar.data["wines"].values())[-1]
     assert wine["stock"] == {racks[3]: 2}
     assert wine["price"] == 19.5 and wine["vintage"] == 2021 and wine["start"] == 2025
+    assert wine["remark"] == "Découvert à Tournon"
+    await expect(panel.locator("ha-card.drawer")).to_contain_text(wine["remark"])
     assert wine["region"] == "Vallée du Rhône"
     assert wine["pairing"] == "Gigot d’agneau" and "rating" not in wine
     assert wine["score_red_meat"] == 96 and wine["score_fish"] == 0
@@ -325,6 +329,7 @@ async def test_scan_restock(wine_server, reader, page, multiple_racks):
     hass, entry, url = wine_server
     cellar = entry.runtime_data
     key, racks = await example(cellar)
+    await change(cellar, "edit", id=key, wine=dict(WINE, remark="Offert par Camille"))
     if multiple_racks:
         await change(
             cellar,
@@ -365,7 +370,10 @@ async def test_scan_restock(wine_server, reader, page, multiple_racks):
     await box.get_by_role("spinbutton", name="Prix unitaire").fill("17")
     await box.locator("ha-control-number-buttons").get_by_role("button").last.click()
     await box.get_by_role("button", name="Corriger la lecture").click()
+    remark = box.get_by_role("textbox", name="Remarque")
+    await remark.fill("Autre vin")
     await box.get_by_role("button", name="Compléter ce stock").click()
+    await expect(remark).to_be_hidden()
     await expect(box.locator(".scan-stock strong")).to_have_text(
         ["6 bouteilles", "8 bouteilles"]
     )
@@ -700,6 +708,7 @@ async def test_complete_reference(wine_server, reader, page):
             "price": 23.25,
             "purchase_date": "2024-02-29",
             "notes": "Mon commentaire privé",
+            "remark": "Cadeau de Camille",
         },
     )
     key = next(iter(cellar.data["wines"]))
@@ -730,6 +739,7 @@ async def test_complete_reference(wine_server, reader, page):
         "price": 200,
         "purchase_date": "2020-04-11",
         "notes": "Écrasé",
+        "remark": "Suggestion à ignorer",
         "start": 2035,
         "end": 2040,
         "score_fish": 45,
@@ -771,6 +781,7 @@ async def test_complete_reference(wine_server, reader, page):
         "23.25",
         "2024-02-29",
         "Mon commentaire privé",
+        "Cadeau de Camille",
         "stock",
         "rating",
         "purchase_date",

@@ -90,7 +90,7 @@ ha-expansion-panel[hidden] { display: none; }
 }
 @container (min-width: 375px) {
   .scan-placement { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); align-items: start; column-gap: 10px; }
-  .scan-placement .quantity, .scan-placement ha-alert { grid-column: 1 / -1; }
+  .scan-placement .quantity, .scan-placement ha-alert, .scan-remark { grid-column: 1 / -1; }
   .scan-placement ha-alert { grid-row: 3; }
 }
 .score-editor small { display: block; min-height: 2lh; margin-top: 12px; line-height: 1.45; color: var(--secondary-text-color); }
@@ -125,6 +125,7 @@ ha-expansion-panel[hidden] { display: none; }
   content:""; position:absolute; inset-block:0; left:50%; border-inline-start:1px solid var(--divider-color);
 }
 .wine-fields section { display:grid; gap:10px; align-content:start; min-width:0; }
+.editor-column { display:grid; gap:inherit; align-content:start; grid-template-columns:minmax(0,1fr); }
 .wine-fields section>* { min-width:0; }
 .wine-fields h3 { display:flex; align-items:center; gap:8px; margin:0 0 2px; font-size:16px; font-weight:500; }
 .wine-fields h3 ha-icon,.wine-fields ha-expansion-panel>ha-icon { color:var(--primary-color); --mdc-icon-size:20px; }
@@ -155,7 +156,7 @@ ha-expansion-panel[hidden] { display: none; }
 @media (max-width: 780px) {
   .wine-editor { --dialog-content-padding: 0 16px 12px; --ha-dialog-width-md: 580px; }
   .wine-fields { grid-template-columns: minmax(0,1fr); gap:18px; }
-  .wine-fields::before, .wine-fields section:first-child h3 { display:none; }
+  .wine-fields::before, .wine-fields > section:first-child h3 { display:none; }
   .editor-row { gap:8px; }
 }
 @media (max-width: 450px) {

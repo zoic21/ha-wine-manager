@@ -20,7 +20,8 @@ async def populated(cellar):
         cellar, "create", rack=racks[2], wine=dict(WINE, vintage=2016), quantity=1
     )
     await change(cellar, "undo")
-    await change(cellar, "edit", id=key, wine=dict(WINE, decant="Carafer une heure"))
+    wine = dict(WINE, decant="Carafer une heure", remark="Découvert à Lyon\nEn famille")
+    await change(cellar, "edit", id=key, wine=wine)
     return key, racks
 
 
@@ -50,6 +51,7 @@ async def test_roundtrip(wine_server, backup_client):
     doc = json.loads(raw)
     assert doc["version"] == 2 and doc["format"] == "wine_manager"
     assert doc["wines"][key]["decant"] == "Carafer une heure"
+    assert doc["wines"][key]["remark"] == "Découvert à Lyon\nEn famille"
     assert "source_url" not in doc["wines"][key]
     # An existing v2 export still restores, without copying the retired URL.
     doc["wines"][key]["source_url"] = "https://domaine.example/vin"

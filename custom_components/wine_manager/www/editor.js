@@ -1,5 +1,5 @@
 import { el, icon, iconButton, button, colors, norm, tasteProfile } from "./inventory.js";
-import { fields, scores, taste, clean, number, select, grid } from "./forms.js";
+import { fields, scores, taste, clean, number, select, grid, remarkField } from "./forms.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
 
 // Compare whole trailing words only. Never change a name without confirmation.
@@ -105,8 +105,10 @@ export function wineEditor(p, box, id, rack) {
       row(number("vintage", 1000, 9999), select("color", colors)),
       row(suggest("format"), number("price", 0, 1000000, 0.01))),
     origin,
-    section("Garde", "clock-outline",
-      row(number("start", 1000, 9999), number("end", 1000, 9999))),
+    el("div", { className: "editor-column" },
+      section("Garde", "clock-outline",
+        row(number("start", 1000, 9999), number("end", 1000, 9999))),
+      field(remarkField)),
     section("Service et accords", "bottle-wine-outline", field(suggest("pairing")), service, meals),
   );
   forms.pairing.computeLabel = () => "Accords mets et vin";

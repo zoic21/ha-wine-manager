@@ -97,6 +97,7 @@ WINE = {
     vol.Optional("price"): positive_number,
     vol.Optional("rating"): RATING,
     vol.Optional("notes"): NOTES,
+    vol.Optional("remark"): NOTES,
     **{
         vol.Optional(key): TEXT
         for key in (

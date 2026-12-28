@@ -84,6 +84,7 @@ async def test_recommendations(wine_server, agent):
             "country": "FR",
             "classification": "Cru",
             "purchase_date": "2025-11-09",
+            "remark": "Cadeau de Camille",
         },
     )
     await change(
@@ -143,6 +144,7 @@ async def test_recommendations(wine_server, agent):
         WINE["notes"],
         user.id,
         "2025-11-09",
+        "Cadeau de Camille",
         "Avis privé à l’ouverture",
         "legacy_rating",
     ):

@@ -13,7 +13,7 @@ import {
   tasteProfile,
 } from "./inventory.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
-import { fields, scores, taste, clean, number, select } from "./forms.js";
+import { fields, scores, taste, clean, number, select, remarkField } from "./forms.js";
 
 function crop(source) {
   const width = source.naturalWidth || source.width;
@@ -318,6 +318,8 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
   const after = el("strong");
   const placement = el("div", { className: "scan-placement" });
   const price = p.form([number("price", 0, 1000000, 0.01)]);
+  const remark = p.form([remarkField]);
+  remark.className = "scan-remark";
   const optIn = p.form([{ name: "useSuggestions", selector: { boolean: {} } }], { useSuggestions: false });
   const vintage = values.vintage;
   let suggestions;
@@ -359,6 +361,7 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
       ...values,
       ...(optIn.data.useSuggestions ? suggestions : {}),
       ...cost,
+      ...remark.data,
     });
     if (!existing) {
       if (!wine.producer?.trim()) return p.error(dialog, "Indiquez le domaine.");
@@ -448,13 +451,13 @@ function review(p, rack, { fields: values, uncertain, suggestions: scanned }) {
       if (existing) after.textContent = bottles(quantity(wines[existing]) + n);
     },
   });
-  placement.append(price);
+  placement.append(price, remark);
 
   function show(id) {
     existing = id;
     const w = wines[id];
     heading.textContent = w ? "Déjà dans votre cave" : count === 1 ? "1 champ lu" : count + " champs lus";
-    editor.hidden = attributes.hidden = Boolean(w);
+    editor.hidden = attributes.hidden = remark.hidden = Boolean(w);
     showSuggestions();
     known.hidden = summary.hidden = !w;
     if (w) {

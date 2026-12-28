@@ -1064,6 +1064,7 @@ export function detail(p, id, receipt) {
     "ha-card", { className: "drawer" },
     el("div", { className: "scroll" },
       detailHeader(p, id, close), wineInfo(p, w), wineStock(p, id, count, close),
+      w.remark ? el("section", {}, el("strong", {}, fields.remark), el("div", {}, w.remark)) : "",
       drinkingWindow(w), tasteProfile(w), wineService(w), note,
     ),
   );

@@ -128,6 +128,7 @@ async def test_profile_only_failures_and_duplicates(
         **WINE,
         **dict.fromkeys(RATINGS, 0),
         "aromas": "Cassis",
+        "remark": "Cadeau de Camille",
         "country": "FR",
         "classification": "Cru",
         "region": "Rhône",
@@ -170,7 +171,14 @@ async def test_profile_only_failures_and_duplicates(
     assert len(reader.calls) == 3 and "private details" not in caplog.text
     last = reader.calls[-1]
     assert set(last.structure.schema) == {"aromas"}
-    for private in ["source_url", WINE["notes"], "price", "rating", "stock"]:
+    for private in [
+        "source_url",
+        WINE["notes"],
+        full["remark"],
+        "price",
+        "rating",
+        "stock",
+    ]:
         assert private not in last.instructions
     assert not last.attachments
     wines = list(cellar.data["wines"].values())

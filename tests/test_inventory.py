@@ -325,6 +325,10 @@ async def test_create(wine_server):
         await box.get_by_role("textbox", name="Domaine").fill("Domaine des Mûriers")
         await box.get_by_role("spinbutton", name="Millésime").fill("2022")
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("12.5")
+        remark = box.get_by_role("textbox", name="Remarque")
+        await remark.fill("Offert par Camille")
+        await remark.press("Enter")
+        await page.keyboard.insert_text("Pour mon anniversaire")
         await expect(
             box.get_by_role("button", name="Service et carafage")
         ).to_have_attribute("aria-expanded", "false")
@@ -358,7 +362,11 @@ async def test_create(wine_server):
             "Domaine des Mûriers"
         )
         await expect(panel.get_by_text("25 €")).to_be_visible()
+        text = "Offert par Camille\nPour mon anniversaire"
+        await expect(panel.locator("ha-card.drawer").get_by_text(text)).to_be_visible()
         await panel.get_by_role("button", name="Modifier le vin").click()
+        await expect(remark).to_have_value(text)
+        await remark.fill("Changement annulé")
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
         await (
             box.locator("ha-dialog-footer")
@@ -370,11 +378,13 @@ async def test_create(wine_server):
         await panel.locator(".face").click()
         await panel.get_by_role("button", name="Modifier le vin").click()
         await expect(box.locator('input[type="file"]')).to_have_count(0)
+        await expect(remark).to_have_value(text)
         await box.get_by_role("spinbutton", name="Prix unitaire").fill("15")
         await box.get_by_role("button", name="Enregistrer").click()
         await expect(box).to_have_count(0)
         wine = next(iter(entry.runtime_data.data["wines"].values()))
         assert wine["price"] == 15 and "rating" not in wine
+        assert wine["remark"] == text
         assert "image" not in wine
         await panel.locator(".face").click()
         await expect(panel.get_by_role("button", name="Offrir")).to_have_count(0)
@@ -385,6 +395,40 @@ async def test_create(wine_server):
         assert entry.runtime_data.data["history"][-1]["action"] == "drink"
         assert not errors
         await browser.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
+async def test_wine_remark(wine_server, page):
+    """The remark belongs to the reference, independently of tasting comments."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=2)
+    before = cellar.data
+    panel = await open_panel(page, hass, url)
+    drawer = panel.locator("ha-card.drawer")
+    editor = panel.locator(".wine-editor")
+    remark = editor.get_by_role("textbox", name="Remarque")
+    previous = ""
+    for text in ("Découvert à Lyon\n" + "A" * 150, "Offert par Camille", ""):
+        await panel.locator(".face").click()
+        await expect(drawer.get_by_text("Remarque", exact=True)).to_have_count(
+            1 if previous else 0
+        )
+        if previous:
+            await expect(drawer.get_by_text(previous)).to_be_visible()
+            assert await drawer.locator(".scroll").evaluate(
+                "el => el.scrollWidth <= el.clientWidth"
+            )
+        await drawer.get_by_role("button", name="Modifier le vin").click()
+        await expect(remark).to_have_value(previous)
+        await remark.fill(text)
+        await check_width(panel)
+        await editor.get_by_role("button", name="Enregistrer").click()
+        await expect(editor).to_have_count(0)
+        previous = text
+    assert cellar.data["wines"] == before["wines"]
+    assert cellar.data["history"] == before["history"]
 
 
 @pytest.mark.asyncio
