@@ -9,42 +9,5 @@
     "abort": {
       "single_instance_allowed": "Wine Manager est déjà configuré."
     }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Réglages de la cave",
-        "data": {
-          "view": "Affichage par défaut",
-          "label_style": "Style des étiquettes",
-          "show_conditions": "Afficher les mesures disponibles",
-          "capacity": "Capacité en bouteilles",
-          "temperature": "Température",
-          "sommelier_agent": "Agent du sommelier (sans contrôle de la maison)",
-          "label_task": "Tâche IA pour lire les étiquettes",
-          "profile_task": "Tâche IA pour les fiches et les accords (facultatif)",
-          "humidity": "Humidité"
-        }
-      }
-    },
-    "error": {
-      "invalid_capacity": "Indiquez un nombre entier positif.",
-      "capacity_below_stock": "La capacité est inférieure au stock actuel."
-    }
-  },
-  "selector": {
-    "label_style": {
-      "options": {
-        "engraving": "Gravure",
-        "monogram": "Monogramme"
-      }
-    },
-    "view": {
-      "options": {
-        "grid": "Grille",
-        "list": "Liste",
-        "racks": "Clayettes"
-      }
-    }
   }
 }

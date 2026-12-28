@@ -20,7 +20,6 @@ GROUPS = {
     "grapes": ("grapes",),
     "pairing": ("pairing", *SCORES),
     "profile": PROFILE,
-    "source": ("source_url",),
     "missing": (),
 }
 

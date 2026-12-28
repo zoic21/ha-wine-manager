@@ -20,6 +20,12 @@ class WineManagerFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_show_form(step_id="user", data_schema=vol.Schema({}))
         return self.async_create_entry(title="Wine Manager", data={})
 
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry):
+        """Only the Wine Manager panel presents settings, using HA's flow below."""
+        return False
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
@@ -61,21 +67,9 @@ class WineManagerOptions(config_entries.OptionsFlowWithReload):
 
         schema = vol.Schema(
             {
-                vol.Required("view", default="grid"): selector.SelectSelector(
-                    {
-                        "options": ["grid", "list", "racks"],
-                        "translation_key": "view",
-                        "mode": "dropdown",
-                    }
-                ),
-                vol.Required(
-                    "label_style", default="engraving"
-                ): selector.SelectSelector(
-                    {
-                        "options": ["engraving", "monogram"],
-                        "translation_key": "label_style",
-                        "mode": "dropdown",
-                    }
+                vol.Required("view", default="grid"): vol.In(["grid", "list", "racks"]),
+                vol.Required("label_style", default="engraving"): vol.In(
+                    ["engraving", "monogram"]
                 ),
                 vol.Required(
                     "show_conditions", default=True

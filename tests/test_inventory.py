@@ -256,7 +256,6 @@ async def test_complete_wine_sheet(wine_server, page):
         producer="La Serine",
         region="Vallée du Rhône",
         country="FR",
-        source_url="https://laserine.example/fiche.pdf",
         classification="Cru",
         price=6.6,
         power=70,
@@ -280,9 +279,7 @@ async def test_complete_wine_sheet(wine_server, page):
         "Rouge · 75 cl · Vallée du Rhône, France"
     )
     await expect(drawer.locator(".grapes")).to_have_text("Syrah")
-    await expect(drawer.get_by_role("link", name="Fiche technique")).to_have_attribute(
-        "href", wine["source_url"]
-    )
+    await expect(drawer.get_by_role("link", name="Fiche technique")).to_have_count(0)
     await expect(drawer.locator(".value strong")).to_have_text("6,60 €")
     dates = drawer.locator(".scale time")
     await expect(dates).to_have_text(["2025", "2031"])
@@ -1100,7 +1097,6 @@ async def test_edit_long_domain(wine_server, page):
         wine="N°3 d’Angélus",
         country="FR",
         purchase_date="2024-02-29",
-        source_url="https://muriers.example/fiche.pdf",
     )
     await change(cellar, "create", wine=wine, quantity=1)
     panel = await open_panel(page, hass, url)

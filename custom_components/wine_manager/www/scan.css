@@ -151,7 +151,7 @@ ha-expansion-panel[hidden] { display: none; }
   .duplicate .compact { display:inline; }
   .duplicate .compact + span { display:none; }
 }
-.wine-fields .duplicate:empty, .source-preview:empty { display:none; }
+.wine-fields .duplicate:empty { display:none; }
 @media (max-width: 780px) {
   .wine-editor { --dialog-content-padding: 0 16px 12px; --ha-dialog-width-md: 580px; }
   .wine-fields { grid-template-columns: minmax(0,1fr); gap:18px; }

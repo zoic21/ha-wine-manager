@@ -16,6 +16,9 @@ async def test_setup(wine_server):
     )
     assert duplicate["reason"] == "single_instance_allowed"
 
+    # No Configure button on the integration card. The panel still uses
+    # the standard HA admin flow for validation, persistence and reload.
+    assert not entry.supports_options
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     options = {"view": "list", "capacity": 4.5, "show_conditions": False}
     step = await hass.config_entries.options.async_configure(flow["flow_id"], options)

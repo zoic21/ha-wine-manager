@@ -1,4 +1,4 @@
-import { el, icon, iconButton, button, colors, norm, sourceLink, sourceURL, tasteProfile } from "./inventory.js";
+import { el, icon, iconButton, button, colors, norm, tasteProfile } from "./inventory.js";
 import { fields, scores, taste, clean, number, select, grid } from "./forms.js";
 import { wineFields, formValue, wineValue } from "./catalog.js";
 
@@ -84,7 +84,6 @@ export function wineEditor(p, box, id, rack) {
   const row = (...items) => el("div", { className: "editor-row" }, ...items.map(field));
   const section = (name, glyph, ...items) =>
     el("section", {}, el("h3", {}, icon(glyph), name), ...items);
-  const source = el("div", { className: "source-preview" });
   const scoreForm = p.form([grid(...scoreKeys.map((key) => number(key, 0, 100)))]);
   const status = el("small", { ariaLive: "polite" },
     "Sous 50 %, le vin est écarté pour ce plat. Laissez vide pour le choix automatique.");
@@ -107,8 +106,7 @@ export function wineEditor(p, box, id, rack) {
       row(suggest("format"), number("price", 0, 1000000, 0.01))),
     origin,
     section("Garde", "clock-outline",
-      row(number("start", 1000, 9999), number("end", 1000, 9999)),
-      field({ name: "source_url", selector: { text: { type: "url" } } }), source),
+      row(number("start", 1000, 9999), number("end", 1000, 9999))),
     section("Service et accords", "bottle-wine-outline", field(suggest("pairing")), service, meals),
   );
   forms.pairing.computeLabel = () => "Accords mets et vin";
@@ -119,19 +117,16 @@ export function wineEditor(p, box, id, rack) {
     const values = { producer: producer.input.value?.trim(), wine: wine.input.value?.trim(),
       ...profile, ...scoreForm.data };
     for (const [key, input] of Object.entries(forms)) values[key] = wineValue(key, input.data[key]);
-    values.source_url = values.source_url?.trim();
     return clean(values);
   };
   function updateOrigin() {
     const country = forms.country.data.country;
     for (const name of ["region", "area"]) forms[name].schema = [suggest(name, country)];
   }
-  const showSource = () => source.replaceChildren(sourceLink(forms.source_url.data.source_url?.trim()));
   function showService() {
     summary.textContent = [forms.service.data.service, forms.decant.data.decant].filter(Boolean).join(" · ");
   }
   forms.country.addEventListener("value-changed", updateOrigin);
-  forms.source_url.addEventListener("value-changed", showSource);
   for (const input of [forms.service, forms.decant]) input.addEventListener("value-changed", showService);
   function fill(values) {
     const pick = (keys) => clean(Object.fromEntries(keys.map((key) => [key, values[key]])));
@@ -144,7 +139,6 @@ export function wineEditor(p, box, id, rack) {
     checkName();
     updateOrigin();
     showService();
-    showSource();
   }
   fill(data);
   suggestions(p, box, { editor, meals, status, scoreForm, read, fill });
@@ -153,8 +147,6 @@ export function wineEditor(p, box, id, rack) {
     if (position && !args) return;
     const wine = read();
     if (!wine.producer) return p.error(dialog, "Indiquez le domaine.");
-    if (wine.source_url && !sourceURL(wine.source_url))
-      return p.error(dialog, "Indiquez un lien HTTP ou HTTPS valide dans Source, ou laissez ce champ vide.");
     if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
     return p.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
       revision, dialog);
@@ -172,7 +164,6 @@ const descriptors = [
   "region",
   "area",
   "classification",
-  "source_url",
   "grapes",
   "start",
   "end",

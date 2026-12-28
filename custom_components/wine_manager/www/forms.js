@@ -44,7 +44,6 @@ export const fields = {
   region: "Région",
   color: "Type de vin",
   grapes: "Cépages",
-  source_url: "Source",
   start: "Début de garde",
   end: "Fin de garde",
   service: "Température de service",

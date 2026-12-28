@@ -7,7 +7,6 @@ from homeassistant.core import Context
 from playwright.async_api import expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
-from test_scan import SOURCE
 from test_scan import reader as reader  # noqa: PLC0414 - share the AI Task fixture.
 
 
@@ -57,7 +56,7 @@ async def test_complete_all(wine_server, reader, page):
     if stop:
         await dialog.get_by_role("button", name="Arrêter").click()
         await expect(body).to_contain_text("Arrêt après")
-    reader.result = {"country": "FR", "source_url": SOURCE, "power": 86}
+    reader.result = {"country": "FR", "power": 86}
     gate.set_result(None)
     n = 1 if stop else 8
     await expect(body).to_contain_text(
@@ -132,7 +131,6 @@ async def test_profile_only_failures_and_duplicates(
         "country": "FR",
         "classification": "Cru",
         "region": "Rhône",
-        "source_url": SOURCE,
     }
     cellar.remember_profile("owner", full)
     cellar.remember_profile("owner", {"aromas": ""})
@@ -172,7 +170,7 @@ async def test_profile_only_failures_and_duplicates(
     assert len(reader.calls) == 3 and "private details" not in caplog.text
     last = reader.calls[-1]
     assert set(last.structure.schema) == {"aromas"}
-    for private in [SOURCE, WINE["notes"], "price", "rating", "stock"]:
+    for private in ["source_url", WINE["notes"], "price", "rating", "stock"]:
         assert private not in last.instructions
     assert not last.attachments
     wines = list(cellar.data["wines"].values())
@@ -251,7 +249,8 @@ async def test_review_drinking_windows(wine_server, reader, page):
         await dialog.get_by_role("button", name="Compléter les fiches").click()
 
     await open_job()
-    await expect(body.get_by_role("checkbox")).to_have_count(8)
+    await expect(body.get_by_role("checkbox")).to_have_count(7)
+    await expect(body.get_by_role("checkbox", name="Source")).to_have_count(0)
     await expect(body.get_by_role("checkbox", checked=True)).to_have_count(0)
     await body.get_by_role("checkbox", name="Période de dégustation").press("Space")
     await expect(body).to_contain_text("7 fiches à compléter")
@@ -272,7 +271,7 @@ async def test_review_drinking_windows(wine_server, reader, page):
     assert WINE["producer"] in prompt and "2022" in prompt
     assert "2025" not in prompt and "2031" not in prompt
     assert "score_fish" not in prompt and "carafage" not in prompt
-    assert "fiche technique" in prompt and "millésime" in prompt
+    assert "site officiel du domaine" in prompt and "millésime" in prompt
     assert cellar.data is before and await cellar.store.async_load() == before
     if page.viewport_size["width"] < 600:
         await dialog.get_by_role("button", name="Abandonner").click()
@@ -305,7 +304,6 @@ async def test_incomplete_windows_and_combined_fields(wine_server, reader):
         **dict.fromkeys(PROFILE, 60),
         "aromas": "Cassis",
         "country": "FR",
-        "source_url": SOURCE,
         "classification": "Cru",
         "region": "Rhône",
     }
@@ -345,7 +343,7 @@ async def test_incomplete_windows_and_combined_fields(wine_server, reader):
         "score_fish": 65,
         "pairing": "Canard",
     }
-    groups = ["service", "grapes", "profile", "pairing", "source", "decant"]
+    groups = ["service", "grapes", "profile", "pairing", "decant"]
     status = await run(
         groups,
         {
@@ -364,10 +362,12 @@ async def test_incomplete_windows_and_combined_fields(wine_server, reader):
         *PROFILE,
         *SCORES,
         "pairing",
-        "source_url",
         "decant",
     }
-    assert SOURCE not in task.instructions and WINE["service"] not in task.instructions
+    assert (
+        "source_url" not in task.instructions
+        and WINE["service"] not in task.instructions
+    )
     assert status["preview"][0]["after"] == changed
     assert status["preview"][0]["before"]["score_fish"] == 0
     await job.resolve(status["token"], True)
@@ -388,7 +388,7 @@ async def test_stopped_review_never_saves_or_survives_reload(wine_server, reader
     job.start(original["revision"], job.token, Context(), ["period", "missing"])
     await wait_until(lambda: reader.calls)
     job.stop(job.token)
-    reader.result = {"start": 2027, "end": 2032, "source_url": SOURCE}
+    reader.result = {"start": 2027, "end": 2032}
     gate.set_result(None)
     await wait_until(lambda: not job.progress["running"])
     status = job.status()

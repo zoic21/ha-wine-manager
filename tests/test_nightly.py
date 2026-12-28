@@ -183,13 +183,15 @@ async def test_private_snapshot_without_a_plan(wine_server, backup_client):
     path = cellar.backups.folder / "2026-12-21.json.gz"
     doc = json.loads(gzip.decompress(path.read_bytes()))
     assert doc["data"]["wines"] == cellar.data["wines"]
+    original = doc["data"]["wines"][key].copy()
+    doc["data"]["wines"][key]["source_url"] = "https://domaine.example/vin"
     layout = doc["data"].pop("cabinets")
     doc["data"]["history"][0].update(action="import", source=WINE)
     path.write_bytes(gzip.compress(json.dumps(doc).encode()))
     url = f"{endpoint}?day=2026-12-21&action=replace&revision={cellar.data['revision']}"
     result = await session.post(url)
     assert result.status == 200 and "photos" not in await result.json()
-    assert cellar.data["wines"][key] == doc["data"]["wines"][key]
+    assert cellar.data["wines"][key] == original
     assert cellar.data["history"][0]["action"] == "add"
     assert cellar.data["cabinets"] == layout
     assert cellar.data == await cellar.store.async_load()

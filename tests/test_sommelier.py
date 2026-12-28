@@ -83,7 +83,6 @@ async def test_recommendations(wine_server, agent):
             **profile,
             "country": "FR",
             "classification": "Cru",
-            "source_url": "https://muriers.example/terrasses-2022.pdf",
             "purchase_date": "2025-11-09",
         },
     )
@@ -133,7 +132,6 @@ async def test_recommendations(wine_server, agent):
     assert request.context.user_id == user.id
     assert request.extra_system_prompt and "sommelier" in request.extra_system_prompt
     assert "aucune recherche web" in request.extra_system_prompt
-    assert "muriers.example" not in request.text
     selection = json.loads(request.text)["vins"]
     assert len(selection) == 2
     assert profile.items() <= selection[0].items()

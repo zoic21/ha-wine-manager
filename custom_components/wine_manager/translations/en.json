@@ -9,42 +9,5 @@
     "abort": {
       "single_instance_allowed": "Wine Manager is already configured."
     }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Cellar settings",
-        "data": {
-          "view": "Default view",
-          "label_style": "Wine label style",
-          "show_conditions": "Show available readings",
-          "capacity": "Bottle capacity",
-          "temperature": "Temperature",
-          "sommelier_agent": "Sommelier agent (no home control)",
-          "label_task": "AI task for reading wine labels",
-          "profile_task": "AI task for wine details and pairings (optional)",
-          "humidity": "Humidity"
-        }
-      }
-    },
-    "error": {
-      "invalid_capacity": "Enter a positive whole number.",
-      "capacity_below_stock": "Capacity is lower than the current stock."
-    }
-  },
-  "selector": {
-    "label_style": {
-      "options": {
-        "engraving": "Engraving",
-        "monogram": "Monogram"
-      }
-    },
-    "view": {
-      "options": {
-        "grid": "Grid",
-        "list": "List",
-        "racks": "Racks"
-      }
-    }
   }
 }

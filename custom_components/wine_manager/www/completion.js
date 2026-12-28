@@ -1,4 +1,4 @@
-import { el, button, description, pageButtons, shortTitle, sourceURL } from "./inventory.js";
+import { el, button, description, pageButtons, shortTitle } from "./inventory.js";
 import { countryName, fields, scores, taste } from "./forms.js";
 
 const count = (n, label) => n + " " + label + (n > 1 ? "s" : "");
@@ -9,7 +9,6 @@ const choices = {
   grapes: fields.grapes,
   pairing: "Accords mets et vins",
   profile: "Profil gustatif",
-  source: "Source et fiche technique",
   missing: "Compléter aussi les champs vides",
 };
 
@@ -18,8 +17,6 @@ function display(key, value) {
   if (key === "country") return countryName(value);
   if (key in scores) return value + " %";
   if (key in taste) return value + "/100";
-  if (key === "source_url" && sourceURL(value))
-    return el("a", { href: value, target: "_blank", rel: "noopener noreferrer" }, value);
   return String(value);
 }
 

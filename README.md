@@ -35,7 +35,7 @@ Appuyez sur **Priorité**, **À déguster** ou **À garder** pour afficher les v
 
 ## Réglages
 
-Ouvrez la roue dentée avec un compte administrateur. Chaque section repliée résume vos choix. Vous pouvez passer d’une section à l’autre avant d’appuyer sur **Enregistrer**.
+Avec un compte administrateur, ouvrez **Wine Manager** dans la barre latérale de Home Assistant, puis touchez la roue dentée du panneau. Tous les réglages sont regroupés ici. Chaque section repliée résume vos choix. Vous pouvez passer d’une section à l’autre avant d’appuyer sur **Enregistrer**.
 
 - **Affichage** — choisissez la vue de démarrage du foyer (Grille, Liste ou Clayettes) et comparez les deux styles d’étiquettes. Changer de vue dans la cave reste temporaire.
 - **Cave et capteurs** — indiquez la capacité en bouteilles et sélectionnez les capteurs de température et d’humidité. Vous pouvez masquer les mesures sans retirer les capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant.
@@ -90,7 +90,7 @@ Dans **Wine Manager → Réglages → Affichage → Style des étiquettes**, cho
 
 La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le monogramme ignore les articles en début de nom. Le rendu est local, sans IA ni création de fichier par vin.
 
-Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages et le lien vers la fiche technique se trouvent juste en dessous. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. Les boutons d’ouverture et de déplacement restent à portée de main.
+Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages apparaissent sous l’étiquette. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. Les boutons d’ouverture et de déplacement restent à portée de main.
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 
@@ -115,17 +115,13 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/cap
 - Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** propose uniquement les informations manquantes, y compris sur une fiche importée. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Consultez-le sur la fiche du vin ou dans **À vérifier** quand il vient d’être proposé. Vous pouvez [noter votre dégustation](#noter-un-vin-à-louverture) à l’ouverture de la bouteille.
 
-### Retrouver la fiche technique du domaine
+### Recherche facultative par l’IA
 
-Dans **Réglages → Intelligence artificielle**, choisissez une tâche IA pour **Fiches et accords**. Si vous laissez ce champ vide, Wine Manager utilise la tâche des étiquettes. Pour réserver la recherche web aux fiches et aux accords, activez-la sur cette seconde tâche dans Home Assistant et désactivez-la sur celle des étiquettes. La recherche dépend du fournisseur et peut entraîner un coût supplémentaire.
+Pour les fiches et les accords, Wine Manager utilise la tâche des étiquettes par défaut. Vous pouvez choisir une tâche distincte dans **Réglages → Intelligence artificielle**. Si vous y activez la recherche web, l’IA privilégie les informations du domaine pour la cuvée et le millésime choisis. Le fournisseur peut facturer les recherches. Vérifiez les propositions avant d’enregistrer.
 
-Après un scan, vérifiez la cuvée et le millésime puis ouvrez **Modifier le vin → Compléter avec l’IA**. Wine Manager demande à l’IA de consulter en priorité la fiche technique PDF du domaine, puis la page officielle de la cuvée. Il lui demande d’écarter les données d’un autre millésime et de laisser **Source** vide si elle n’a pas pu consulter une fiche correspondante.
+La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
 
-Avant d’enregistrer, vérifiez le site affiché sous **Source** puis ouvrez **Fiche technique** pour comparer les informations. Wine Manager contrôle le format du lien, sans vérifier le contenu du site ni télécharger le document. Vous pouvez aussi coller, corriger ou retirer le lien à la main. Après enregistrement, les personnes qui consultent le vin peuvent ouvrir la fiche technique dans un nouvel onglet.
-
-La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut le lien enregistré, la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
-
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Fiche technique sur mobile](docs/captures/source-mobile.webp) · [Fiche complète sur ordinateur](docs/captures/source-ordinateur.webp) · [Service et carafage](docs/captures/service-mobile.png) · [Résumé après repli](docs/captures/service-replie-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Profil et accords sur mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
+Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Service et carafage](docs/captures/service-mobile.png) · [Résumé après repli](docs/captures/service-replie-mobile.png) · [Édition mobile](docs/captures/edition-mobile.png) · [Profil et accords sur mobile](docs/captures/fiche-profil-mobile.png) · [Édition sur ordinateur](docs/captures/edition-ordinateur.png)
 
 ### Compléter tous les vins avec l’IA
 
@@ -135,7 +131,7 @@ Pour la lecture d’une étiquette et le complément des fiches, Wine Manager é
 
 Pour revoir uniquement les dates, cochez **Période de dégustation (début et fin)**. Wine Manager écarte les vins sans millésime et ne transmet pas les anciennes dates à l’IA. Il demande en priorité les indications du domaine pour le millésime concerné. Si la réponse est incomplète, si les années sont inversées ou si la période commence avant le millésime, les deux dates existantes sont conservées.
 
-Vous pouvez aussi recalculer la température de service, le carafage, les cépages, les accords (texte et scores), le profil gustatif (arômes compris) et le lien vers la fiche technique. Chaque choix couvre les valeurs déjà saisies et celles qui manquent dans cette rubrique.
+Vous pouvez aussi recalculer la température de service, le carafage, les cépages, les accords (texte et scores) et le profil gustatif (arômes compris). Chaque choix couvre les valeurs déjà saisies et celles qui manquent dans cette rubrique.
 
 - **Avec au moins un champ à recalculer**, comparez les anciennes valeurs et les propositions. **Tout appliquer** enregistre les changements de toutes les pages en une fois. **Abandonner** les supprime. Si vous cochez **Compléter aussi les champs vides**, les autres informations manquantes passent par le même aperçu.
 - **Avec seulement la case des champs vides**, les compléments sont enregistrés automatiquement toutes les dix fiches et à la fin. Toutes les valeurs renseignées sont conservées.
@@ -169,7 +165,7 @@ Vous retrouvez les fiches, y compris les vins épuisés, les prix, les notes, le
 
 **Seul le format JSON v2 avec le journal actuel est accepté.** Même une cave sans plan personnalisé est exportée avec un rack et ses clayettes dans l’ordre. Les fichiers v1, les archives ZIP et les anciens journaux d’import ou de cadeaux sont refusés avant toute écriture.
 
-La mise à jour reprend directement la cave installée et les sauvegardes automatiques de la version 1.1.1. Les anciens imports deviennent des entrées et les cadeaux restent des sorties sans dégustation. Les copies de fiches attachées aux anciens mouvements d’import sont retirées. Après la mise à jour, refaites un export pour disposer du format actuel.
+La mise à jour reprend la cave installée et les sauvegardes automatiques depuis la version 1.1.1. Les anciens liens du domaine sont ignorés lors de la reprise ou de la restauration. Les anciens imports deviennent des entrées et les cadeaux restent des sorties sans dégustation. Les copies de fiches attachées aux anciens mouvements d’import sont retirées. Après la mise à jour, refaites un export pour disposer du format actuel.
 
 Conservez le fichier en lieu sûr. Il contient les données de dégustation. Les comptes Home Assistant et les conversations sont exclus. Aucun appel à l’IA n’est nécessaire.
 

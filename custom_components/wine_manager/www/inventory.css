@@ -213,19 +213,9 @@ ha-bottom-sheet .drawer{padding:16px 0 0;border-radius:var(--ha-dialog-border-ra
   border-radius:var(--ha-card-border-radius,16px) var(--ha-card-border-radius,16px) 0 0}
 .drawer section{margin-inline:clamp(14px,4cqw,22px);padding:16px 0;white-space:pre-line;line-height:1.45}
 .drawer section strong{font-size:16px;line-height:1.35}
-.drawer .wine-info{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:6px 12px;flex-wrap:wrap;font-size:13.5px}
-.wine-info .grapes{min-width:0;min-height:36px;flex:1 1 10em}
+.drawer .wine-info{display:grid;gap:6px;padding:6px 0;font-size:13.5px}
+.wine-info .grapes{min-width:0;min-height:36px}
 .wine-info .grapes ha-icon{color:var(--secondary-text-color)}
-.wine-info .missing{flex-basis:100%}
-.wine-info .wine-source{margin-left:auto;font-size:13.5px}
-@container(min-width:493px){
-  .wine-info .wine-source small{display:inline;margin-left:8px}
-}
-.wine-source{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;line-height:1.35;
-  color:var(--primary-color);text-decoration:none;overflow-wrap:anywhere;width:fit-content;max-width:100%}
-.wine-source ha-icon{flex:none;--mdc-icon-size:18px}
-.wine-source small{display:block;color:var(--secondary-text-color);font-size:12px}
-.wine-source:hover,.wine-source:focus-visible{text-decoration:underline}
 .serving>.line{flex-wrap:wrap}
 .serving .line span{font-weight:600;gap:4px}
 .serving>span{align-items:flex-start}
@@ -380,7 +370,6 @@ ha-list-item-button::part(headline),ha-list-item-button::part(supporting-text){o
 }
 .completion .correction-list small { display: block; margin-top: 6px; }
 .completion .correction-list span { color: var(--secondary-text-color); }
-.completion .correction-list a { color: var(--primary-color); }
 .file-import { line-height: 1.45; overflow-wrap: anywhere; }
 .file-import p { max-width: none; margin: 0 0 14px; color: var(--secondary-text-color); font-size: 14px; }
 .file-import small { display: block; color: var(--secondary-text-color); margin-top: 8px; }

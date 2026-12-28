@@ -10,7 +10,6 @@ from homeassistant.exceptions import HomeAssistantError
 from playwright.async_api import expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
-from test_scan import SOURCE
 
 
 async def populated(cellar):
@@ -21,7 +20,7 @@ async def populated(cellar):
         cellar, "create", rack=racks[2], wine=dict(WINE, vintage=2016), quantity=1
     )
     await change(cellar, "undo")
-    await change(cellar, "edit", id=key, wine=dict(WINE, source_url=SOURCE))
+    await change(cellar, "edit", id=key, wine=dict(WINE, decant="Carafer une heure"))
     return key, racks
 
 
@@ -50,7 +49,11 @@ async def test_roundtrip(wine_server, backup_client):
     assert response.headers["Content-Disposition"].endswith('.json"')
     doc = json.loads(raw)
     assert doc["version"] == 2 and doc["format"] == "wine_manager"
-    assert doc["wines"][key]["source_url"] == SOURCE
+    assert doc["wines"][key]["decant"] == "Carafer une heure"
+    assert "source_url" not in doc["wines"][key]
+    # An existing v2 export still restores, without copying the retired URL.
+    doc["wines"][key]["source_url"] = "https://domaine.example/vin"
+    raw = json.dumps(doc).encode()
     assert all("image" not in wine for wine in doc["wines"].values())
     assert all("user" not in move and "revision" not in move for move in doc["history"])
     assert before == cellar.data
@@ -116,9 +119,6 @@ async def test_invalid_export_preserves_cave(wine_server, backup_client, monkeyp
         json.dumps(dict(doc, history=[dict(doc["history"][0], date="wrong")])),
         json.dumps(dict(doc, racks={rack: {"name": "Rangée", "capacity": 1}})),
         json.dumps(dict(doc, wines={key: dict(wine, stock={rack: -1})})),
-        json.dumps(
-            dict(doc, wines={key: dict(wine, source_url="javascript:alert(1)")})
-        ),
         json.dumps(dict(doc, wines={key: dict(wine, stock={rack: 4})})),
     ]
     for payload in invalid:
@@ -188,6 +188,8 @@ async def test_upgrade_preserves_original_if_write_fails(wine_server, monkeypatc
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=2)
     legacy = await cellar.store.async_load()
+    original = deepcopy(legacy["wines"])
+    next(iter(legacy["wines"].values()))["source_url"] = "https://domaine.example/vin"
     layout = legacy.pop("cabinets")
     legacy["history"][0].update(action="import", source=WINE)
     await cellar.store.async_save(legacy)
@@ -198,7 +200,7 @@ async def test_upgrade_preserves_original_if_write_fails(wine_server, monkeypatc
         assert await cellar.store.async_load() == legacy
     await cellar.load()
     assert cellar.data["cabinets"] == layout
-    assert cellar.data["wines"] == legacy["wines"]
+    assert cellar.data["wines"] == original
     assert cellar.data["history"][0]["action"] == "add"
     assert cellar.data == await cellar.store.async_load()
     with pytest.raises(ValueError, match="annulé"):

@@ -318,6 +318,7 @@ async def test_optional_details_and_ai_only_profile(wine_server):
     _, entry, _ = wine_server
     cellar = entry.runtime_data
     for invalid in (
+        {"source_url": "https://domaine.example/vin"},
         {"country": "XX"},
         {"country": "France"},
         {"purchase_date": "2025-02-29"},
