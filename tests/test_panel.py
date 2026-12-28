@@ -385,11 +385,15 @@ async def test_settings_sections(wine_server, page):
     await fold_and_reopen(button("Cave et capteurs"))
     capacity = dialog.get_by_role("spinbutton")
     await expect(capacity).to_be_visible()
-    title, field = (
-        await button("Cave et capteurs").bounding_box(),
-        await capacity.bounding_box(),
-    )
-    assert field["y"] - title["y"] - title["height"] >= 12
+    # Compare in one frame, including after a rapid close and reopen.
+    assert await button("Cave et capteurs").evaluate("""button => {
+        const panel = button.getRootNode().host;
+        const form = panel.querySelector("ha-form");
+        const bounds = form.getBoundingClientRect();
+        const top = bounds.top + parseFloat(getComputedStyle(form).paddingTop);
+        return top - button.getBoundingClientRect().bottom >= 12 &&
+            bounds.bottom <= panel.getBoundingClientRect().bottom + 1;
+    }""")
     await expect(button("Affichage")).to_have_accessible_name(
         "Affichage Clayettes · Monogramme"
     )
@@ -406,6 +410,13 @@ async def test_settings_sections(wine_server, page):
     if not desktop:
         await button("Effacer").wait_for()
         await check_width(panel)
+        # Selecting a sensor can change the form height. It must not cover the next header.
+        assert await dialog.locator(
+            ".settings-sections ha-expansion-panel[expanded] > ha-form"
+        ).evaluate(
+            """form => form.getBoundingClientRect().bottom <=
+                form.parentElement.nextElementSibling.getBoundingClientRect().top"""
+        )
         await tools.click()
     await expect(tools).to_have_attribute("aria-expanded", "true")
     await check_width(panel)

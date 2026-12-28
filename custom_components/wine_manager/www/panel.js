@@ -42,6 +42,17 @@ const views = {
   racks: ["Clayettes", "layers-outline"],
 };
 
+// A second activation during HA's height transition can leave the form
+// over the next section. Use its public expanded state, as for the accordion.
+function toggleSection(event) {
+  if (event.defaultPrevented || (event.type === "keydown" && !["Enter", " "].includes(event.key))) return;
+  const panel = event.target.closest("ha-expansion-panel");
+  if (!panel || panel.noCollapse || !event.composedPath().some((el) => el.part?.contains("summary"))) return;
+  event.preventDefault();
+  panel.expanded = !panel.expanded;
+  panel.dispatchEvent(new CustomEvent("expanded-changed", { bubbles: true, detail: { expanded: panel.expanded } }));
+}
+
 // For a direct link, keep HA's native Back button but avoid the intermediate "/" panel.
 function dashboardPath(hass) {
   if (history.state?.root || history.state?.from) return;
@@ -299,6 +310,8 @@ class WineManagerPanel extends HTMLElement {
     const footer = el("ha-dialog-footer", { slot: "footer" }, close);
     const form = this.form();
     dialog.append(form, footer);
+    dialog.addEventListener("click", toggleSection, true);
+    dialog.addEventListener("keydown", toggleSection, true);
     dialog.addEventListener("closed", () => dialog.remove());
     this.shadowRoot.append(dialog);
     dialog.open = true;

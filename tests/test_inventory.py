@@ -1250,10 +1250,12 @@ async def test_service_free_text_and_fold(wine_server, page):
     await page.keyboard.press("Tab")
     await expect(decant).to_be_focused()
     await decant.fill(text)
-    rows = fields.locator("ha-form")
-    a, b = await rows.first.bounding_box(), await rows.last.bounding_box()
-    assert abs(a["x"] - b["x"]) < 2 and abs(a["width"] - b["width"]) < 4
-    assert a["y"] + a["height"] < b["y"]
+    # Read both rectangles in the same frame while the dialog scrolls to the field.
+    assert await fields.locator("ha-form").evaluate_all("""rows => {
+        const [a,b] = rows.map(row => row.getBoundingClientRect());
+        return Math.abs(a.x - b.x) < 2 && Math.abs(a.width - b.width) < 4 &&
+            b.top - a.bottom >= 9;
+    }""")
     await check_width(panel)
     await fold_and_reopen(toggle)
     await expect(dialog.locator("[slot=secondary]")).to_have_count(1)
