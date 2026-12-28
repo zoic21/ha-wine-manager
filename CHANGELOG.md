@@ -1,5 +1,15 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.4
+
+**Modifier ou supprimer une ancienne note sans ouvrir de bouteille**
+
+- En bas de la fiche du vin, touchez le crayon de **Ma dégustation**. Il apparaît même si l’ancienne note n’a aucun commentaire ni sortie associée.
+- Pour conserver le commentaire, choisissez **Supprimer la note**, puis **Enregistrer**. Vous pouvez aussi modifier les étoiles, supprimer uniquement le commentaire ou retirer les deux. **Annuler** laisse l’avis intact.
+- Si la fiche affiche une moyenne, utilisez **Modifier** sur la ligne de l’avis antérieur. Les dégustations datées, leur moyenne, le stock, l’historique et la remarque du vin restent inchangés.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.4`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.3
 
 **Modifier une fiche de vin en YAML**
