@@ -8,13 +8,11 @@ from pathlib import Path
 import probatio as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.generated.countries import COUNTRIES
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import (
-    async_dispatcher_connect,
-    async_dispatcher_send,
-)
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -28,6 +26,7 @@ from .sommelier import MEAL_PATTERNS, QUESTION, SommelierError, ask
 
 DOMAIN = "wine_manager"
 PANEL = "wine-manager"
+PLATFORMS = [Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _PANEL_NAME = HassKey[str](f"{DOMAIN}_panel")
 
@@ -119,11 +118,13 @@ async def async_setup_entry(hass, entry):
             hass, partial(async_nightly_backup, cellar), hour=3, minute=0, second=0
         )
     )
-    async_dispatcher_send(hass, cellar.signal, cellar.snapshot())
+    cellar.publish()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass, entry):
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     async with entry.runtime_data.lock:
         entry.runtime_data.closed = True
     return True
