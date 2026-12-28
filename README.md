@@ -135,6 +135,28 @@ Captures de Home Assistant avec une cave fictive · [Filtre sur mobile](docs/cap
 - Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** propose uniquement les informations manquantes, y compris sur une fiche importée. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Consultez-le sur la fiche du vin ou dans **À vérifier** quand il vient d’être proposé. Vous pouvez [noter votre dégustation](#noter-un-vin-à-louverture) à l’ouverture de la bouteille.
 
+### Modifier un vin en YAML
+
+Dans **Modifier le vin** ou **Ajouter un vin**, ouvrez le [menu ⋮ en haut à droite](docs/captures/menu-yaml-mobile.png) puis choisissez **Modifier en YAML**. L’[éditeur de Home Assistant](docs/captures/edition-yaml-ordinateur.png) reprend vos saisies. Vous pouvez enregistrer directement ou choisir **⋮ → Modifier visuellement** pour vérifier le résultat avant de valider.
+
+Le YAML représente la fiche entière. Si vous retirez une clé facultative, sa valeur sera effacée à l’enregistrement. Le stock, les emplacements, les dégustations et le profil gustatif restent séparés. En cas d’erreur, corrigez le texte dans l’éditeur ou fermez avec **Annuler** pour abandonner vos changements.
+
+Exemple pour une nouvelle fiche avec un format en centilitres, un prix en euros et un pays sur deux lettres.
+
+```yaml
+producer: Domaine des Mûriers
+wine: Les Terrasses
+vintage: 2022
+color: Rouge
+format: 75
+price: 18.5
+country: FR
+grapes: Syrah, Grenache
+remark: |-
+  Découvert au salon des vins de Lyon.
+  Offert par Camille pour mon anniversaire.
+```
+
 ### Recherche facultative par l’IA
 
 Pour les fiches et les accords, Wine Manager utilise la tâche des étiquettes par défaut. Vous pouvez choisir une tâche distincte dans **Réglages → Intelligence artificielle**. Si vous y activez la recherche web, l’IA privilégie les informations du domaine pour la cuvée et le millésime choisis. Le fournisseur peut facturer les recherches. Vérifiez les propositions avant d’enregistrer.

@@ -117,6 +117,9 @@ ha-expansion-panel[hidden] { display: none; }
   --ha-textarea-max-height: none;
 }
 .wine-editor ha-form { margin: 0; }
+.wine-editor.yaml-mode :is(.wine-fields, .editor-ai, .complete-wine),
+.wine-editor.yaml-mode > ha-button { display: none; }
+.wine-editor ha-yaml-editor { display: block; min-width: 0; }
 .wine-editor .complete-wine:not(:has(ha-expansion-panel:not([hidden]))):has(small:empty) { display:none; }
 .wine-editor .editor-ai { margin-inline-end: auto; }
 .wine-editor .editor-ai::part(base) { padding-inline: 5px; }

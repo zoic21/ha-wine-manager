@@ -143,13 +143,52 @@ export function wineEditor(p, box, id, rack) {
     showService();
   }
   fill(data);
-  suggestions(p, box, { editor, meals, status, scoreForm, read, fill });
-  p.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
+  const trigger = iconButton("Options du vin", "dots-vertical");
+  trigger.slot = "trigger";
+  const label = el("span", {}, "Modifier en YAML");
+  const menu = el("ha-dropdown", { slot: "headerActionItems", placement: "bottom-end" }, trigger,
+    el("ha-dropdown-item", { value: "mode" }, icon("playlist-edit", "icon"), label));
+  dialog.append(menu);
+  let yaml, parseError;
+  function draft() {
+    if (!yaml) return read();
+    const error = parseError || yamlError(yaml.value, forms, p.config.countries);
+    if (error) return p.error(dialog, error);
+    return { ...profile, ...clean(yaml.value) };
+  }
+  const clearError = () => dialog.querySelector("ha-alert[alert-type=error]")?.remove();
+  menu.addEventListener("wa-select", () => {
+    const values = draft();
+    if (!values) return;
+    clearError();
+    if (yaml) {
+      fill(values);
+      yaml.remove();
+      yaml = null;
+    } else {
+      const value = { producer: "" };
+      for (const key of yamlKeys) if (key in values) value[key] = values[key];
+      yaml = el("ha-yaml-editor", { defaultValue: value, value, inDialog: true });
+      yaml.addEventListener("value-changed", (event) => {
+        parseError = event.detail.errorMsg;
+        clearError();
+      });
+      yaml.addEventListener("editor-save", () => save.click());
+      editor.after(yaml);
+    }
+    dialog.classList.toggle("yaml-mode", !!yaml);
+    label.textContent = yaml ? "Modifier visuellement" : "Modifier en YAML";
+    (yaml || editor).scrollIntoView({ block: "start" });
+  });
+  suggestions(p, box, { editor, meals, status, scoreForm, read, fill, trigger });
+  const save = p.submit(box, id ? "Enregistrer" : "Ajouter", async () => {
+    const wine = draft();
+    if (!wine) return;
     const args = position?.read();
     if (position && !args) return;
-    const wine = read();
-    if (!wine.producer) return p.error(dialog, "Indiquez le domaine.");
+    if (!wine.producer?.trim()) return p.error(dialog, "Indiquez le domaine.");
     if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
+    if (!wine.color) return p.error(dialog, "Indiquez le type de vin.");
     return p.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
       revision, dialog);
   });
@@ -157,26 +196,36 @@ export function wineEditor(p, box, id, rack) {
 
 const scoreKeys = Object.keys(scores);
 const profileKeys = [...Object.keys(taste), "aromas"];
-const descriptors = [
-  "producer",
-  "wine",
-  "vintage",
-  "color",
-  "country",
-  "region",
-  "area",
-  "classification",
-  "grapes",
-  "start",
-  "end",
-  "service",
-  "decant",
-  "pairing",
-  ...scoreKeys,
-  ...profileKeys,
+const identityKeys = ["producer", "wine", "vintage", "color"];
+const details = [
+  "country", "region", "area", "classification", "grapes", "start", "end",
+  "service", "decant", "pairing", ...scoreKeys,
 ];
+const descriptors = [...identityKeys, ...details, ...profileKeys];
+const yamlKeys = [...identityKeys, "format", "price", ...details, "remark"];
 
-function suggestions(p, { dialog, footer }, { editor, meals, status, scoreForm, read, fill }) {
+// Check the editable fields before handing YAML values to HA's visual selectors.
+function yamlError(value, forms, countries) {
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype || !Object.keys(value).length)
+    return "Indiquez les champs du vin dans un document YAML valide.";
+  for (const [key, v] of Object.entries(value)) {
+    if (!yamlKeys.includes(key)) return "Champ inconnu ou non modifiable en YAML « " + key + " ».";
+    if (v == null || v === "") continue;
+    const range = scoreKeys.includes(key) ? { min: 0, max: 100, step: 1 } : forms[key]?.schema[0].selector.number;
+    if (key === "format") {
+      if (typeof v !== "number" || !wineValue(key, v)) return "Indiquez un format entre 1 et 10 000 cl.";
+    } else if (range) {
+      if (!Number.isFinite(v) || v < range.min || v > range.max || (range.step === 1 && !Number.isInteger(v)))
+        return "Valeur incorrecte pour « " + key + " » (entre " + range.min + " et " + range.max + ").";
+    } else if (typeof v !== "string") return "Texte attendu pour « " + key + " ».";
+    else if (key === "color" && !colors.includes(v))
+      return "Type de vin inconnu. Choisissez parmi " + colors.join(", ") + ".";
+    else if (key === "country" && !countries.includes(v))
+      return "Indiquez un code pays à deux lettres, par exemple FR.";
+  }
+}
+
+function suggestions(p, { dialog, footer }, { editor, meals, status, scoreForm, read, fill, trigger }) {
   const info = el("small", { ariaLive: "polite" });
   const complete = button(el("span", {}, "Compléter avec l’IA"), () => request(true, info), "plain", "creation");
   const estimate = button("Estimer avec l’IA", () => request(false, status), "outlined", "creation");
@@ -226,7 +275,7 @@ function suggestions(p, { dialog, footer }, { editor, meals, status, scoreForm, 
       message.textContent = "Tous les scores sont renseignés. Effacez un score pour le réestimer.";
       return;
     }
-    complete.disabled = estimate.disabled = true;
+    complete.disabled = estimate.disabled = trigger.disabled = true;
     message.textContent = "Estimation en cours…";
     if (missing) feedback.scrollIntoView({ block: "start" });
     try {
@@ -268,7 +317,7 @@ function suggestions(p, { dialog, footer }, { editor, meals, status, scoreForm, 
     } catch {
       message.textContent = "Estimation indisponible. Réessayez ou continuez la saisie.";
     } finally {
-      complete.disabled = estimate.disabled = false;
+      complete.disabled = estimate.disabled = trigger.disabled = false;
     }
   }
 }
