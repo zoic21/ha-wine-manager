@@ -1,5 +1,16 @@
 # Versions de Wine Manager
 
+## 1.3.0
+
+**Les compteurs de la cave dans Home Assistant**
+
+- L’appareil **Wine Manager** regroupe quatre capteurs utilisables dans vos tableaux de bord et automatisations. Vous retrouvez les **bouteilles en cave**, les **bouteilles prioritaires**, celles **à déguster** et celles **à garder**.
+- Les capteurs comptent toutes les bouteilles, même si vous filtrez la liste dans le panneau. Les vins sans date de garde entrent uniquement dans le total.
+- Les compteurs se mettent à jour après chaque modification enregistrée ou restauration. Au 1er janvier à minuit, heure locale de Home Assistant, la maturité des vins est recalculée automatiquement.
+- Wine Manager dispose désormais d’une icône adaptée aux thèmes clair et sombre.
+
+Dans HACS, installez la version stable `1.3.0`, puis redémarrez Home Assistant. Conservez l’entrée Wine Manager existante. Les quatre capteurs apparaissent automatiquement dans **Paramètres → Appareils et services → Wine Manager**.
+
 ## 1.2.1
 
 **Réglages et fiches de vin**
