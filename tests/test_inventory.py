@@ -714,9 +714,12 @@ async def test_rack_capacity(wine_server):
 
 
 @pytest_asyncio.fixture
-async def mobile_page():
+async def mobile_page(request):
+    engine = getattr(request, "param", "chromium")
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        browser = await getattr(pw, engine).launch(
+            executable_path=os.getenv(f"{engine.upper()}_PATH")
+        )
         yield await browser.new_page(
             viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
         )
@@ -1620,6 +1623,7 @@ async def test_service_free_text_and_fold(wine_server, page):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("mobile_page", ["chromium", "webkit"], indirect=True)
 async def test_double_tap_covered_corks(wine_server, mobile_page):
     """The sticky summary can put Move or Open exactly under the finger."""
     hass, entry, url = wine_server
@@ -1639,6 +1643,8 @@ async def test_double_tap_covered_corks(wine_server, mobile_page):
         x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
         await page.touchscreen.tap(x, y)
         await page.wait_for_timeout(90)
+        await page.touchscreen.tap(x, y)
+        # Keep accessibility and layout queries outside the interval between taps.
         action = (
             panel.get_by_role("button", name=covered_by, exact=True)
             if covered_by
@@ -1647,7 +1653,6 @@ async def test_double_tap_covered_corks(wine_server, mobile_page):
         box = await action.bounding_box()
         assert box["x"] <= x <= box["x"] + box["width"]
         assert box["y"] <= y <= box["y"] + box["height"]
-        await page.touchscreen.tap(x, y)
         await panel.evaluate("p => p._hass.callWS({type:'get_config'})")
         await hass.async_block_till_done()
         assert cellar.data == before == await cellar.store.async_load()
@@ -1662,6 +1667,31 @@ async def test_double_tap_covered_corks(wine_server, mobile_page):
     close = panel.get_by_role("button", name="Fermer le résumé")
     await close.tap()
     await double_tap(corks.nth(2), "Déplacer")
+    move = panel.get_by_role("button", name="Déplacer", exact=True)
+    # Even a delayed click belongs to the second nearby touch. Use real event
+    # timestamps and a small offset. WebKit synthesizes a mouse click here.
+    assert await move.evaluate("""async button => {
+        const panel = button.getRootNode().host;
+        const cork = panel.getRootNode().querySelector(".shelf:last-child .cork.current");
+        const bounds = button.getBoundingClientRect();
+        const point = { pointerType: "touch", pointerId: 7, bubbles: true, composed: true,
+            cancelable: true, clientX: bounds.x + bounds.width/2, clientY: bounds.y + bounds.height/2 };
+        cork.dispatchEvent(new PointerEvent("pointerup", point));
+        const nearby = {...point, pointerId: 8, clientX: point.clientX + 8};
+        button.dispatchEvent(new PointerEvent("pointerdown", nearby));
+        button.dispatchEvent(new PointerEvent("pointerup", nearby));
+        await new Promise(resolve => setTimeout(resolve, 400));
+        return !button.dispatchEvent(new PointerEvent("click", {...nearby, pointerType: "mouse", detail: 1}));
+    }""")
+    assert cellar.data == before == await cellar.store.async_load()
+    await expect(panel.locator(".wine-dialog")).to_have_count(0)
+    await move.press("Enter")
+    dialog = panel.locator(".wine-dialog")
+    await expect(dialog.get_by_role("button", name="Départ")).to_contain_text(
+        "Clayette 6"
+    )
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
     await close.tap()
     await double_tap(panel.locator(".cork[data-wine]").first)
     await expect(panel.locator(".rack-name")).to_contain_text("Clayette 1")

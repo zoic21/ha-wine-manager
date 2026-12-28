@@ -2,6 +2,7 @@
 
 import asyncio
 from io import BytesIO
+from os.path import samestat
 from pathlib import Path
 
 import aiohttp
@@ -41,6 +42,16 @@ def photo():
     return buffer.getvalue()
 
 
+def assert_photo_released(original):
+    """The descriptor number can be reused. No handle may still point to the photo."""
+    for path in Path("/proc/self/fd").iterdir():
+        try:
+            current = path.stat()
+        except FileNotFoundError:
+            continue  # The handle closed between enumeration and stat.
+        assert not samestat(original, current), f"Photo still open at {path}"
+
+
 class LabelTask(ai_task.AITaskEntity):
     _attr_name = "Étiquettes"
     _attr_supported_features = (
@@ -55,6 +66,7 @@ class LabelTask(ai_task.AITaskEntity):
     async def _async_generate_data(self, task, chat_log):
         self.calls.append(task)
         if task.attachments:
+            self.attachment_stat = task.attachments[0].path.stat()
             self.jpeg = await self.hass.async_add_executor_job(
                 task.attachments[0].path.read_bytes
             )
@@ -134,7 +146,7 @@ async def test_read_label(wine_server, reader, caplog):
         assert task.attachments[0].mime_type == "image/jpeg"
         assert b"private metadata" in image and b"private metadata" not in reader.jpeg
         assert task.attachments[0].path.parent == Path("/proc/self/fd")
-        assert not task.attachments[0].path.exists()
+        assert_photo_released(reader.attachment_stat)
         reader.result = {
             "wine": "Sancerre",
             "format": "37,5",
@@ -147,12 +159,19 @@ async def test_read_label(wine_server, reader, caplog):
         response = await session.post(endpoint, headers=admin, data=image)
         assert await response.json() == {
             "fields": {"wine": "Sancerre", "format": 37.5, "vintage": 2023},
-            "uncertain": ["vintage"],
+            # An unknown uncertainty key invalidates the whole list.
+            "uncertain": ["wine", "vintage", "format"],
             "suggestions": {},
         }
+        assert_photo_released(reader.attachment_stat)
+        reader.result["uncertain"] = ["vintage"]
+        response = await session.post(endpoint, headers=admin, data=image)
+        assert (await response.json())["uncertain"] == ["vintage"]
+        assert_photo_released(reader.attachment_stat)
         reader.result = RuntimeError("private provider details")
         response = await session.post(endpoint, headers=admin, data=image)
         assert response.status == 503
+        assert_photo_released(reader.attachment_stat)
         assert "private provider details" not in (await response.text()) + caplog.text
         media = Path(hass.config.media_dirs["local"])
         assert not list(media.glob(".wine-manager-*.jpg"))
@@ -185,10 +204,11 @@ async def test_cancel_scan_releases_memory(wine_server, reader, monkeypatch):
     await asyncio.wait_for(started.wait(), timeout=5)
     assert paths[0].readlink().name.startswith("memfd:wine-manager")
     assert paths[0].read_bytes() == jpeg
+    attachment_stat = paths[0].stat()
     request.cancel()
     with pytest.raises(asyncio.CancelledError):
         await request
-    assert not paths[0].exists()
+    assert_photo_released(attachment_stat)
 
 
 @pytest.mark.asyncio

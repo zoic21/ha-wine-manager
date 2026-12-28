@@ -636,6 +636,29 @@ function enableRackDrag(p, cabinet) {
   };
 }
 
+// The sticky summary can put an action under the finger that selected a cork.
+// Measure the second touch at contact. Its compatibility click can arrive late.
+function guardCoveredTap(plan, detail) {
+  let tap, covered;
+  plan.addEventListener("pointerup", (event) => {
+    tap = event.pointerType === "touch" && event.target.closest(".cork[data-wine]")
+      ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
+      : undefined;
+  });
+  detail.addEventListener("pointerdown", (event) => {
+    covered = tap && event.pointerType === "touch" && event.timeStamp - tap.time <= 350
+      && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 16;
+    tap = undefined;
+  }, true);
+  detail.addEventListener("pointercancel", () => { covered = false; }, true);
+  detail.addEventListener("click", (event) => {
+    if (!covered || !event.detail) return;
+    covered = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}
+
 function rackPlan(p) {
   const { racks, cabinets } = p.data;
   const organize = button("Organiser", () => p.organize(), "plain", "sort-variant");
@@ -652,20 +675,7 @@ function rackPlan(p) {
       button("Ajouter une clayette", () => p.rackDialog(), "plain", "plus")));
   }
   const detail = el("ha-card", { className: "where" });
-  // On touchscreens the sticky summary can put an action under the tapping finger.
-  let tap;
-  plan.addEventListener("pointerup", (event) => {
-    tap = event.pointerType === "touch" && event.target.closest(".cork[data-wine]")
-      ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
-      : undefined;
-  });
-  detail.addEventListener("click", (event) => {
-    if (!tap || !event.detail || event.timeStamp - tap.time > 350) return;
-    if (event.pointerType && event.pointerType !== "touch") return;
-    if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 16) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }, true);
+  guardCoveredTap(plan, detail);
   const select = (id, rack) => {
     p.selection = [id, rack];
     rackDetail(p, plan, detail);
