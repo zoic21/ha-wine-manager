@@ -32,7 +32,6 @@ export const fields = {
   temperature: "Température",
   humidity: "Humidité",
   replaceCellar: "Remplacer ma cave et son historique",
-  nightlyBackup: "Sauvegarde automatique",
   useSuggestions: "Ajouter ces suggestions à la fiche",
   sommelier_agent: "Agent du sommelier",
   label_task: "Lecture des étiquettes",

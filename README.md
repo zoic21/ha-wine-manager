@@ -42,7 +42,7 @@ Ouvrez la roue dentée avec un compte administrateur. Chaque section repliée r�
 - **Affichage** — choisissez la vue de démarrage du foyer (Grille, Liste ou Clayettes) et comparez les deux styles d’étiquettes. Changer de vue dans la cave reste temporaire.
 - **Cave et capteurs** — indiquez la capacité en bouteilles et sélectionnez les capteurs de température et d’humidité. Vous pouvez masquer les mesures sans retirer les capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant.
 - **Intelligence artificielle** — configurez le sommelier, la lecture des étiquettes et, si nécessaire, une tâche distincte pour les fiches et les accords.
-- **Outils de la cave** — complétez ou corrigez les fiches, exportez la cave ou restaurez une sauvegarde. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
+- **Outils de la cave** — complétez ou corrigez les fiches, consultez les [sauvegardes automatiques](#sauvegardes-automatiques) ou transférez la cave par fichier JSON. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
 
 Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/captures/etiquettes-reglages.png) · [Affichage sur ordinateur](docs/captures/reglages-ordinateur.png) · [Outils sur mobile](docs/captures/sauvegarde-mobile.png)
 
@@ -182,7 +182,13 @@ Chaque nuit à **3 h, heure locale de Home Assistant**, si l’intégration fonc
 
 **À zéro bouteille, aucune copie n’est créée ni supprimée**, même s’il reste des fiches, des clayettes ou des mouvements. Les copies précédentes restent disponibles sans limite de durée. La rotation reprend la prochaine nuit où la cave contient des bouteilles.
 
-Pour revenir à une date antérieure, ouvrez **Réglages → Outils de la cave → Importer la cave → Sauvegarde automatique** avec un compte administrateur. Choisissez la date, vérifiez le stock et les mouvements puis confirmez. La restauration remplace la cave entière. Les modifications postérieures à la date choisie sont perdues.
+Pour revenir à une date antérieure, ouvrez **Réglages → Outils de la cave → Sauvegardes automatiques** avec un compte administrateur.
+
+1. La copie la plus récente est sélectionnée. Touchez une autre date pour afficher son contenu. Consulter une copie ne modifie pas la cave.
+2. Vérifiez la date, le nombre de bouteilles, les références, les clayettes et les mouvements. Si une copie est illisible, choisissez une autre date.
+3. Si la cave contient déjà des données, activez **Remplacer ma cave et son historique**. Appuyez sur **Restaurer**. Changer de date annule la confirmation.
+
+**La restauration remplace la cave entière et son historique.** Toute modification postérieure à la copie choisie sera perdue. Vous pouvez d’abord exporter la cave actuelle au format JSON.
 
 Pour vous protéger aussi d’une panne du disque, gardez un export JSON ou une sauvegarde complète de Home Assistant sur un autre support.
 

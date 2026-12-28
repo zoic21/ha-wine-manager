@@ -278,6 +278,7 @@ async def test_backup_panel(wine_server, page):
         await expect(dialog.locator("input[type=file]")).to_have_attribute(
             "accept", ".json,application/json"
         )
+        await expect(dialog.locator(".nightly")).to_have_count(0)
         await dialog.locator("input[type=file]").set_input_files(source)
         await expect(dialog.locator(".scan-stock strong")).to_have_text(
             ["3", "1", "1", "1"]

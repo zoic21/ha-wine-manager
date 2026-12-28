@@ -1,5 +1,4 @@
-import { el, button, bottles, openCave } from "./inventory.js";
-import { select } from "./forms.js";
+import { el, button, bottles, icon, listItem, openCave } from "./inventory.js";
 
 const endpoint = "/api/wine_manager/backup";
 
@@ -51,76 +50,88 @@ function preview(data) {
 }
 
 export function importCellar(p) {
-  const { dialog, form, footer } = p.dialog("Importer la cave", "Annuler", true);
+  const { source, inspect } = restoreDialog(p, "Importer la cave", "Importer");
   const input = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   const choose = button("Choisir un fichier", () => input.click(), "outlined", "folder-open-outline");
-  const fileHint = "JSON Wine Manager · 32 Mo maximum";
-  const name = el("small", {}, fileHint);
-  const nights = el("div", { className: "nightly" });
+  const name = el("small", {}, "JSON Wine Manager · 32 Mo maximum");
+  source.append(input, choose, name);
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = "";
+    name.textContent = file.name;
+    inspect({ file });
+  };
+}
+
+export function nightlyBackups(p) {
+  const { source, inspect } = restoreDialog(p, "Sauvegardes automatiques", "Restaurer");
+  const dates = el("div", { ariaLive: "polite" });
+  source.append(
+    el("p", {}, "Chaque nuit à 3 h si la cave contient des bouteilles. Les trois dernières copies sont conservées."),
+    dates,
+  );
+  load();
+
+  async function load() {
+    dates.replaceChildren("Chargement des sauvegardes…");
+    try {
+      const response = await p._hass.fetchWithAuth(endpoint + "?nightly=1");
+      if (!response.ok) throw new Error();
+      const { dates: days } = await response.json();
+      if (!source.isConnected) return;
+      if (!days.length) {
+        dates.replaceChildren(el("ha-alert", { alertType: "info" }, "Aucune sauvegarde disponible pour le moment."));
+        return;
+      }
+      const list = el("ha-list-nav", { className: "nightly", ariaLabel: "Copies disponibles" });
+      const select = (day) => {
+        if (source.inert) return;
+        for (const item of list.children) item.ariaCurrent = String(item.dataset.day === day);
+        inspect({ day });
+      };
+      for (const day of days) {
+        const item = listItem(localDate(day), () => select(day), icon("calendar-outline"), icon("check-circle"));
+        item.dataset.day = day;
+        list.append(item);
+      }
+      dates.replaceChildren(list);
+      select(days[0]);
+    } catch {
+      dates.replaceChildren(
+        el("ha-alert", { alertType: "error" }, "Impossible de charger les sauvegardes."),
+        button("Réessayer", load, "outlined", "refresh"),
+      );
+    }
+  }
+}
+
+// A file and a local copy share the same preview, revision check and confirmation.
+function restoreDialog(p, title, actionLabel) {
+  const { dialog, form, footer } = p.dialog(title, "Annuler", true);
+  const source = el("div");
   const summary = el("div", { ariaLive: "polite" });
-  const send = button("Importer", () => request(true), "accent");
+  const send = button(actionLabel, () => request(true), "accent");
   send.slot = "primaryAction";
   send.disabled = true;
   footer.append(send);
-  form.before(
-    el(
-      "div",
-      { className: "file-import" },
-      nights,
-      input, choose, name, summary,
-    ),
-  );
+  form.before(el("div", { className: "file-import" }, source, summary));
   form.schema = [{ name: "replaceCellar", selector: { boolean: {} } }];
   form.hidden = true;
   form.addEventListener("value-changed", () => {
-    send.disabled = choose.disabled || !form.data.replaceCellar;
+    send.disabled = source.inert || form.hidden || !form.data.replaceCellar;
   });
-  let file, day, picker, revision, replace;
-  showDates();
-
-  async function showDates() {
-    try {
-      const response = await p._hass.fetchWithAuth(endpoint + "?nightly=1");
-      const { dates } = await response.json();
-      if (!dialog.open) return;
-      if (!dates.length) {
-        nights.append(el("p", {}, "La première sauvegarde automatique aura lieu à 3 h si la cave contient des bouteilles."));
-        return;
-      }
-      const options = dates.map((value) => ({ value, label: localDate(value) }));
-      picker = p.form([{ ...select("nightlyBackup", options), required: false }]);
-      picker.addEventListener("value-changed", () => {
-        if (choose.disabled) return;
-        day = picker.data.nightlyBackup;
-        file = undefined;
-        name.textContent = fileHint;
-        if (!day) {
-          summary.replaceChildren();
-          form.hidden = send.disabled = true;
-          return;
-        }
-        request(false);
-      });
-      nights.append(picker, el("p", {}, "Sauvegarde chaque nuit à 3 h. Si la cave est vide, les trois dernières copies restent intactes."));
-    } catch {
-      nights.append(el("p", {}, "Sauvegardes automatiques indisponibles."));
-    }
+  let selection, replace;
+  function inspect(value) {
+    if (source.inert || !dialog.open) return;
+    selection = { ...value, revision: p.data.revision };
+    request(false);
   }
 
-  input.onchange = () => {
-    if (!input.files.length) return;
-    day = undefined;
-    if (picker) picker.data = {};
-    file = input.files[0];
-    input.value = "";
-    name.textContent = file.name;
-    request(false);
-  };
-
   async function request(confirm) {
-    if (choose.disabled || (confirm && send.disabled)) return;
-    if (!confirm) revision = p.data.revision;
-    choose.disabled = send.disabled = nights.inert = true;
+    if (source.inert || !dialog.open || (confirm && send.disabled)) return;
+    const { day, file, revision } = selection;
+    source.inert = send.disabled = true;
     form.hidden = true;
     form.data = { replaceCellar: false };
     dialog.querySelector("ha-alert[alert-type=error]")?.remove();
@@ -137,7 +148,6 @@ export function importCellar(p) {
       });
       const result = response.status === 413 ? { message: "Fichier trop volumineux." } : await response.json();
       if (!response.ok) {
-        if (day) picker.data = {};
         summary.replaceChildren();
         if (dialog.open) p.error(dialog, result.message || "Sauvegarde invalide.");
         else if (confirm) p.notify(result.message);
@@ -148,24 +158,26 @@ export function importCellar(p) {
         }
         p.notify("Cave restaurée · " + bottles(result.bottles));
       } else if (dialog.open) {
-        summary.replaceChildren(preview(result));
+        summary.replaceChildren();
+        if (day) summary.append(el("h3", {}, "Copie du " + localDate(day)));
+        summary.append(preview(result));
         replace = result.replace;
-        send.lastChild.textContent = replace ? "Remplacer" : "Importer";
+        send.lastChild.textContent = file && replace ? "Remplacer" : actionLabel;
         send.disabled = replace;
         form.hidden = !replace;
         if (replace) summary.append(el("ha-alert", { alertType: "warning" },
-          "La cave actuelle (" + bottles(p.stock.total) + ") sera remplacée. Cette action est irréversible.",
+          "La cave actuelle (" + bottles(p.stock.total) + ") et son historique seront remplacés. Cette action est irréversible.",
         ));
       }
     } catch {
-      if (day) picker.data = {};
       const message = confirm ? "Vérifiez le stock avant de réessayer." : "Lecture impossible. Vérifiez la sauvegarde et la connexion.";
       summary.replaceChildren();
       if (dialog.open) p.error(dialog, message);
       else if (confirm) p.notify(message);
     } finally {
-      choose.disabled = nights.inert = false;
+      source.inert = false;
       footer.firstElementChild.textContent = "Annuler";
     }
   }
+  return { source, inspect };
 }

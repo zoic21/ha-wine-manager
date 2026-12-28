@@ -207,7 +207,9 @@ Depuis les réglages, un administrateur peut exporter un unique fichier JSON dat
 
 ### Sauvegardes automatiques de la cave
 
-À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Dans **Réglages → Outils de la cave → Importer la cave**, permettre à un administrateur de choisir une date et de vérifier les quantités et les mouvements avant de confirmer la restauration.
+À 3 h, heure locale de Home Assistant, enregistrer au plus une copie du stockage JSON compressée par date. Conserver les trois dernières copies vérifiées. Si le stock total est nul, ne créer et ne supprimer aucune copie, quelle que soit son ancienneté. Dans **Réglages → Outils de la cave → Sauvegardes automatiques**, afficher les dates de la plus récente à la plus ancienne et prévisualiser la dernière copie. Réserver **Importer la cave** aux fichiers JSON. Ne charger les dates qu’à l’ouverture des sauvegardes.
+
+Permettre à un administrateur de vérifier le stock et le journal avant de choisir **Restaurer**. Pour une cave contenant déjà des données, exiger la confirmation du remplacement et la réinitialiser à chaque changement de date. Distinguer une liste vide d’un échec de chargement et permettre de réessayer.
 
 **Recette**
 

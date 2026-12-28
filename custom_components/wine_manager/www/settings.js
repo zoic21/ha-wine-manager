@@ -1,6 +1,6 @@
 import { clean, fields } from "./forms.js";
 import { bottles, el, icon, label, listItem } from "./inventory.js";
-import { exportCellar, importCellar } from "./backup.js";
+import { exportCellar, importCellar, nightlyBackups } from "./backup.js";
 import { completeAll } from "./completion.js";
 import { correctAll } from "./corrections.js";
 
@@ -38,16 +38,17 @@ function tools(p, dialog, error) {
   };
   const complete = action("Compléter les fiches", "Choisir les champs à enrichir par IA", "creation", open(completeAll));
   const correct = action("Corriger les fiches", "Domaine, cuvée et région", "text-box-check-outline", open(correctAll));
+  const backups = action("Sauvegardes automatiques", "Consulter et restaurer une copie", "backup-restore", open(nightlyBackups));
   const download = action("Exporter la cave", "Télécharger un fichier JSON", "download-outline", () => exportCellar(p, download, error));
-  const restore = action("Importer la cave", "Fichier JSON ou sauvegarde automatique", "upload-outline", open(importCellar));
+  const restore = action("Importer la cave", "Choisir un fichier JSON", "upload-outline", open(importCellar));
   const notice = el("small", { hidden: true }, "Enregistrez les réglages avant de modifier la cave.");
   const content = el("div", { className: "cellar-tools" }, notice,
     el("h3", {}, "Traitement des vins"),
     el("ha-list-nav", { ariaLabel: "Traitement des vins" }, complete, correct),
     el("h3", {}, "Données de la cave"),
-    el("ha-list-nav", { ariaLabel: "Données de la cave" }, download, restore));
+    el("ha-list-nav", { ariaLabel: "Données de la cave" }, backups, download, restore));
   const lock = (changed) => {
-    complete.disabled = correct.disabled = restore.disabled = changed;
+    complete.disabled = correct.disabled = backups.disabled = restore.disabled = changed;
     notice.hidden = !changed;
   };
   return { content, lock };
@@ -80,7 +81,7 @@ function settingsSections(p, dialog, schema, start, save, error) {
   const aiPanel = section("Intelligence artificielle", "creation", ai);
   const toolsPanel = section("Outils de la cave", "layers-outline", actions.content);
   const summarize = (panel, text) => { panel.querySelector("[slot=header] small").textContent = text; };
-  summarize(toolsPanel, "Fiches · Import et export");
+  summarize(toolsPanel, "Fiches · Sauvegardes · Import et export");
   // HA commits an entity only when its picker finishes closing. Collapsing
   // its section sooner removes the picker from view and cancels that event.
   let current;

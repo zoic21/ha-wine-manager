@@ -392,6 +392,7 @@ async def test_settings_sections(wine_server, page):
     await expect(button("Cave et capteurs")).to_have_accessible_name(
         "Cave et capteurs 120 bouteilles · Température"
     )
+    await expect(button("Sauvegardes automatiques")).to_be_disabled()
     await expect(button("Importer la cave")).to_be_disabled()
     await expect(button("Compléter les fiches")).to_be_disabled()
     await expect(button("Corriger les fiches")).to_be_disabled()
@@ -414,6 +415,7 @@ async def test_settings_sections(wine_server, page):
     await dialog.get_by_role("radio", name="Monogramme").check()
     await expect(save).to_be_disabled()
     await button("Outils de la cave").press("Space")
+    await expect(button("Sauvegardes automatiques")).to_be_enabled()
     await expect(button("Importer la cave")).to_be_enabled()
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)

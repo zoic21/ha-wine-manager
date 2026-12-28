@@ -250,23 +250,91 @@ async def test_restore_night_in_panel(wine_server, page):
     dialog = panel.locator(".wine-dialog")
     await panel.get_by_role("button", name="Réglages").click()
     await dialog.get_by_role("button", name="Outils de la cave").click()
-    await dialog.get_by_role("button", name="Importer la cave").click()
-    choose = dialog.locator(".nightly").get_by_role(
-        "button", name="Sauvegarde automatique"
+    await dialog.get_by_role("button", name="Sauvegardes automatiques").click()
+    dates = dialog.locator(".nightly")
+    await expect(dates.get_by_role("button")).to_have_count(3)
+    await expect(dates.get_by_role("button").first).to_have_accessible_name(
+        "23 décembre 2026"
     )
-    await choose.click()
-    await page.get_by_role("menuitem", name="23 décembre 2026").click()
+    await expect(dialog.locator("input[type=file]")).to_have_count(0)
+    await expect(dialog.get_by_text("Copie du 23 décembre 2026")).to_be_visible()
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("2")
     await expect(dialog.locator(".scan-stock span")).to_have_count(0)
     await dialog.locator("ha-switch").click()
-    await choose.click()
-    await page.get_by_role("menuitem", name="21 décembre 2026").click()
+    await dates.get_by_role("button", name="21 décembre 2026").press("Enter")
+    await expect(dialog.get_by_text("Copie du 21 décembre 2026")).to_be_visible()
+    assert total(cellar.data) == 0
     await expect(dialog.locator(".scan-stock strong").first).to_have_text("6")
     await check_width(panel)
-    send = dialog.get_by_role("button", name="Remplacer", exact=True)
+    send = dialog.get_by_role("button", name="Restaurer", exact=True)
     await expect(send).to_be_disabled()
     await dialog.locator("ha-switch").click()
     await send.press("Enter")
     await expect(dialog).to_have_count(0)
     await expect(panel.locator(".totals strong").first).to_have_text("6")
     assert total(cellar.data) == 6 and len(cellar.data["history"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_backups_empty_and_retry(wine_server, page):
+    hass, _, url = wine_server
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    await page.route(
+        "**/wine_manager/backup?nightly=1",
+        lambda route: route.fulfill(status=503),
+        times=1,
+    )
+    await panel.get_by_role("button", name="Réglages").click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
+    await dialog.get_by_role("button", name="Sauvegardes automatiques").click()
+    send = dialog.get_by_role("button", name="Restaurer", exact=True)
+    await expect(
+        dialog.get_by_text("Impossible de charger les sauvegardes.")
+    ).to_be_visible()
+    await expect(send).to_be_disabled()
+    await dialog.get_by_role("button", name="Réessayer").click()
+    await expect(
+        dialog.get_by_text("Aucune sauvegarde disponible", exact=False)
+    ).to_be_visible()
+    await expect(send).to_be_disabled()
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+
+
+@pytest.mark.asyncio
+async def test_backups_bad_copy_and_changed_stock(wine_server, page):
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=3)
+    await night(cellar, 0)
+    await night(cellar, 1)
+    latest = cellar.backups.folder / "2026-12-22.json.gz"
+    await hass.async_add_executor_job(latest.write_bytes, b"broken")
+    panel = await open_panel(page, hass, url)
+    dialog = panel.locator(".wine-dialog")
+    await panel.get_by_role("button", name="Réglages").click()
+    await dialog.get_by_role("button", name="Outils de la cave").click()
+    await dialog.get_by_role("button", name="Sauvegardes automatiques").click()
+    send = dialog.get_by_role("button", name="Restaurer", exact=True)
+    await expect(
+        dialog.get_by_text("Sauvegarde illisible.", exact=False)
+    ).to_be_visible()
+    await expect(send).to_be_disabled()
+    await dialog.get_by_role("button", name="21 décembre 2026").click()
+    await expect(dialog.locator(".scan-stock strong").first).to_have_text("3")
+    await dialog.locator("ha-switch").click()
+    await change(
+        cellar,
+        "drink",
+        id=next(iter(cellar.data["wines"])),
+        rack=next(iter(cellar.data["racks"])),
+        quantity=1,
+    )
+    await send.click()
+    await expect(dialog.get_by_text("La cave a changé.", exact=False)).to_be_visible()
+    await expect(send).to_be_disabled()
+    await expect(dialog.locator(".scan-stock")).to_have_count(0)
+    await dialog.get_by_role("button", name="Annuler").click()
+    await expect(dialog).to_have_count(0)
+    assert total(cellar.data) == 2
