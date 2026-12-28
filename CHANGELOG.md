@@ -1,5 +1,16 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.1
+
+**Une liste plus lisible et des dégustations modifiables**
+
+- Dans **Ma cave → Liste**, l’en-tête reste visible pendant le défilement. Les totaux de vins et de bouteilles tiennent compte de la recherche et des filtres sur toutes les pages. Le menu **Par page** se trouve en haut, près du sélecteur de vue.
+- Appuyez sur un titre pour trier les vins, puis une seconde fois pour inverser le tri. Le millésime occupe une colonne sur ordinateur et reste près du domaine sur téléphone.
+- Sur la fiche du vin ou dans l’historique, vous pouvez corriger un commentaire de dégustation ou le supprimer en conservant la note et le mouvement de stock.
+- Dans la fiche, **Déplacer** est à gauche et **Ouvrir une bouteille** à droite. Au survol, la surbrillance de **Filtrer et trier** et des autres boutons encadrés suit leur contour.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.1`, puis redémarrez Home Assistant.
+
 ## 1.3.0
 
 **Les compteurs de la cave dans Home Assistant**
