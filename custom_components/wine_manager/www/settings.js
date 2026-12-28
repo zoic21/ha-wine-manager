@@ -68,29 +68,50 @@ function settingsSections(p, dialog, schema, start, save, error) {
   })[name];
   const actions = tools(p, dialog, error);
   const group = el("div", { className: "settings-sections", hidden: true });
-  const section = (key, header, glyph, content) => {
+  const section = (header, glyph, content) => {
     const title = el("span", { slot: "header" }, header, el("small"));
-    const panel = el("ha-expansion-panel", { outlined: true, expanded: key === start },
+    const panel = el("ha-expansion-panel", { outlined: true },
       icon(glyph, "leading-icon"), title, content);
     group.append(panel);
     return panel;
   };
-  const appearancePanel = section("display", "Affichage", "view-grid-outline", display.content);
-  const cavePanel = section("cave", "Cave et capteurs", "thermometer", cave);
-  const aiPanel = section("ai", "Intelligence artificielle", "creation", ai);
-  const toolsPanel = section("tools", "Outils de la cave", "layers-outline", actions.content);
+  const appearancePanel = section("Affichage", "view-grid-outline", display.content);
+  const cavePanel = section("Cave et capteurs", "thermometer", cave);
+  const aiPanel = section("Intelligence artificielle", "creation", ai);
+  const toolsPanel = section("Outils de la cave", "layers-outline", actions.content);
   const summarize = (panel, text) => { panel.querySelector("[slot=header] small").textContent = text; };
   summarize(toolsPanel, "Fiches · Import et export");
-  group.addEventListener("expanded-changed", (event) => {
-    if (!event.detail.expanded || event.target.parentNode !== group) return;
-    for (const panel of group.children) if (panel !== event.target) panel.expanded = false;
+  // HA commits an entity only when its picker finishes closing. Collapsing
+  // its section sooner removes the picker from view and cancels that event.
+  let current;
+  const expand = (selected) => {
+    current = selected;
+    for (const panel of group.children) {
+      if (!panel.noCollapse) panel.expanded = panel === selected;
+    }
+  };
+  expand(start === "ai" ? aiPanel : appearancePanel);
+  group.addEventListener("expanded-changed", ({ target, detail }) => {
+    if (detail.expanded && target.parentNode === group) expand(target);
   });
+  for (const panel of [cavePanel, aiPanel]) {
+    panel.addEventListener("picker-opened", () => {
+      panel.noCollapse = true;
+      refresh();
+    });
+    panel.addEventListener("picker-closed", () => {
+      panel.noCollapse = false;
+      if (panel !== current) panel.expanded = false;
+      refresh();
+    });
+  }
   const read = () => clean({ ...display.read(), ...cave.data, ...ai.data });
   const refresh = () => {
     const data = read();
     const changed = schema.some(({ name }) => data[name] !== initial[name]);
-    save.disabled = !changed;
-    actions.lock(changed);
+    const picking = cavePanel.noCollapse || aiPanel.noCollapse;
+    save.disabled = picking || !changed;
+    actions.lock(picking || changed);
     error.hidden = true;
     summarize(appearancePanel, p.views[data.view][0] + " · " + styles[data.label_style]);
     summarize(cavePanel, [
@@ -107,7 +128,7 @@ function settingsSections(p, dialog, schema, start, save, error) {
   for (const control of [cave, ai, display.view]) control.addEventListener("value-changed", refresh);
   display.samples.addEventListener("change", refresh);
   refresh();
-  return { group, read, cavePanel };
+  return { group, read, showCapacity: () => expand(cavePanel) };
 }
 
 export async function settingsDialog(p, start = "display") {
@@ -131,7 +152,7 @@ export async function settingsDialog(p, start = "display") {
     if (!dialog.isConnected || !dialog.open) return cancel();
     p.cancelFlow = cancel;
     dialog.addEventListener("closed", cancel, { once: true });
-    const { group, read, cavePanel } = settingsSections(p, dialog, step.data_schema, start, save, error);
+    const { group, read, showCapacity } = settingsSections(p, dialog, step.data_schema, start, save, error);
     loading.after(group);
     // Let Home Assistant load the native selectors before showing the sheet.
     await Promise.race([
@@ -152,7 +173,7 @@ export async function settingsDialog(p, start = "display") {
           dialog.open = false;
           return;
         }
-        for (const panel of group.children) panel.expanded = panel === cavePanel;
+        showCapacity();
         error.textContent = result.errors?.capacity === "capacity_below_stock"
           ? "La capacité est inférieure au stock actuel."
           : "Indiquez un nombre entier positif pour la capacité.";

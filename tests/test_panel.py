@@ -376,9 +376,19 @@ async def test_settings_sections(wine_server, page):
     await dialog.get_by_role("spinbutton").fill("120")
     await dialog.locator("ha-switch").click()
     await dialog.get_by_role("button", name="Température").click()
+    tools = button("Outils de la cave")
+    desktop = page.viewport_size["width"] >= 600
+    if desktop:
+        # Switch sections as the popover starts closing, before HA commits the value.
+        await tools.evaluate("""button => document.addEventListener(
+            "wa-hide", () => button.click(), {capture: true, once: true})""")
     await page.get_by_role("option", name="Cave").click()
+    if not desktop:
+        await button("Effacer").wait_for()
+        await check_width(panel)
+        await tools.click()
+    await expect(tools).to_have_attribute("aria-expanded", "true")
     await check_width(panel)
-    await button("Outils de la cave").click()
     await expect(button("Cave et capteurs")).to_have_accessible_name(
         "Cave et capteurs 120 bouteilles · Température"
     )
