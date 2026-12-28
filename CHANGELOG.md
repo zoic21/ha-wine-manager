@@ -1,5 +1,23 @@
 # Versions de Wine Manager
 
+## 1.1.1
+
+**Réglages et sauvegardes**
+
+- Les réglages s’ouvrent avec tous leurs champs et se répartissent en quatre sections repliables. Comparez les étiquettes Gravure et Monogramme sur le même vin dans **Affichage**.
+- Dans **Réglages → Outils de la cave → Sauvegardes automatiques**, choisissez l’une des trois dernières copies et vérifiez les bouteilles, les références, les clayettes et les mouvements avant de restaurer. Le remplacement de la cave et de son historique nécessite une confirmation. Changer de date annule cette confirmation.
+- **Importer la cave** accepte les fichiers JSON de Wine Manager. L’ancien import externe ZIP/CSV a été retiré. Les vins déjà enregistrés et leur historique sont conservés.
+
+**Ma cave et statistiques**
+
+- Les filtres **Priorité**, **À déguster** et **À garder** conservent les quatre compteurs de la cave. Les compteurs suivent toujours la recherche, le type de vin et le filtre **À compléter**.
+- Lors d’un ajout, choisissez le rack et retrouvez les clayettes dans l’ordre du plan. La fiche du vin reprend le style d’étiquette choisi.
+- Dans **Statistiques → Répartition**, touchez ou survolez une part de l’anneau pour voir son libellé, le nombre de bouteilles et leur pourcentage. Au clavier, utilisez **Tab**.
+
+**Si vous utilisez encore la version 1.0.0**, exportez la cave au format ZIP avant la mise à jour pour conserver une copie des photos. Depuis la version 1.1.0, Wine Manager supprime les anciennes photos de la cave et leurs miniatures au premier redémarrage.
+
+Dans HACS, installez la version stable `1.1.1`, puis redémarrez Home Assistant en conservant l’intégration existante.
+
 ## 1.1.1-dev.3
 
 **Sauvegardes automatiques**
