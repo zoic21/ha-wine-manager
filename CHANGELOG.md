@@ -1,5 +1,15 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.2
+
+**Une remarque sur chaque fiche de vin**
+
+- Dans **Ajouter un vin** ou **Modifier le vin**, le champ **Remarque** se trouve sous les dates de garde. Notez par exemple où vous avez découvert le vin ou qui vous l’a offert. Après un scan, vous pouvez aussi le renseigner dans **Mise en cave** pour une nouvelle référence.
+- La remarque apparaît sous le stock quand elle est renseignée. Elle est visible par tous les utilisateurs de la cave et reste distincte des commentaires de dégustation. Pour la supprimer, videz le champ puis enregistrez.
+- Les réassorts et les sauvegardes conservent la remarque. Wine Manager ne la transmet pas à l’IA.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.2`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.1
 
 **Une liste plus lisible et des dégustations modifiables**
