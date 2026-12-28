@@ -12,6 +12,7 @@
 
 - Dans **Service et carafage**, la température et le carafage se saisissent librement dans deux champs superposés sans autocomplétion. Les conseils de carafage peuvent occuper plusieurs lignes.
 - Les panneaux repliés ne gardent plus de fond gris derrière leur titre. Dans les réglages, un espace sépare le premier champ de son en-tête.
+- Les formulaires restent dans leur section lorsqu’on la replie et la rouvre rapidement, y compris après le choix d’un capteur.
 - La recherche réutilise le texte des fiches entre les frappes. Les exports sont plus compacts et les corrections en série laissent Home Assistant disponible.
 - La lecture d’étiquette et le complément par IA écartent les dates de dégustation sans millésime ou antérieures à celui-ci. Si vous corrigez le millésime lu, la période proposée pour l’année initiale disparaît.
 
