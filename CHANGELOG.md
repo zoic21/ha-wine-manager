@@ -1,5 +1,17 @@
 # Versions de Wine Manager
 
+## 1.1.1-dev.3
+
+**Sauvegardes automatiques**
+
+- Dans **Réglages → Outils de la cave → Sauvegardes automatiques**, retrouvez les trois dernières copies disponibles. La plus récente s’affiche à l’ouverture. Choisissez une date pour vérifier les bouteilles, les références, les clayettes et les mouvements.
+- Pour restaurer une copie sur une cave existante, activez **Remplacer ma cave et son historique**, puis appuyez sur **Restaurer**. Toute modification postérieure à la copie sera perdue. Changer de date annule la confirmation.
+- **Importer la cave** est désormais réservé aux fichiers JSON. La sauvegarde nocturne à 3 h et la conservation des copies restent inchangées.
+
+Dans HACS, sélectionnez la préversion `1.1.1-dev.3`, puis redémarrez Home Assistant en conservant l’intégration existante.
+
+**Depuis la version 1.0.0**, exportez la cave au format ZIP avant la mise à jour si vous souhaitez conserver les anciennes photos. Comme en 1.1.0, elles sont supprimées au premier redémarrage.
+
 ## 1.1.1-dev.2
 
 **Réglages de la cave**
