@@ -1,5 +1,22 @@
 # Versions de Wine Manager
 
+## 1.1.1-dev.1
+
+**Ma cave**
+
+- Un appui sur **Priorité**, **À déguster** ou **À garder** filtre les vins affichés sans changer les quatre compteurs. Ceux-ci suivent la recherche, le type de vin et le filtre **À compléter**.
+- Lors d’un ajout, les clayettes suivent l’ordre du plan. Si vous avez plusieurs racks, choisissez le rack puis la clayette, y compris après un scan ou avec le bouton **+** d’un vin.
+- La fiche reprend le style **Gravure** ou **Monogramme** de la cave. Son en-tête affiche le domaine, la cuvée éventuelle et le millésime. Le coin supérieur gauche reste arrondi et la fiche s’ouvre en haut.
+
+**Statistiques et réglages**
+
+- Dans **Statistiques → Répartition**, survolez ou touchez une part de l’anneau pour lire le type, la région ou le millésime, le nombre de bouteilles et leur pourcentage. Au clavier, utilisez **Tab**.
+- Les champs et les boutons de la fenêtre **Réglages** apparaissent ensemble une fois les sélecteurs prêts.
+
+**Si vous utilisez encore la version 1.0.0**, exportez la cave au format ZIP avant la mise à jour pour conserver une copie des photos. Comme en 1.1.0, Wine Manager supprime les anciennes photos de la cave et leurs miniatures au premier redémarrage.
+
+Dans HACS, sélectionnez la préversion `1.1.1-dev.1` de Wine Manager, puis redémarrez Home Assistant.
+
 ## 1.1.0
 
 **Avant la mise à jour depuis la version 1.0.0, exportez la cave au format ZIP si vous souhaitez conserver les photos des fiches.** Au premier redémarrage, Wine Manager supprime définitivement les anciennes photos identifiées comme appartenant à la cave et leurs miniatures. Les fiches, les stocks, les emplacements et l’historique sont conservés.
