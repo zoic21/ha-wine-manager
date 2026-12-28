@@ -1,5 +1,15 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.3
+
+**Modifier une fiche de vin en YAML**
+
+- Dans **Modifier le vin** ou **Ajouter un vin**, ouvrez le menu **⋮** en haut à droite et choisissez **Modifier en YAML**. Enregistrez directement ou revenez au formulaire avec **Modifier visuellement**. Les deux modes conservent les valeurs saisies, y compris la remarque.
+- Le YAML décrit la fiche entière. Supprimer une clé facultative efface sa valeur à l’enregistrement. Le stock, les emplacements, les dégustations et le profil gustatif restent séparés.
+- Si le YAML contient une erreur de syntaxe ou une clé inconnue, le texte reste disponible pour correction.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.3`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.2
 
 **Une remarque sur chaque fiche de vin**
