@@ -1,5 +1,12 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.6
+
+**Choisir le nombre de vins par page dans la grille**
+
+- Dans **Ma cave**, ouvrez **Par page** près du sélecteur de vue pour afficher 4, 8, 12, 24, 48, 96 vins ou tous les vins. Le mode **Auto** conserve deux rangées selon la largeur de l’écran.
+- La grille et la liste mémorisent chacune votre choix dans le navigateur, même en lecture seule. Quand vous changez le nombre de vins par page, le premier vin de la page précédente reste visible.
+
 ## 1.4.0-dev.5
 
 **Retrouver sa page et réapprovisionner une fiche existante**
