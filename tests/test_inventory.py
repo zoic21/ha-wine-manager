@@ -1743,6 +1743,23 @@ async def test_double_tap_covered_corks(wine_server, mobile_page):
     await panel.get_by_role("radio", name="Clayettes", exact=True).tap()
     corks = panel.locator(".shelf").last.locator(".cork[data-wine]")
 
+    # Align the sticky action with the cork even when the toolbar wraps.
+    # Measure after the fonts load, before sending any touch events to the cork.
+    await page.evaluate("document.fonts.ready")
+    target = corks.nth(3)
+    await target.click()
+    action = panel.get_by_role("button", name="Ouvrir ici", exact=True)
+    await expect(action).to_be_visible()
+    button_box = await action.bounding_box()
+    close = panel.get_by_role("button", name="Fermer le résumé")
+    await close.click()
+    await expect(action).to_have_count(0)
+    cork_box = await target.bounding_box()
+    delta = (cork_box["y"] + cork_box["height"] / 2) - (
+        button_box["y"] + button_box["height"] / 2
+    )
+    await page.set_viewport_size({"width": 320, "height": round(844 + delta)})
+
     async def double_tap(cork, covered_by=None):
         bounds = await cork.bounding_box()
         x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
@@ -1769,7 +1786,6 @@ async def test_double_tap_covered_corks(wine_server, mobile_page):
     assert await panel.locator(".where .details small").first.evaluate(
         "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight"
     )
-    close = panel.get_by_role("button", name="Fermer le résumé")
     await close.tap()
     await double_tap(corks.nth(2), "Déplacer")
     move = panel.get_by_role("button", name="Déplacer", exact=True)
