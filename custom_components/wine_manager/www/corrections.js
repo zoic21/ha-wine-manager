@@ -1,7 +1,7 @@
 import { button, el, norm, pageButtons } from "./inventory.js";
 import { countryName } from "./forms.js";
 import { withoutCuvee } from "./editor.js";
-import { signature } from "./scan.js";
+import { signature } from "./catalog.js";
 
 // Home Assistant may load DisplayNames for the active language only. Also
 // recognize common wine imports in French, English and local spellings.

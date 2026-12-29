@@ -1,5 +1,15 @@
 import { text } from "./forms.js";
 
+// Match Python's caseless comparison (ß = SS, ς = σ), keeping dotless ı distinct.
+export function normal(value) {
+  const text = (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  return text.replace(/[^ı]+/gu, (word) => word.toUpperCase());
+}
+export function signature(w) {
+  const wine = normal(w.wine);
+  return JSON.stringify([normal(w.producer), wine, w.color, wine ? null : normal(w.area), w.vintage, w.format]);
+}
+
 // Local suggestions only. A country without a preset still accepts any region.
 const regions = {
   FR: [

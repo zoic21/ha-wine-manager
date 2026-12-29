@@ -641,9 +641,14 @@ async def test_locate_pages_and_search(wine_server, page):
     rack = next(iter(cellar.data["racks"]))
     for i in range(41):
         wine = {"producer": f"Clos {i:03d}", "color": "Rouge"}
+        if i < 9:
+            wine["region"] = "Alsace"
         await change(cellar, "create", wine=wine, rack=rack, quantity=2)
     panel = await open_panel(page, hass, url)
-    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    for _ in range(2):
+        await panel.get_by_role("button", name="Page suivante").click()
+    start = await panel.locator(".grid .face").first.inner_text()
+    await panel.locator(".grid .position").first.click()
     await panel.get_by_role("button", name="Localiser", exact=True).click()
     box = panel.locator(".wine-dialog")
     items = box.locator(".matches ha-list-item-button")
@@ -665,6 +670,27 @@ async def test_locate_pages_and_search(wine_server, page):
     await items.first.click()
     await expect(panel.locator(".where")).to_contain_text("Clos 040")
     await expect(panel.locator(".current")).to_have_text("×2")
+    await panel.get_by_role("radio", name="Grille", exact=True).click()
+    await expect(panel.locator(".pagination")).to_contain_text("3 /")
+    await expect(panel.locator(".grid .face").first).to_have_text(
+        start, use_inner_text=True
+    )
+    search = panel.get_by_role("searchbox", name="Rechercher un vin")
+    await search.fill("Alsace")
+    await expect(panel.locator(".pagination")).to_contain_text("1 /")
+    # The last page disappears while viewing the plan.
+    mobile = page.viewport_size["width"] < 650
+    for _ in range(2 if mobile else 1):
+        await panel.get_by_role("button", name="Page suivante").click()
+    await expect(panel.locator(".grid .wine")).to_have_count(1)
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    key = next(iter(cellar.data["wines"]))
+    await change(cellar, "drink", id=key, rack=rack, quantity=2)
+    await expect(panel.locator(".occupation strong")).to_have_text("80 bouteilles")
+    await panel.get_by_role("radio", name="Grille", exact=True).click()
+    await expect(search).to_have_value("Alsace")
+    await expect(panel.locator(".grid .wine")).to_have_count(4 if mobile else 8)
+    await expect(panel.locator(".grid .wine").last).to_contain_text("Clos 008")
 
 
 @pytest.mark.asyncio
@@ -795,6 +821,71 @@ async def test_restock_location(wine_server, mobile_page):
     await save.click()
     await expect(save).to_be_visible()
     assert cellar.data["revision"] == revision
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(320, "light"), (1280, "dark")], indirect=True)
+async def test_restock_duplicate_from_editor(wine_server, page):
+    """Keep the original wine and write exactly one confirmed movement."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    for variant in ({"vintage": 2021}, {"format": 150}):
+        await change(
+            cellar, "create", wine={**WINE, **variant}, rack=racks[3], quantity=1
+        )
+    before = cellar.data
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Ajouter", exact=True).click()
+    await panel.get_by_role("button", name="Créer une nouvelle référence").click()
+    editor = panel.locator(".wine-editor")
+    await editor.get_by_role("textbox", name="Domaine").fill("DOMAINE des Mûriers")
+    await editor.get_by_role("textbox", name="Cuvée").fill("Les  Terrasses")
+    await editor.get_by_role("spinbutton", name="Millésime").fill("2022")
+    await editor.get_by_role("spinbutton", name="Prix unitaire").fill("14.5")
+    remark = editor.get_by_role("textbox", name="Remarque")
+    await remark.fill("Brouillon à conserver")
+    await editor.locator("ha-control-number-buttons").get_by_role("button").last.click()
+    place = editor.get_by_role("button", name="Emplacement")
+    save = editor.locator("ha-dialog-footer").get_by_role(
+        "button", name="Ajouter", exact=True
+    )
+    await place.click()
+    await page.get_by_role("menuitem", name="Clayette 3").click()
+    await save.click()
+    await expect(editor.get_by_text("Place insuffisante", exact=False)).to_be_visible()
+    await place.click()
+    await page.get_by_role("menuitem", name="Clayette 6").click()
+    if page.viewport_size["width"] < 650:
+        bounds = await save.bounding_box()
+        x = bounds["x"] + bounds["width"] / 2
+        y = bounds["y"] + bounds["height"] / 2
+        await page.touchscreen.tap(x, y)
+        await page.wait_for_timeout(90)
+        await page.touchscreen.tap(x, y)
+    else:
+        await save.click()
+    confirm = panel.locator(".wine-dialog:has(.restock)")
+    await expect(confirm.locator(".choice")).to_contain_text("6 bouteilles en cave")
+    await expect(confirm.locator(".restock")).to_contain_text(
+        "2 bouteilles à ajouter · Clayette 6"
+    )
+    await expect(confirm.locator(".restock")).to_contain_text("8 bouteilles")
+    await check_width(panel)
+    await confirm.get_by_role("button", name="Retour", exact=True).click()
+    await expect(remark).to_have_value("Brouillon à conserver")
+    assert cellar.data is before
+    await save.click()
+    await confirm.get_by_role("button", name="Ajouter au stock").dblclick()
+    await expect(editor).to_have_count(0)
+    await expect(panel.locator(".totals strong").first).to_have_text("36")
+    assert cellar.data["wines"][key] == dict(
+        before["wines"][key], stock={racks[1]: 4, racks[3]: 2, racks[5]: 2}
+    )
+    assert len(cellar.data["history"]) == len(before["history"]) + 1
+    movement = cellar.data["history"][-1]
+    assert movement["wine"] == key and not movement["created"]
+    assert movement["price"] == 14.5
 
 
 @pytest.mark.asyncio
@@ -1525,6 +1616,9 @@ async def test_list_page_size(wine_server, page):
     next_page = panel.get_by_role("button", name="Page suivante")
     await next_page.click()
     await next_page.click()
+    await panel.get_by_role("radio", name="Clayettes", exact=True).click()
+    await listing.click()
+    await expect(panel.locator(".pagination")).to_contain_text("3 / 3")
     await expect(rows).to_have_count(3)
     await expect(header.locator('[data-sort="Nom"]')).to_have_text("13 vins")
     await expect(header.locator('[data-sort="Quantité"]')).to_have_text("15 bouteilles")

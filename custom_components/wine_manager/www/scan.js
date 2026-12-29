@@ -12,7 +12,7 @@ import {
   rackName,
   tasteProfile,
 } from "./inventory.js";
-import { wineFields, formValue, wineValue } from "./catalog.js";
+import { wineFields, formValue, wineValue, normal, signature } from "./catalog.js";
 import { fields, scores, taste, clean, number, select, remarkField } from "./forms.js";
 
 function crop(source) {
@@ -272,16 +272,6 @@ export function scan(p, rack) {
   reset();
 }
 
-// Missing or uncertain identity fields never imply a restock.
-// Match Python's caseless comparison (ß = SS, ς = σ), keeping dotless ı distinct.
-function normal(value) {
-  const text = (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
-  return text.replace(/[^ı]+/gu, (word) => word.toUpperCase());
-}
-export function signature(w) {
-  const wine = normal(w.wine);
-  return JSON.stringify([normal(w.producer), wine, w.color, wine ? null : normal(w.area), w.vintage, w.format]);
-}
 function same(a, b) {
   return signature(a) === signature(b);
 }

@@ -33,6 +33,8 @@
     background:color-mix(in srgb,var(--primary-color) 7%,var(--card-background-color))}
   .choice small{display:block;margin-top:3px}
   .choice+ha-form{margin-top:16px}
+  .wine-dialog .restock{display:grid;gap:8px;line-height:1.45;overflow-wrap:anywhere;max-width:none;margin:16px 0 0}
+  .restock strong{color:var(--primary-text-color)}
   .quantity{justify-content:space-between;gap:8px;margin:12px 0}
   .quantity ha-control-number-buttons{width:160px;height:44px;--control-number-buttons-background-color:var(--primary-color);
     --control-number-buttons-background-opacity:.1;--control-number-buttons-border-radius:22px}

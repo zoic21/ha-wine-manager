@@ -27,6 +27,10 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 4. Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
 5. Le bouton **−** ouvre une bouteille. Si vous vous êtes trompé, utilisez **Annuler la sortie** dans la fenêtre de dégustation pour remettre la bouteille sur sa clayette.
 
+Si la référence saisie existe déjà avec le même millésime et le même format, vérifiez la quantité et la clayette. Choisissez **Ajouter au stock** pour conserver la fiche existante et enregistrer seulement le mouvement, ou **Retour** pour corriger votre saisie.
+
+Captures de Home Assistant avec une cave fictive · [Réassort sur mobile](docs/captures/reassort-mobile.webp) · [Réassort sur ordinateur](docs/captures/reassort-ordinateur.webp)
+
 Un vin épuisé reste disponible dans le sélecteur **Ajouter**. La fenêtre de garde sert à classer les vins. Avant la première année, le vin est **À garder**. Dès la dernière année, il passe en **Priorité**. Entre les deux, il est **À déguster**. Sans date, la maturité reste à préciser.
 
 En grille et en liste, les quatre compteurs suivent la recherche, le type de vin et le filtre **À compléter** sur l’ensemble des pages. **En cave** inclut aussi les bouteilles sans date de garde.
@@ -58,6 +62,8 @@ Avec un compte administrateur, ouvrez **Wine Manager** dans la barre latérale d
 Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/captures/etiquettes-reglages.png) · [Affichage sur ordinateur](docs/captures/reglages-ordinateur.png) · [Cave et capteurs](docs/captures/cave-capteurs-mobile.png) · [Outils sur mobile](docs/captures/sauvegarde-mobile.png)
 
 ## Choisir le nombre de vins par page
+
+Après avoir consulté le plan des clayettes, revenez en grille ou en liste pour retrouver votre page. Une nouvelle recherche repart de la première page.
 
 Dans **Ma cave → Liste**, ouvrez **Par page** près du sélecteur de vue. Choisissez **5, 10, 20, 50 ou 100** vins ou **Tous les vins**. En mode **Auto**, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
 

@@ -396,6 +396,9 @@ function showWines(p, visible, wineCount, bottleCount) {
 }
 
 export function results(p) {
+  // The plan has no pages. Reset only when switching between grid and list.
+  if (p.pagedView !== p.view) p.index = 0;
+  p.pagedView = p.view;
   const f = p.filters;
   const matchesSearch = searchWines(p.data.wines, p.search, f);
   // The maturity shortcuts narrow the results, but keep the other totals visible.
@@ -541,7 +544,6 @@ export function inventory(p) {
   });
   picker.addEventListener("value-changed", (event) => {
     p.view = event.detail.value;
-    p.index = 0;
     if (plan || p.view === "racks") p.renderPage();
     else if (count) results(p);
   });

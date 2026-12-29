@@ -1,6 +1,8 @@
-import { el, icon, iconButton, button, colors, norm, tasteProfile } from "./inventory.js";
+import {
+  el, icon, iconButton, button, colors, norm, tasteProfile, winePreview, rackName, bottles, quantity,
+} from "./inventory.js";
 import { fields, scores, taste, clean, number, select, grid, remarkField } from "./forms.js";
-import { wineFields, formValue, wineValue } from "./catalog.js";
+import { wineFields, formValue, wineValue, signature } from "./catalog.js";
 
 // Compare whole trailing words only. Never change a name without confirmation.
 export function withoutCuvee(producer, cuvee) {
@@ -189,9 +191,48 @@ export function wineEditor(p, box, id, rack) {
     if (!wine.producer?.trim()) return p.error(dialog, "Indiquez le domaine.");
     if (!wine.format) return p.error(dialog, "Indiquez un format entre 1 et 10 000 cl.");
     if (!wine.color) return p.error(dialog, "Indiquez le type de vin.");
-    return p.save(id ? { action: "edit", id, wine } : { action: "create", wine, ...args },
-      revision, dialog);
+    if (id) return p.save({ action: "edit", id, wine }, revision, dialog);
+    const identity = signature(wine);
+    const matches = Object.keys(wines).filter((key) => signature(wines[key]) === identity);
+    if (matches.length > 1)
+      return p.error(dialog, "Plusieurs références correspondent. Choisissez la fiche à réapprovisionner.");
+    if (matches.length === 1 && revision === p.data.revision)
+      return confirmRestock(p, dialog, revision, matches[0], args, wine.price);
+    return p.save({ action: "create", wine, ...args }, revision, dialog);
   });
+}
+
+// Keep the editor and its draft intact while the user checks the existing reference.
+// Only the movement (including its optional purchase price) can be committed.
+function confirmRestock(p, editor, revision, id, args, price) {
+  if (!args.rack) return p.error(editor, "Créez une clayette avant de compléter le stock.");
+  const wine = p.data.wines[id];
+  const box = p.dialog("Ce vin existe déjà", "Retour");
+  const { dialog, form } = box;
+  form.remove();
+  dialog.append(
+    winePreview(wine),
+    el("p", { className: "restock" },
+      el("strong", {}, bottles(args.quantity) + " à ajouter · " + rackName(p.data.racks[args.rack])),
+      el("span", {}, "Après ajout · " + bottles(quantity(wine) + args.quantity)),
+      el("span", {}, "La fiche existante sera conservée.")),
+  );
+  const confirm = p.submit(box, "Ajouter au stock", async () => {
+    const change = clean({ action: "add", id, ...args, price });
+    if (await p.save(change, revision, dialog)) editor.open = false;
+  });
+  // On a phone both actions can appear under the same finger. A queued
+  // second click may arrive after the button is enabled, so check its timestamp.
+  let enabledAt = Infinity;
+  confirm.disabled = true;
+  setTimeout(() => {
+    enabledAt = performance.now();
+    confirm.disabled = false;
+  }, 350);
+  confirm.addEventListener("click", (event) => {
+    if (event.detail > 1 || event.timeStamp < enabledAt) event.stopImmediatePropagation();
+  }, true);
+  return new Promise((resolve) => dialog.addEventListener("closed", resolve, { once: true }));
 }
 
 const scoreKeys = Object.keys(scores);
