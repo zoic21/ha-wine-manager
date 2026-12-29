@@ -125,9 +125,9 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 .list-options{--ha-button-height:var(--toolbar-height);--ha-button-border-radius:12px;--mdc-icon-size:18px}
 .list-options ha-button::part(base){padding-inline:10px;white-space:nowrap;font-size:13px}
 .toolbar:has(.list-options) ha-input-search{min-width:145px}
-.toolbar:has(.list-options)~.column-order{display:none}
+.toolbar:has(.list-options[data-view="list"])~.column-order{display:none}
 @container(min-width:950px){
-  .toolbar:has(.list-options)~.desktop-order{display:none}
+  .toolbar:has(.list-options[data-view="list"])~.desktop-order{display:none}
 }
 .list+.pagination{justify-content:center}
 .list{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;overflow:clip;

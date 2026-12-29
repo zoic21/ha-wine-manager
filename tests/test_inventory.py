@@ -1564,8 +1564,8 @@ async def test_list_column_order(wine_server, page):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "dark"), (1440, "light")], indirect=True)
-async def test_list_page_size(wine_server, page):
-    """Page size is local to the list and may be changed in read-only mode."""
+async def test_page_size_by_view(wine_server, page):
+    """Grid and list keep independent page sizes even in read-only mode."""
     hass, entry, url = wine_server
     cellar = entry.runtime_data
     await change(cellar, "create", wine=WINE, quantity=3)
@@ -1585,7 +1585,13 @@ async def test_list_page_size(wine_server, page):
         await control.click()
         await page.get_by_role("menuitem", name=label, exact=True).click()
 
-    await expect(control).to_have_count(0)
+    grid_auto = 4 if auto == 5 else 8
+    cards = panel.locator(".grid .wine")
+    await expect(control).to_have_accessible_name(f"Par page : Auto ({grid_auto})")
+    await expect(cards).to_have_count(grid_auto)
+    await choose("12 par page")
+    await expect(cards).to_have_count(12)
+    await check_width(panel)
     await listing.click()
     await expect(rows).to_have_count(auto)
     await expect(
@@ -1650,9 +1656,14 @@ async def test_list_page_size(wine_server, page):
     await expect(panel.locator(".totals strong").first).to_have_text("10")
     await panel.get_by_role("radio", name="Grille", exact=True).click()
     await expect(panel.locator(".totals strong").first).to_have_text("10")
-    await expect(control).to_have_count(0)
-    await expect(panel.locator(".grid .wine")).to_have_count(4 if auto == 5 else 8)
+    await expect(control).to_have_accessible_name("Par page : 12")
+    await expect(cards).to_have_count(10)
     await page.reload(wait_until="domcontentloaded")
+    await expect(cards).to_have_count(12)
+    await choose("Tous les vins")
+    await expect(cards).to_have_count(13)
+    await choose(f"Auto · {grid_auto} par page")
+    await expect(cards).to_have_count(grid_auto)
     await listing.click()
     await expect(control).to_have_accessible_name("Par page : 5")
     await expect(rows).to_have_count(5)

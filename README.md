@@ -65,11 +65,11 @@ Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/
 
 Après avoir consulté le plan des clayettes, revenez en grille ou en liste pour retrouver votre page. Une nouvelle recherche repart de la première page.
 
-Dans **Ma cave → Liste**, ouvrez **Par page** près du sélecteur de vue. Choisissez **5, 10, 20, 50 ou 100** vins ou **Tous les vins**. En mode **Auto**, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
+Dans **Ma cave**, en grille ou en liste, ouvrez **Par page** près du sélecteur de vue. La grille propose **4, 8, 12, 24, 48 ou 96** vins et la liste **5, 10, 20, 50 ou 100**. Les deux vues proposent aussi **Tous les vins**. En mode **Auto**, la grille affiche deux rangées de 2, 3 ou 4 vins selon la largeur. Dans ce même mode, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
 
-Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et les clayettes gardent leur présentation.
+Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et la liste mémorisent chacune leur réglage.
 
-L’en-tête reste visible pendant le défilement. Les nombres de vins et de bouteilles tiennent compte de la recherche et des filtres sur l’ensemble des pages. Appuyez sur le nombre de vins pour trier par nom ou sur le nombre de bouteilles pour trier par quantité. Un second appui inverse le tri.
+En liste, l’en-tête reste visible pendant le défilement. Les nombres de vins et de bouteilles tiennent compte de la recherche et des filtres sur l’ensemble des pages. Appuyez sur le nombre de vins pour trier par nom ou sur le nombre de bouteilles pour trier par quantité. Un second appui inverse le tri.
 
 Sur ordinateur, vous pouvez aussi trier directement par **Millésime**, **Clayette**, **Maturité** ou **Note**. Sur téléphone, le millésime reste près du domaine et ces tris sont accessibles dans **Filtrer et trier**.
 

@@ -274,33 +274,41 @@ export function missingFields(w) {
   return keys.map((key) => fields[key]);
 }
 
-const listSizes = ["5", "10", "20", "50", "100"];
-const listKey = (p) => "wine-manager.list-size." + p._hass.user.id;
-const autoSize = (p) => p.clientWidth < 650 ? 5 : 10;
+const pageChoices = {
+  grid: ["4", "8", "12", "24", "48", "96"],
+  list: ["5", "10", "20", "50", "100"],
+};
+const sizeKey = (p) => "wine-manager." + p.view + "-size." + p._hass.user.id;
 
-function savedListSize(p) {
+function autoSize(p) {
+  if (p.view === "list") return p.clientWidth < 650 ? 5 : 10;
+  return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+}
+
+function savedSize(p) {
   try {
-    const value = localStorage.getItem(listKey(p));
-    if (value === "all" || listSizes.includes(value)) return value;
+    const value = localStorage.getItem(sizeKey(p));
+    if (value === "all" || pageChoices[p.view].includes(value)) return value;
   } catch {
     // Storage can be disabled in an embedded browser.
   }
   return "auto";
 }
 
-function listSizeMenu(p) {
+function pageSizeMenu(p) {
+  const current = p.pageSizes[p.view];
   const automatic = () => "Auto · " + autoSize(p) + " par page";
   const options = [
     ["auto", automatic()],
-    ...listSizes.map((n) => [n, n + " par page"]),
+    ...pageChoices[p.view].map((n) => [n, n + " par page"]),
     ["all", "Tous les vins"],
   ];
-  const size = p.listSize === "all" ? "Tous" : p.listSize === "auto" ? "Auto (" + autoSize(p) + ")" : p.listSize;
-  const dropdown = menu(options, p.listSize, (value) => {
-    if (value === p.listSize) return;
-    p.listSize = value;
+  const size = current === "all" ? "Tous" : current === "auto" ? "Auto (" + autoSize(p) + ")" : current;
+  const dropdown = menu(options, current, (value) => {
+    if (value === current) return;
+    p.pageSizes[p.view] = value;
     try {
-      localStorage.setItem(listKey(p), value);
+      localStorage.setItem(sizeKey(p), value);
     } catch {
       // Keep the choice for this session.
     }
@@ -317,12 +325,10 @@ function listSizeMenu(p) {
 }
 
 export function pageSize(p) {
-  if (p.view === "list") {
-    p.listSize ??= savedListSize(p);
-    if (p.listSize === "all") return Number.MAX_SAFE_INTEGER;
-    return p.listSize === "auto" ? autoSize(p) : Number(p.listSize);
-  }
-  return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+  p.pageSizes ??= {};
+  const size = (p.pageSizes[p.view] ??= savedSize(p));
+  if (size === "all") return Number.MAX_SAFE_INTEGER;
+  return size === "auto" ? autoSize(p) : Number(size);
 }
 
 const descending = (order, reversed) => ["Note", "Quantité"].includes(order) !== Boolean(reversed);
@@ -411,15 +417,15 @@ export function results(p) {
   sortWines(p, items);
   const limit = pageSize(p);
   const options = p.main.querySelector(".list-options");
-  if (p.view !== "list") options?.remove();
-  else if (!options || limit !== p.limit || options.dataset.size !== p.listSize) {
+  if (options?.dataset.view !== p.view || limit !== p.limit || options.dataset.size !== p.pageSizes[p.view]) {
     options?.remove();
-    const dropdown = listSizeMenu(p);
-    dropdown.dataset.size = p.listSize;
+    const dropdown = pageSizeMenu(p);
+    dropdown.dataset.view = p.view;
+    dropdown.dataset.size = p.pageSizes[p.view];
     p.main.querySelector(".views").before(dropdown);
   }
   // Keep the first wine of the previous page in view when changing page size.
-  if (p.view === "list" && p.index && p.limit !== limit)
+  if (p.index && p.limit !== limit)
     p.index = Math.floor((p.index * p.limit) / limit);
   p.limit = limit;
   const pages = Math.ceil(items.length / limit);
