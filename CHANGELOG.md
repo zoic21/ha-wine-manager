@@ -1,5 +1,16 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.5
+
+**Retrouver sa page et réapprovisionner une fiche existante**
+
+- Après consultation du plan, retrouvez votre page de départ dans la grille ou la liste. Une nouvelle recherche repart de la première page. Si le stock a changé, la pagination s’adapte.
+- Lors d’un ajout manuel, si une seule fiche correspond au vin, au millésime et au format, vous pouvez confirmer un réassort. La quantité et l’emplacement saisis sont repris. La fiche existante est conservée.
+- Le sommelier retrouve les 20 dernières discussions de chaque compte Home Assistant, même après redémarrage. Elles restent séparées des sauvegardes de la cave. Relire une discussion ne sollicite pas l’IA.
+- Cette préversion améliore également la lecture des étiquettes, les actions sur le plan, la restauration des clayettes et la conservation des dégustations lors d’une annulation.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.5`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.4
 
 **Modifier ou supprimer une ancienne note sans ouvrir de bouteille**
