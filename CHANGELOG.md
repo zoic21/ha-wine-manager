@@ -1,5 +1,16 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.7
+
+**Une cave en violet prune et des graphiques interactifs**
+
+- Wine Manager reprend les cartes et les commandes de Climate Manager. Les boutons **−** et **+** sont plus faciles à toucher. La croix en haut à gauche ferme les volets. Le violet prune suit le thème clair ou sombre de Home Assistant.
+- Dans **Ma cave**, touchez une année sur l’onde de fin de garde pour retrouver les bouteilles concernées. Sur la fiche, **Quand boire ?** situe l’année en cours dans la période de dégustation.
+- Dans **Historique**, sélectionnez un mois pour consulter les entrées et les sorties correspondantes.
+- Dans **Statistiques**, suivez le stock sur six ou douze mois, explorez la maturité de vos vins à stock constant et consultez la répartition en bouteilles ou en valeur.
+
+Dans HACS, sélectionnez la préversion `1.4.0-dev.7`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.6
 
 **Choisir le nombre de vins par page dans la grille**
