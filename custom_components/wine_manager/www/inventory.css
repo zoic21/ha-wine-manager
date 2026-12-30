@@ -6,6 +6,10 @@
   --wine-fill: var(--primary-color);
   --wine-soft: color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color));
   --wine-hover: color-mix(in srgb, var(--primary-color) 18%, var(--card-background-color));
+  --wine-card-radius: var(--signature-card-border-radius, 22px);
+  --wine-heading: var(--ha-font-size-xl, 20px);
+  --wine-secondary: var(--ha-font-size-s, 13px);
+  --wine-step-radius: var(--signature-icon-border-radius, 11px);
   --text-primary-color: #fff;
   --mdc-theme-primary: var(--primary-color);
   --mdc-theme-on-primary: var(--text-primary-color);
@@ -45,10 +49,10 @@
 ha-control-select { --control-select-color: var(--wine-fill); }
 
   :host{display:block;height:100%;container-type:inline-size;color:var(--primary-text-color);
-    background:var(--primary-background-color);--main-title-margin:6px}
+    background:var(--primary-background-color)}
   .actions,.toolbar,.measures,.quantity{display:flex;align-items:center}
   .toolbar{justify-content:space-between}
-  h1{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600;white-space:nowrap}
+  h1{font:inherit;margin:0;white-space:nowrap}
   .actions{gap:4px;padding-right:12px}
   .actions ha-icon-button:nth-child(2){color:var(--primary-color)}
   .actions ha-icon-button:last-child{color:var(--text-primary-color);background:var(--wine-fill);
@@ -67,7 +71,7 @@ ha-control-select { --control-select-color: var(--wine-fill); }
   .empty{text-align:center;line-height:1.5;padding:clamp(36px,8cqw,90px) 20px}
   .empty>ha-icon{--mdc-icon-size:38px;display:inline-grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,
     var(--primary-color) 10%,transparent);color:var(--primary-color)}
-  h2{margin:16px 0 6px;font-size:21px}
+  h2{margin:16px 0 6px;font-size:var(--wine-heading);font-weight:500;line-height:1.25}
   p{color:var(--secondary-text-color);margin:0 auto 20px;max-width:400px}
   ha-form,ha-alert:not([hidden]){display:block;margin-bottom:16px}
   .wine-dialog{--ha-dialog-scrim-backdrop-filter:blur(3px);--ha-button-border-radius:12px}
@@ -80,11 +84,10 @@ ha-control-select { --control-select-color: var(--wine-fill); }
   .restock strong{color:var(--primary-text-color)}
   .quantity{justify-content:space-between;gap:8px;margin:12px 0}
   .quantity ha-control-number-buttons{width:160px;height:44px;--control-number-buttons-background-color:var(--primary-color);
-    --control-number-buttons-background-opacity:.1;--control-number-buttons-border-radius:22px}
+    --control-number-buttons-background-opacity:.1;--control-number-buttons-border-radius:var(--wine-step-radius)}
   @container(max-width:600px){
     .wine-dialog{--dialog-content-padding:0 16px 8px}
     main{padding:12px}
-    h1{font-size:16px}
     .actions{padding-right:8px;gap:0}
     .toolbar{margin:10px 0}
     .measures{gap:0;font-size:12px}
@@ -93,23 +96,30 @@ ha-control-select { --control-select-color: var(--wine-fill); }
     hass-tabs-subpage{--main-title-margin:0}
     .actions ha-icon-button{--ha-icon-button-size:42px}
   }
+  @container(max-width:379px){h1{font-size:18px}}
   @container(max-width:349px){
     .actions{padding-right:0}
     h1{font-size:14px}
   }
 
 /* Native cards, inputs and buttons use the active Home Assistant theme. */
+main :where(ha-card,.list,.pick){
+  --ha-card-border-radius:var(--wine-card-radius);
+  border-radius:var(--wine-card-radius);
+  border:1px solid var(--signature-card-border-color,color-mix(in srgb,var(--primary-text-color) 5%,transparent));
+  box-shadow:var(--signature-card-box-shadow,var(--ha-card-box-shadow,0 2px 10px #00000009))
+}
 button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:0;min-width:0;text-align:inherit}
 button:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}
 button:disabled{cursor:default}
 strong,b{font-weight:600}
-small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondary-text-color)}
+small,.area,.pagination,.legend,.mobile-meta{font-size:var(--wine-secondary);color:var(--secondary-text-color);font-weight:400}
 .line,.meta,.pagination,.step,.identity,.area,.rating,.position,.types,.prompts button,.legend,.places,
 .drawer footer{display:flex;align-items:center;gap:8px}
 .line,.meta,.step{justify-content:space-between}
 /* One summary for the whole selection, before pagination. */
 .cellar-overview{--wine-color:var(--primary-color);
-  display:grid;align-items:center;padding:11px 16px 13px;border-radius:21px;gap:18px;
+  display:grid;align-items:center;padding:11px 16px 13px;gap:18px;
   background:radial-gradient(ellipse at 60% 50%,color-mix(in srgb,var(--primary-color) 6%,transparent),transparent 80%),var(--card-background-color);
   font-variant-numeric:tabular-nums}
 .cellar-overview:has(.end-years:not([hidden])){grid-template-columns:minmax(290px,.85fr) minmax(0,1.15fr)}
@@ -191,16 +201,15 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .wine{overflow:hidden;position:relative;font-size:14px;transition:none}
 .face,.summary{display:block;width:100%;min-width:0;text-align:left}
-.grid .wine{display:flex;flex-direction:column;padding:5px 5px 0;border-radius:19px;
-  --ha-card-border-radius:14px;box-shadow:0 2px 9px #25152409}
+.grid .wine{display:flex;flex-direction:column;padding:5px 5px 0}
 .grid .origin-line{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.grid .area{margin:0;color:var(--primary-text-color);font-size:13px;font-weight:500}
+.grid .area,.list .summary strong{font-size:var(--signature-name-font-size,14px);font-weight:600;letter-spacing:-.2px}
+.grid .area{margin:0;color:var(--primary-text-color)}
 .grid .badge{padding:0;background:none}
 .grid .meta{flex-wrap:wrap;margin-top:auto}
 .grid .meta small{white-space:nowrap}
 .grid .rating{flex:none}
-.grid .step ha-icon-button:first-child{color:var(--secondary-text-color)}
-.grid .step strong{font-size:16px}
+.step strong{font-size:18px;letter-spacing:-.35px}
 .grid .summary{box-sizing:border-box;padding:10px 6px 0}
 .summary small{flex:none}
 .summary .line{line-height:1.4;gap:4px}
@@ -219,10 +228,12 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 .rating{font-size:13px;font-variant-numeric:tabular-nums;gap:3px;white-space:nowrap}
 .rating ha-icon{color:#dc8b00;--mdc-icon-size:16px}
 .step{font-size:15px;gap:3px}
-.grid .step{margin:0 6px;border-top:1px solid var(--divider-color);padding:6px 0}
-.step ha-icon-button{--ha-icon-button-size:36px;--mdc-icon-size:19px;border-radius:50%;
-  color:var(--primary-color);background:color-mix(in srgb,currentColor 12%,transparent)}
-.step ha-icon-button:first-child{color:var(--error-color)}
+.grid .step{gap:0;margin:0 3px;border-top:1px solid var(--divider-color);padding:3px 0}
+.step ha-icon-button{position:relative;flex:none;--ha-icon-button-size:44px;--mdc-icon-size:19px;
+  --ha-icon-button-border-radius:var(--wine-step-radius);color:var(--primary-color)}
+/* Keep the tap target larger than the tinted square, as on a thermostat tile. */
+.step ha-icon-button::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  border-radius:var(--wine-step-radius);background:color-mix(in srgb,var(--primary-color) 10%,transparent)}
 .step>span{text-align:center;flex:1;font-variant-numeric:tabular-nums;container-type:inline-size;overflow-wrap:anywhere}
 @container(max-width:76px){.step small{display:none}}
 .pagination{margin-top:12px}
@@ -243,8 +254,8 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
   .toolbar:has(.list-options[data-view="list"])~.desktop-order{display:none}
 }
 .list+.pagination{justify-content:center}
-.list{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;overflow:clip;
-  --year-width:100px;--stock-width:140px}
+.list{background:var(--card-background-color);overflow:clip;
+  --year-width:100px;--stock-width:156px}
 .list .wine,.legend{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) var(--year-width) 14% 124px 66px var(--stock-width);
   gap:12px;padding:9px 16px}
 .list .wine{border:none;border-top:1px solid var(--divider-color);border-radius:0;box-shadow:none;scroll-margin-top:46px}
@@ -328,7 +339,7 @@ button.shelf-title:hover{text-decoration:underline}
 .drawer-frame .drawer{--ha-card-border-radius:var(--ha-dialog-border-radius,var(--ha-border-radius-2xl,14px));
   border:2px solid var(--primary-color);border-radius:var(--ha-card-border-radius);transition:none;overscroll-behavior:contain}
 .drawer-frame::backdrop{background:#10182066}
-.drawer{box-sizing:border-box;overflow:visible;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;border:0;container-type:inline-size;
+.drawer{--drawer-padding:18px;box-sizing:border-box;overflow:visible;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;border:0;container-type:inline-size;
   border-radius:0;padding:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) 0}
 .resize{position:absolute;inset-block:var(--ha-card-border-radius);inset-inline-start:-12px;width:24px;
   cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center;user-select:none;z-index:7}
@@ -338,15 +349,16 @@ button.shelf-title:hover{text-decoration:underline}
 .resize:is(:hover,:focus-visible,.is-resizing)::after{opacity:1;transform:scaleX(1)}
 .resize:focus-visible{outline:none}
 ha-bottom-sheet{--ha-bottom-sheet-height:100dvh;--ha-bottom-sheet-max-height:100dvh;
-  --ha-bottom-sheet-content-padding:0;--ha-bottom-sheet-scrim-backdrop-filter:blur(2px)}
-ha-bottom-sheet .drawer{padding:16px 0 0;border-radius:var(--ha-dialog-border-radius,16px) var(--ha-dialog-border-radius,16px) 0 0}
-.drawer footer:not(.scan-next) ha-button:last-child,.drawer .scan-next ha-button:first-child{flex:1}
-.drawer footer{border-top:1px solid var(--divider-color);padding:12px;--ha-button-height:44px}
+  --ha-bottom-sheet-content-padding:0;--ha-bottom-sheet-handle-padding:0px;--ha-bottom-sheet-surface-background:var(--card-background-color)}
+ha-bottom-sheet .drawer{--drawer-padding:12px;padding:20px 0 0;border-radius:var(--ha-dialog-border-radius,16px) var(--ha-dialog-border-radius,16px) 0 0}
+.drawer footer{flex:none;flex-wrap:wrap;margin:8px 16px 12px;--ha-button-height:44px}
+.drawer footer ha-button:last-child{margin-inline-start:auto}
+.drawer footer ha-button::part(base){padding-inline:14px;gap:7px}
 .scroll{overflow:auto;flex:1;min-height:0;overflow-wrap:anywhere;overscroll-behavior:contain;
   border-radius:var(--ha-card-border-radius,16px) var(--ha-card-border-radius,16px) 0 0}
-.drawer section{margin-inline:clamp(14px,4cqw,22px);padding:16px 0;white-space:pre-line;line-height:1.45}
-.drawer section strong{font-size:16px;line-height:1.35}
-.drawer .wine-info{display:grid;gap:6px;padding:6px 0;font-size:13.5px}
+.drawer section{margin-inline:var(--drawer-padding);padding:16px 0;white-space:pre-line;line-height:1.45}
+.drawer section strong{font-size:var(--ha-font-size-m,15px);line-height:1.35}
+.drawer .wine-info{display:grid;gap:6px;padding:6px 0;font-size:var(--wine-secondary)}
 .wine-info .grapes{min-width:0;min-height:36px}
 .wine-info .grapes ha-icon{color:var(--secondary-text-color)}
 .serving>.line{flex-wrap:wrap}
@@ -412,9 +424,10 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
 @container(max-width:649px){
   .plan-actions{justify-content:space-between;gap:0}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .grid .step{margin:0 3px;padding-block:5px}
+  .grid .step{margin:0;padding-block:1px}
+  .grid .step small,.grid .meta small{font-size:12px}
+  .grid .step strong{font-size:16px}
   .grid .area{font-size:12px}
-  .grid .meta small{font-size:11px}
   .summary strong{display:-webkit-box;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .grid .summary,.meta{padding-inline:4px}
   .grid .step{font-size:13px}
@@ -438,7 +451,9 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
 @container(max-width:379px){
   .list{--stock-width:106px}
   .legend{font-size:12px}
-  .step ha-icon-button{--ha-icon-button-size:34px}
+  .step ha-icon-button{--ha-icon-button-size:36px}
+  .step ha-icon-button::before{inset:2px}
+  .grid .meta small{font-size:11px}
   .grid .badge{letter-spacing:-.15px}
   .grid .badge ha-icon{display:none}
   .rating{font-size:11px;gap:1px}
@@ -449,7 +464,7 @@ ha-expansion-panel > * { --input-fill-color: var(--wine-field-fill); }
 }
 
 @container(max-width:349px){
-  .drawer footer{padding:8px;gap:4px}
+  .drawer footer{margin-inline:8px;gap:4px}
   .drawer footer ha-icon[slot=start]{display:none}
   .toolbar .views{width:112px}
   .occupation strong{font-size:14px}

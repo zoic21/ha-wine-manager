@@ -108,7 +108,7 @@ export function showDrawer(p, id, card, title = "Fiche du vin") {
 function detailHeader(p, id, close) {
   const header = label(p.data.wines[id], true);
   const back = p.page.render === inventory ? "Retour à la cave" : "Retour aux résultats";
-  header.prepend(iconButton(back, "arrow-left", close));
+  header.prepend(iconButton(back, "close", close));
   if (p.admin) {
     header.append(iconButton("Modifier le vin", "pencil-outline", () => {
       close();

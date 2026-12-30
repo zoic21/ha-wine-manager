@@ -2,13 +2,13 @@
 .report{display:block;min-width:0;padding:20px;box-sizing:border-box;overflow-wrap:anywhere}
 .report-title,.report-filter,.report-pages,.balance{flex-wrap:wrap}
 .report-title{margin-bottom:16px;min-height:40px}
-.report-title h2{margin:0;font-size:18px;letter-spacing:-.3px}
+.report-title h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.2px}
 .report ha-control-select{font-size:13px;width:144px;--control-select-thickness:40px;--control-select-background:var(--primary-color);--control-select-background-opacity:.09}
 .report ha-button{--ha-button-border-radius:11px;--ha-button-height:38px}
 .no-report{margin:28px auto;text-align:center}
 .wine-row{--ha-row-item-padding-inline:0;--ha-row-item-gap:12px}
-.wine-row::part(headline){font-size:14px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.wine-row::part(supporting-text){margin-top:3px;font-size:13px}
+.wine-row::part(headline){font-size:var(--signature-name-font-size,14px);font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wine-row::part(supporting-text){margin-top:3px;font-size:var(--wine-secondary)}
 .wine-row .cover{flex:none;width:48px;aspect-ratio:.96;border-radius:10px}
 .wine-row>ha-icon{color:var(--secondary-text-color);--mdc-icon-size:18px}
 .gain,.loss{box-sizing:border-box;min-width:42px;text-align:center;border-radius:10px;padding:5px 8px;line-height:1.4;
@@ -20,7 +20,7 @@
 .stats,.journal{--flow-in:color-mix(in srgb,#119b7e 75%,var(--primary-text-color));
   --flow-out:color-mix(in srgb,#d42c60 72%,var(--primary-text-color));font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;container-type:inline-size}
-.stats .report{padding:10px 17px;border-radius:20px;container-type:inline-size}
+.stats .report{padding:10px 17px;container-type:inline-size}
 .stats .report-title{margin:0 0 6px;gap:4px}
 .stats .report-title h2>span,.projection-info,.metric span,.maturity span,.deadlines span:last-child{display:flex;align-items:center;gap:4px}
 .stats .report-title ha-icon-button{--ha-icon-button-size:32px;--mdc-icon-size:16px;color:var(--secondary-text-color)}
@@ -109,10 +109,10 @@
 .breakdown button+button{border-top:1px solid var(--divider-color)}
 .breakdown ha-icon{color:var(--secondary-text-color)}
 .breakdown strong,.breakdown small{text-align:right}
-.report-details>.line{padding:8px 8px 8px 18px;overflow-wrap:anywhere}
-.report-details h2{margin:0;font-size:18px}
-.report-details .scroll{padding:0 18px 12px}
-.report-details .scroll>small{display:block;font-size:13px;margin:0 0 10px}
+.report-details ha-dialog-header{flex:none;--ha-dialog-header-white-space:normal;--ha-dialog-header-title-height:auto}
+.report-details h2{margin:0;overflow-wrap:anywhere}
+.report-details .scroll{padding:var(--drawer-padding);border-radius:0}
+.report-details .scroll>small{display:block;margin:0 0 10px}
 .report-details .wine-row,.rack-usage .line{border-top:1px solid var(--divider-color);padding:7px 0}
 .report-details .wine-row{--ha-row-item-padding-block:3px}
 .report-details .wine-row .cover{width:40px;aspect-ratio:.86;border-radius:7px}
@@ -190,7 +190,7 @@
 }
 
 /* History uses one scale for both directions, including when a filter dims one half. */
-.journal-header{padding:10px 16px 9px;border-radius:20px;
+.journal-header{padding:10px 16px 9px;
   background:radial-gradient(ellipse at 82% 100%,color-mix(in srgb,var(--flow-out) 5%,transparent),transparent 75%),var(--card-background-color)}
 .journal-header .report-title{margin:0 0 4px;gap:4px}
 .journal-dates{display:flex;align-items:center;gap:3px;margin-left:auto;--ha-icon-button-size:36px;--mdc-icon-size:18px}
@@ -223,7 +223,7 @@
   border-radius:50%;background:var(--primary-color);box-shadow:0 0 0 2px var(--card-background-color)}
 .journal .report-filter{margin:10px 2px;font-size:13px;color:var(--secondary-text-color)}
 .journal .report-filter ha-control-select{width:218px}
-.journal-list{border-radius:15px;padding:0 15px}
+.journal-list{padding:0 15px}
 .journal-row{display:flex;align-items:center}
 .journal-row+.journal-row{border-top:1px solid var(--divider-color)}
 .journal-row .movement{flex:1;min-width:0;--ha-row-item-padding-block:10px}

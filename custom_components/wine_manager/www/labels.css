@@ -66,8 +66,8 @@
 .wine-detail .appellation { font-size:15px;text-wrap:balance; }
 .wine-detail .origin { opacity:.82;font-size:13px;text-wrap:balance; }
 .wine-detail .origin .dot { margin-right:6px; }
-.wine-detail .cover ha-icon-button { position:absolute;top:12px;left:12px;z-index:1;color:var(--ink); }
-.wine-detail .cover ha-icon-button:last-child { left:auto;right:12px; }
+.wine-detail .cover ha-icon-button { position:absolute;top:8px;left:8px;z-index:1;color:var(--ink);--ha-icon-button-size:44px; }
+.wine-detail .cover ha-icon-button:last-child { left:auto;right:8px; }
 :host([monogram]) .wine-detail .cover ha-icon-button { color:#fff6dc; }
 :host([monogram]) .wine-detail .paper {
   background:radial-gradient(ellipse at 38% -50%,#ffffff24,transparent 58%,#0004),var(--velvet);
@@ -86,7 +86,7 @@
 }
 
 .grid .cover {
-  --label-radius:var(--ha-card-border-radius,var(--ha-border-radius-lg,12px));
+  --label-radius:max(0px,var(--wine-card-radius) - 6px);
   --frame-radius:max(3cqw,var(--label-radius) - 2.5cqw);
   border-radius:var(--label-radius);
 }

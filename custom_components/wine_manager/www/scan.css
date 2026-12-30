@@ -77,11 +77,9 @@ ha-expansion-panel[hidden] { display: none; }
 .scan-stock div { text-align: center; }
 .scan-stock div + div { border-left: 1px solid var(--divider-color); }
 .scan-stock span { grid-column: 1/-1; text-align: center; padding-top: 10px; border-top: 1px solid var(--divider-color); }
-.scan-receipt { margin: 8px 12px; padding: 4px 10px; background: color-mix(in srgb, var(--success-color) 12%, var(--card-background-color)); }
+.scan-receipt { margin: 8px var(--drawer-padding); padding: 4px 10px; background: color-mix(in srgb, var(--success-color) 12%, var(--card-background-color)); }
 .scan-receipt ha-icon {color: var(--success-color);}
 .scan-receipt span { flex: 1; }
-.drawer footer.scan-next { flex-wrap: wrap; }
-.scan-next ha-button:last-child { flex: 2; }
 .scan-fields[hidden], .scan-known[hidden], .scan-stock[hidden], ha-dialog ha-button[hidden] { display: none; }
 @container (max-width: 385px) {
   .scan-fields.attributes { gap: 10px 6px; }

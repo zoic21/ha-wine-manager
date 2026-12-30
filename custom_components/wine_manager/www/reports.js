@@ -437,8 +437,11 @@ function totals(wines) {
 function reportDrawer(p, title, summary, content, action) {
   p.drawer?.close();
   const close = iconButton("Fermer", "close", () => p.drawer.close());
+  close.slot = "navigationIcon";
+  const header = el("ha-dialog-header", {}, close, el("h2", { slot: "title" }, title));
+  header.setAttribute("show-border", "");
   const card = el("ha-card", { className: "drawer report-details" },
-    el("div", { className: "line" }, el("h2", {}, title), close),
+    header,
     el("div", { className: "scroll" }, el("small", {}, summary), content));
   if (action) card.append(el("footer", {}, action));
   showDrawer(p, null, card, title);

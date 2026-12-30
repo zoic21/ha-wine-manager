@@ -340,7 +340,7 @@ Le violet prune identifie l’onglet actif, les actions et les sélections de Wi
 
 Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
 
-Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
+La croix en haut à gauche ferme la fiche ou le détail d’une statistique. Sur mobile, vous pouvez aussi faire glisser le volet vers le bas. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
 
 Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/onde-cave-mobile.webp) · [Fiche en Gravure sur mobile](docs/captures/onde-fiche-mobile.webp) · [Fiche en Monogramme sur ordinateur](docs/captures/volet-ordinateur.webp)
 

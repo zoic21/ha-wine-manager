@@ -64,6 +64,23 @@ async def test_panel_accent_follows_theme(wine_server, page):
     hass, entry, url = wine_server
     await example(entry.runtime_data)
     panel = await open_panel(page, hass, url)
+    await panel.evaluate("""p => {
+        p.style.setProperty("--signature-card-border-radius", "24px");
+        p.style.setProperty("--signature-card-border-color", "rgb(80, 72, 92)");
+        p.style.setProperty("--signature-card-box-shadow", "none");
+        p.style.setProperty("--signature-icon-border-radius", "9px");
+    }""")
+    tile = panel.locator(".grid .wine").first
+    await expect(tile).to_have_css("border-radius", "24px")
+    await expect(tile).to_have_css("border-color", "rgb(80, 72, 92)")
+    await expect(tile).to_have_css("box-shadow", "none")
+    await expect(tile.locator(".cover")).to_have_css("border-radius", "18px")
+    await expect(tile.locator(".step small")).to_be_visible()
+    assert await tile.locator(".step ha-icon-button").evaluate_all("""buttons =>
+        buttons.length === 2 && buttons.every(b =>
+            getComputedStyle(b, "::before").borderRadius === "9px" &&
+            b.offsetWidth >= 44 && b.offsetHeight >= 44)
+    """)
     await panel.get_by_role("button", name="Réglages").click()
     dialog = panel.locator(".settings-dialog")
     await dialog.get_by_role("radio", name="Liste").click()
@@ -87,6 +104,7 @@ async def test_panel_accent_follows_theme(wine_server, page):
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)
     await panel.get_by_role("link", name="Statistiques").click()
+    await expect(panel.locator(".evolution")).to_have_css("border-radius", "24px")
     await expect(panel.locator(".stock-wave")).to_have_css("stroke", accent)
     await expect(panel.locator(".balance .flow-out")).not_to_have_css("color", accent)
 

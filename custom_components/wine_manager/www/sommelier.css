@@ -1,8 +1,7 @@
 .sommelier{--ha-button-border-radius:12px;--soft:color-mix(in srgb,var(--primary-color) 11%,var(--card-background-color));
   display:grid;gap:20px;line-height:1.45;overflow-wrap:anywhere;--mdc-icon-size:20px}
 .sommelier :is(h2,h3){margin:0;line-height:1.2;letter-spacing:-.4px}
-.sommelier h2{font-size:clamp(21px,3cqw,28px)}
-.sommelier h3{font-size:20px}
+.sommelier h3{font-size:var(--wine-heading)}
 .sommelier ha-icon{flex:none}
 .sommelier .types{display:flex}
 .sommelier .prompts button{gap:6px;min-height:42px}
@@ -54,7 +53,7 @@
 .composer{display:grid;min-width:0;gap:8px}
 .composer>ha-button{justify-self:center}
 .also{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:-12px}
-.pick{border:1px solid var(--divider-color);border-radius:15px;padding:14px;gap:14px;
+.pick{padding:14px;gap:14px;
   background:var(--card-background-color);font-size:16px}
 .pick:hover,.pick:focus-visible{border-color:var(--primary-color)}
 .pick>.cover{width:min(24%,100px);border-radius:9px}
@@ -73,7 +72,7 @@
 .recent ha-icon{--mdc-icon-size:18px}
 .recent [aria-current]{color:var(--primary-color)}
 .recent [aria-current]::part(base){background:var(--soft)}
-.chat-head{position:sticky;top:0;z-index:1;background:var(--card-background-color);border-radius:16px 16px 0 0;padding:8px 14px;border-bottom:1px solid var(--divider-color)}
+.chat-head{position:sticky;top:0;z-index:1;background:var(--card-background-color);border-radius:var(--wine-card-radius) var(--wine-card-radius) 0 0;padding:8px 14px;border-bottom:1px solid var(--divider-color)}
 .chat-head ha-icon-button{display:none}
 .chat-head ha-button{margin-right:auto}
 .conversation{padding:20px;gap:24px;font-size:16px}
@@ -82,7 +81,7 @@
 .question{justify-self:end;padding:12px 18px;max-width:85%;border-radius:18px 18px 4px 18px;background:var(--soft)}
 .agent{gap:10px}
 .agent ha-icon{width:34px;height:34px;display:grid;place-items:center;background:var(--wine-fill);color:var(--text-primary-color);border-radius:50%}
-.chat-body .composer{position:sticky;bottom:0;z-index:1;padding:10px 20px 20px;background:var(--card-background-color);border-radius:0 0 16px 16px}
+.chat-body .composer{position:sticky;bottom:0;z-index:1;padding:10px 20px 20px;background:var(--card-background-color);border-radius:0 0 var(--wine-card-radius) var(--wine-card-radius)}
 @container(max-width:900px){
   .sommelier{gap:14px}
   .chat{display:block}

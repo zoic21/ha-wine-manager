@@ -86,6 +86,9 @@ async def test_long_labels_and_large_stock(wine_server):
         await panel.locator(".groups ha-dropdown").get_by_role("button").click()
         await page.get_by_role("menuitem", name="Par région").click()
         await expect(panel.locator(".breakdown")).to_contain_text(wine["region"])
+        # A region under the pointer shows its subtotal in the ring, even on a
+        # touch-enabled browser. Check the whole stock outside the legend.
+        await page.mouse.move(0, 0)
         await check_width(panel)
         await change(cellar, "rack", name="Réserve")
         await change(
