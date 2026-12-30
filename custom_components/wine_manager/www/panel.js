@@ -17,6 +17,7 @@ import {
   rackName,
   shelfName,
   pageSize,
+  compactGrid,
   results,
   colors,
   periods,
@@ -163,6 +164,7 @@ class WineManagerPanel extends HTMLElement {
     this.data = snapshot;
     const year = snapshot.year ?? new Date().getFullYear();
     if (year !== this.year) {
+      delete this.filters.endYear;
       this.year = year;
       this.drawer?.refreshWindow();
     }
@@ -219,7 +221,8 @@ class WineManagerPanel extends HTMLElement {
       this.layout,
     );
     this.resize = new ResizeObserver(() => {
-      if (this.results?.isConnected && this.limit !== pageSize(this)) results(this);
+      if (this.results?.isConnected && (this.limit !== pageSize(this) || this.compactGrid !== compactGrid(this)))
+        results(this);
     });
     this.renderPage();
   }
@@ -447,6 +450,7 @@ class WineManagerPanel extends HTMLElement {
     this.submit(box, "Appliquer", (data) => {
       box.dialog.open = false;
       const filters = {
+        endYear: data.period === (this.filters.period || "Toutes les périodes") ? this.filters.endYear : null,
         incomplete: data.incomplete,
         color: colors.includes(data.color) ? data.color : "",
         period: periods.includes(data.period) ? data.period : "",

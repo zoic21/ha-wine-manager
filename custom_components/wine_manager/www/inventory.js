@@ -122,6 +122,133 @@ export function maturityCounts(wines, currentYear) {
   return counts;
 }
 
+// Both waves share the same rounded strokes. Only the overview encodes quantities.
+export function wave(size, sample) {
+  const bars = el("span", { className: "wave", ariaHidden: "true" });
+  for (let i = 0; i < size; i++) {
+    const [height, offset] = sample(i / (size - 1));
+    const stroke = el("span");
+    if (height) {
+      stroke.style.height = height + "%";
+      stroke.style.top = offset + "%";
+    }
+    bars.append(stroke);
+  }
+  return bars;
+}
+
+// Fold the two tails into the first and last years. Missing dates stay out.
+function endBucket(w, year) {
+  return w.end && Math.max(year, Math.min(year + 6, w.end));
+}
+
+function showBreakdown(p, years, undated, select) {
+  const { dialog, form } = p.dialog("Fin de garde estimée", "Fermer");
+  const rows = el("div", { className: "year-details" });
+  for (const { year, label, count } of years) {
+    const open = () => {
+      dialog.open = false;
+      select(year);
+    };
+    rows.append(listItem(label, open, icon("calendar-outline"), el("span", {}, bottles(count))));
+  }
+  form.replaceWith(
+    el("p", {}, "Chaque bouteille compte une seule fois, à la dernière année de dégustation indiquée sur sa fiche."),
+    rows,
+    undated ? el("p", {}, "Sans date de fin de garde · " + bottles(undated)) : "",
+  );
+}
+
+function endYears(p, items) {
+  const years = Array.from({ length: 7 }, (_, i) => ({
+    year: p.year + i, label: String(p.year + i), count: 0,
+  }));
+  let undated = 0;
+  for (const [, w] of items) {
+    const n = quantity(w);
+    if (!w.end) {
+      undated += n;
+      continue;
+    }
+    const group = years[endBucket(w, p.year) - p.year];
+    group.count += n;
+    if (w.end < group.year) group.label = "≤ " + group.year;
+    if (w.end > group.year) group.label = group.year + "+";
+  }
+  const peak = years.reduce((a, b) => a.count >= b.count ? a : b);
+  const selected = years.find((group) => group.year === p.filters.endYear);
+  const graph = p.main.querySelector(".end-years");
+  graph.hidden = !peak.count && !selected;
+  if (graph.hidden) return graph.replaceChildren();
+  const select = (year) => {
+    const keyboard = graph.querySelector(":focus-visible");
+    p.filters.endYear = year;
+    p.index = 0;
+    results(p);
+    if (keyboard) graph.querySelector('[data-year="' + (year || selected.year) + '"]')?.focus({ preventScroll: true });
+  };
+  const info = el("button", { onclick: () => showBreakdown(p, years, undated, select) },
+    "Fin de garde ", el("span", {}, "estimée"), icon("information-outline"));
+  const caption = el("span");
+  const jump = el("button", {
+    className: selected ? "peak active" : "peak",
+    ariaLabel: selected ? "Retirer le filtre de fin de garde" : "Voir " + bottles(peak.count) + " · " + peak.label,
+    onclick: () => select(selected ? null : peak.year),
+  }, selected ? "" : icon("trending-up"), caption, selected ? icon("close") : "");
+  const axis = el("div", { className: "years", role: "group", ariaLabel: "Filtrer par fin de garde" });
+  let highlighted;
+  function preview(group = selected) {
+    if (highlighted === group && caption.textContent) return;
+    highlighted = group;
+    const { year, label, count } = group || peak;
+    caption.textContent = bottles(count) + (label === String(year) ? " en " : " · ") + label;
+    axis.classList.toggle("highlight", !!group);
+    years.forEach((g, i) => axis.children[i].classList.toggle("chosen", group === g));
+  }
+  years.forEach((group, i) => {
+    const { year, label, count } = group;
+    const bars = wave(p.clientWidth < 800 ? 7 : 11, (x) => {
+      if (!count) return [0, 0];
+      const neighbor = years[i + (x < .5 ? -1 : 1)]?.count || 0;
+      const edge = Math.min(count, neighbor) * .72;
+      const value = edge + (count - edge) * (.2 + .8 * Math.sin(Math.PI * x));
+      return [4 + 80 * value / peak.count, 6 * Math.sin((i + x) * 2.4)];
+    });
+    const tick = el("button", {
+      ariaLabel: "Fin de garde " + label + ", " + bottles(count),
+      ariaPressed: String(selected === group),
+      onclick: () => select(selected === group ? null : year),
+    }, bars, label);
+    tick.dataset.year = year;
+    axis.append(tick);
+  });
+  // Keep the grid still while scrubbing. A simple tap or keyboard press uses click.
+  let start;
+  const at = (event) => {
+    const rect = axis.getBoundingClientRect();
+    return years[Math.max(0, Math.min(6, Math.floor(7 * (event.clientX - rect.left) / rect.width)))];
+  };
+  axis.onpointerdown = (event) => {
+    if (event.isPrimary && event.button === 0) start = event.clientX;
+  };
+  axis.onpointermove = (event) => {
+    if (!event.isPrimary) return;
+    if (start != null && Math.abs(event.clientX - start) > 6 && event.buttons)
+      axis.setPointerCapture(event.pointerId);
+    preview(at(event));
+  };
+  axis.onpointerup = (event) => {
+    start = null;
+    if (axis.hasPointerCapture(event.pointerId)) select(at(event).year);
+  };
+  axis.onpointercancel = axis.onpointerleave = () => {
+    start = null;
+    preview();
+  };
+  graph.replaceChildren(el("div", { className: "line" }, info, jump), axis);
+  preview();
+}
+
 export function badge(w, currentYear) {
   const m = maturity(w, currentYear);
   return el("span", { className: "badge stage" + m }, maturityIcons[m] ? icon(maturityIcons[m]) : "", periods[m]);
@@ -196,6 +323,7 @@ function card(p, [id, w]) {
   item.dataset.id = id;
   const cover = label(w);
   cover.toggleAttribute("data-multiple", locations.length > 1);
+  const list = p.view === "list";
   const face = el(
     "button",
     { className: "face", ariaLabel: "Fiche de " + description(w), onclick: () => p.details(id) },
@@ -203,8 +331,13 @@ function card(p, [id, w]) {
     el(
       "span",
       { className: "summary" },
-      el("span", { className: "line" }, el("strong", {}, w.producer || w.wine), el("small", {}, w.vintage || "NM")),
-      el("span", { className: "area" }, dot(w.color), join(size, w.producer && w.wine, w.area || w.color)),
+      list || p.filters.incomplete
+        ? el("span", { className: "line" }, el("strong", {}, w.producer || w.wine), el("small", {}, w.vintage || "NM"))
+        : "",
+      el("span", { className: "origin-line" },
+        el("span", { className: "area" }, dot(w.color), join(size, list && w.producer && w.wine, w.area || w.color)),
+        list ? "" : rating(w),
+      ),
       el(
         "span",
         { className: "mobile-meta" },
@@ -239,8 +372,9 @@ function card(p, [id, w]) {
     ),
   );
   if (p.admin) step.append(iconButton("Ajouter une bouteille de " + name, "plus", () => p.quick(id, "add")));
-  const meta = el("div", { className: "meta" }, badge(w, p.year), rating(w));
-  if (p.view === "list") {
+  const dates = w.start && w.end ? w.start + "–" + w.end : w.start ? "Dès " + w.start : w.end ? "Fin " + w.end : "";
+  const meta = el("div", { className: "meta" }, badge(w, p.year), list ? rating(w) : el("small", {}, dates));
+  if (list) {
     face.append(el("span", { className: "vintage" }, w.vintage || "NM"));
     if (w.rating == null) meta.append(el("span", { className: "unrated", title: "Sans note" }, "—"));
   }
@@ -280,9 +414,11 @@ const pageChoices = {
 };
 const sizeKey = (p) => "wine-manager." + p.view + "-size." + p._hass.user.id;
 
+export const compactGrid = (p) => p.view === "grid" && p.clientWidth < 650;
+
 function autoSize(p) {
   if (p.view === "list") return p.clientWidth < 650 ? 5 : 10;
-  return p.clientWidth < 650 ? 4 : p.clientWidth < 950 ? 6 : 8;
+  return compactGrid(p) ? 4 : p.clientWidth < 950 ? 6 : 8;
 }
 
 function savedSize(p) {
@@ -317,6 +453,7 @@ function pageSizeMenu(p) {
     trigger.updateComplete.then(() => trigger.focus({ preventScroll: true }));
   }, "Par page : " + size);
   dropdown.className = "list-options";
+  if (compactGrid(p)) dropdown.firstChild.appearance = "plain";
   // With a fixed page size, resizing doesn't rebuild the menu.
   dropdown.addEventListener("wa-show", () => {
     dropdown.querySelector("ha-dropdown-item").textContent = automatic();
@@ -409,20 +546,29 @@ export function results(p) {
   const matchesSearch = searchWines(p.data.wines, p.search, f);
   // The maturity shortcuts narrow the results, but keep the other totals visible.
   const counts = maturityCounts(matchesSearch, p.year);
-  p.main.querySelectorAll(".totals strong").forEach((counter, i) => {
-    counter.textContent = String(counts[i]);
-  });
   const period = periods.indexOf(f.period || periods[0]);
-  const items = period ? matchesSearch.filter(([, w]) => maturity(w, p.year) === period) : matchesSearch;
+  p.main.querySelectorAll(".totals button").forEach((counter, i) => {
+    const active = i === period && (i !== 0 || !f.endYear);
+    counter.querySelector("strong").textContent = String(counts[i]);
+    counter.classList.toggle("selected", active);
+    counter.ariaPressed = String(active);
+  });
+  const matching = period ? matchesSearch.filter(([, w]) => maturity(w, p.year) === period) : matchesSearch;
+  // Keep the entire distribution available to switch years before paginating.
+  endYears(p, matching);
+  const items = f.endYear ? matching.filter(([, w]) => endBucket(w, p.year) === f.endYear) : matching;
+  const total = f.endYear ? items.reduce((sum, [, w]) => sum + quantity(w), 0) : counts[period];
   sortWines(p, items);
   const limit = pageSize(p);
-  const options = p.main.querySelector(".list-options");
-  if (options?.dataset.view !== p.view || limit !== p.limit || options.dataset.size !== p.pageSizes[p.view]) {
+  let options = p.main.querySelector(".list-options");
+  if (options?.dataset.view !== p.view || p.compactGrid !== compactGrid(p) ||
+      limit !== p.limit || options.dataset.size !== p.pageSizes[p.view]) {
     options?.remove();
-    const dropdown = pageSizeMenu(p);
-    dropdown.dataset.view = p.view;
-    dropdown.dataset.size = p.pageSizes[p.view];
-    p.main.querySelector(".views").before(dropdown);
+    p.compactGrid = compactGrid(p);
+    options = pageSizeMenu(p);
+    options.dataset.view = p.view;
+    options.dataset.size = p.pageSizes[p.view];
+    if (!p.compactGrid) p.main.querySelector(".views").before(options);
   }
   // Keep the first wine of the previous page in view when changing page size.
   if (p.index && p.limit !== limit)
@@ -440,11 +586,12 @@ export function results(p) {
         button("Effacer les filtres", () => p.reset()),
       ),
     );
-  showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))), items.length, counts[period]);
+  showWines(p, new Map(items.slice(limit * p.index, limit * (p.index + 1))), items.length, total);
   p.results.querySelector(".pagination")?.remove();
   const footer = el("div", { className: "pagination" });
   if (p.view === "grid")
-    footer.append(el("span", {}, bottles(counts[period]) + " · " + items.length + " référence" + (items.length === 1 ? "" : "s")));
+    footer.append(el("span", {}, bottles(total) + " · " + items.length + " référence" + (items.length === 1 ? "" : "s")));
+  if (p.compactGrid) footer.append(options);
   if (pages > 1) {
     const go = (page) => {
       p.index = page;
@@ -480,23 +627,14 @@ export function inventory(p) {
       const active = (p.filters.period || periods[0]) === text;
       const choose = () => {
         p.filters.period = !i || active ? "" : text;
+        delete p.filters.endYear;
         p.index = 0;
         p.renderPage();
       };
-      totals.append(
-        el(
-          "ha-card",
-          { className: active ? "selected" : "" },
-          el(
-            "button",
-            { onclick: choose, ariaPressed: String(active) },
-            icon(maturityIcons[i]),
-            el("span", {}, el("strong", {}, "0"), text),
-          ),
-        ),
-      );
+      totals.append(el("button", { onclick: choose, ariaPressed: String(active) },
+        el("strong", {}, "0"), text));
     }
-    p.main.append(totals);
+    p.main.append(el("ha-card", { className: "cellar-overview" }, totals, el("div", { className: "end-years", hidden: true })));
   }
   p.measures = el("div", { className: "measures" });
   const bar = el("div", { className: "toolbar" });
@@ -538,7 +676,7 @@ export function inventory(p) {
       results(p);
     });
     const filters = iconButton("Filtrer et trier", "tune", () => p.filterDialog());
-    if (Object.values(p.filters).some(Boolean)) filters.className = "selected";
+    if (Object.entries(p.filters).some(([key, value]) => key !== "endYear" && value)) filters.className = "selected";
     bar.append(types, input, filters);
   }
   const picker = el("ha-control-select", {
@@ -579,6 +717,7 @@ export function inventory(p) {
       () => {
         delete p.filters[key];
         if (key === "order") delete p.filters.reversed;
+        if (key === "period") delete p.filters.endYear;
         p.index = 0;
         p.renderPage();
       },

@@ -37,6 +37,12 @@ En grille et en liste, les quatre compteurs suivent la recherche, le type de vin
 
 Appuyez sur **Priorité**, **À déguster** ou **À garder** pour afficher les vins concernés. Les quatre compteurs restent visibles avec les mêmes valeurs. Le résumé des résultats indique combien de bouteilles correspondent à la maturité choisie. Appuyez sur **En cave** ou sur la maturité déjà sélectionnée pour retrouver les autres vins en conservant votre recherche et vos filtres.
 
+L’onde **Fin de garde estimée** indique combien de bouteilles arrivent en fin de garde chaque année. La première année inclut les échéances dépassées et la dernière regroupe les années suivantes. Une bouteille sans date de fin reste dans la cave et les compteurs. Elle ne contribue pas à l’onde.
+
+Touchez une année ou faites glisser le doigt sur l’onde pour filtrer les vins. Le bouton au-dessus de l’onde sélectionne l’année qui regroupe le plus de bouteilles. Touchez de nouveau l’année sélectionnée ou la croix pour retirer le filtre. Le bouton d’information ouvre le détail des quantités.
+
+Captures de Home Assistant avec une cave fictive · [Ma cave sur mobile](docs/captures/onde-cave-mobile.webp) · [Ma cave sur ordinateur](docs/captures/onde-cave-ordinateur.webp)
+
 ## Compteurs dans Home Assistant
 
 Dans **Paramètres → Appareils et services → Wine Manager**, ouvrez l’appareil **Wine Manager**. Ses quatre capteurs sont disponibles dans les tableaux de bord et les automatisations. Ils comptent les bouteilles de toutes les clayettes, quels que soient la recherche et les filtres du panneau.
@@ -65,7 +71,7 @@ Captures de Home Assistant avec une cave fictive · [Affichage sur mobile](docs/
 
 Après avoir consulté le plan des clayettes, revenez en grille ou en liste pour retrouver votre page. Une nouvelle recherche repart de la première page.
 
-Dans **Ma cave**, en grille ou en liste, ouvrez **Par page** près du sélecteur de vue. La grille propose **4, 8, 12, 24, 48 ou 96** vins et la liste **5, 10, 20, 50 ou 100**. Les deux vues proposent aussi **Tous les vins**. En mode **Auto**, la grille affiche deux rangées de 2, 3 ou 4 vins selon la largeur. Dans ce même mode, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
+Dans **Ma cave**, ouvrez **Par page** sous la grille sur téléphone. En liste ou sur grand écran, ce menu se trouve près du sélecteur de vue. La grille propose **4, 8, 12, 24, 48 ou 96** vins et la liste **5, 10, 20, 50 ou 100**. Les deux vues proposent aussi **Tous les vins**. En mode **Auto**, la grille affiche deux rangées de 2, 3 ou 4 vins selon la largeur. Dans ce même mode, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
 
 Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et la liste mémorisent chacune leur réglage.
 
@@ -120,6 +126,10 @@ Dans **Wine Manager → Réglages → Affichage → Style des étiquettes**, cho
 La grille, la liste, les fiches et le sommelier utilisent les mêmes étiquettes. Le nom du domaine détermine laquelle des huit gravures s’affiche pour toutes ses cuvées et tous ses millésimes. Plusieurs domaines peuvent partager le même dessin. Le monogramme ignore les articles en début de nom. Le rendu est local, sans IA ni création de fichier par vin.
 
 Dans la fiche, l’étiquette occupe toute la largeur de l’en-tête. Le domaine apparaît en grand, suivi de la cuvée si elle est renseignée, puis du millésime. Les cépages apparaissent sous l’étiquette. Faites défiler la fiche pour consulter le profil gustatif, les conseils de service, les accords et vos notes de dégustation. En bas de la fiche, **Déplacer** apparaît à gauche d’**Ouvrir une bouteille** dès que la cave comporte au moins deux clayettes.
+
+Dans **Quand boire ?**, la partie colorée de l’onde représente la période de dégustation indiquée sur la fiche. Le trait vertical repère l’année en cours dans Home Assistant. Si une seule date est connue, la fiche affiche uniquement cette indication.
+
+Captures de Home Assistant avec une cave fictive · [Fiche sur mobile](docs/captures/onde-fiche-mobile.webp) · [Fiche sur ordinateur](docs/captures/onde-fiche-ordinateur.webp)
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 

@@ -3,6 +3,7 @@
 import asyncio
 import os
 from datetime import UTC, datetime
+from functools import partial
 
 import pytest
 import pytest_asyncio
@@ -1861,3 +1862,91 @@ async def test_paris_new_year_in_utc_browser(wine_server, page):
     await expect(panel.locator(".pairing h3")).to_contain_text("Les Terrasses")
     assert cellar.data == before == await cellar.store.async_load()
     await tab.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "light"), (1440, "dark")], indirect=True)
+async def test_end_year_wave(wine_server, page, monkeypatch):
+    """Filter the whole stock before paging, including a split reference."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    key, racks = await example(cellar)
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    monkeypatch.setattr(cellar, "publish", partial(cellar.publish, now))
+    cellar.publish()
+    panel = await open_panel(page, hass, url)
+    years = panel.locator(".years button")
+    peak = panel.locator(".peak")
+    await expect(years).to_have_text(
+        ["2026", "2027", "2028", "2029", "2030", "2031", "2032+"]
+    )
+    await expect(peak).to_have_text("11 bouteilles · 2032+")
+    await expect(panel.locator(".grid .wave")).to_have_count(0)
+    if page.viewport_size["width"] < 600:
+        await years.nth(5).tap()
+    else:
+        await years.nth(5).press("Enter")
+        await expect(years.nth(5)).to_be_focused()
+    await expect(years.nth(5)).to_have_attribute("aria-pressed", "true")
+    await expect(panel.locator(".wine")).to_have_count(2)
+    await expect(panel.locator(".pagination")).to_contain_text(
+        "9 bouteilles · 2 références"
+    )
+    await expect(panel.locator(".totals strong")).to_have_text(["32", "4", "20", "8"])
+    await panel.locator(".face").first.click()
+    scale = panel.locator(".aging .scale")
+    await expect(scale.locator(".wave")).to_be_visible()
+    await expect(scale.locator("time")).to_have_text(["2025", "2031"])
+    await expect(scale.locator("i")).to_have_attribute("data-year", "2026")
+    assert await scale.locator("i").evaluate(
+        "el => getComputedStyle(el, '::before').whiteSpace === 'nowrap'"
+    )
+    await page.keyboard.press("Escape")
+    await expect(panel.locator(".drawer")).to_have_count(0)
+    await change(cellar, "drink", id=key, rack=racks[1], quantity=1)
+    await expect(peak).to_have_text("8 bouteilles en 2031")
+    await panel.get_by_role("radio", name="Liste").click()
+    await expect(panel.locator(".legend")).to_contain_text("8 bouteilles")
+    await peak.click()
+    await expect(panel.locator(".legend")).to_contain_text("31 bouteilles")
+    await peak.click()
+    await expect(panel.locator(".legend")).to_contain_text("11 bouteilles")
+    await expect(panel.locator(".wine")).to_have_count(3)
+    await panel.locator(".totals button").nth(1).click()
+    await expect(peak).to_have_text("4 bouteilles en 2026")
+    await peak.click()
+    await panel.locator("main > ha-button").filter(has_text="Priorité").click()
+    await expect(peak).to_have_text("11 bouteilles · 2032+")
+    await check_width(panel)
+
+
+@pytest.mark.asyncio
+async def test_partial_drinking_windows(wine_server, page):
+    """Include older deadlines and leave undated stock out of the wave."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=dict(WINE, start=2025, end=2025), quantity=2)
+    undated = dict(WINE, wine="Sans échéance")
+    del undated["end"]
+    (rack,) = cellar.data["racks"]
+    await change(cellar, "create", wine=undated, rack=rack, quantity=1)
+    cellar.publish(datetime(2026, 12, 30, tzinfo=UTC))
+    panel = await open_panel(page, hass, url)
+    await expect(panel.locator(".totals strong").first).to_have_text("3")
+    await expect(panel.locator(".peak")).to_have_text("2 bouteilles · ≤ 2026")
+    await panel.locator(".end-years .line button").first.click()
+    dialog = panel.locator(".wine-dialog")
+    await expect(dialog).to_contain_text("Sans date de fin de garde · 1 bouteille")
+    await dialog.locator(".year-details ha-list-item-button").first.click()
+    await expect(panel.locator(".wine")).to_have_count(1)
+    await panel.locator(".face").click()
+    await expect(panel.locator(".aging .dates")).to_have_text("2025")
+    await expect(panel.locator(".aging .wave")).to_be_visible()
+    await page.keyboard.press("Escape")
+    await panel.locator(".years button").first.tap()
+    await expect(panel.locator(".wine")).to_have_count(2)
+    await panel.get_by_role("searchbox", name="Rechercher un vin").fill("sans echeance")
+    await expect(panel.locator(".end-years")).to_be_hidden()
+    await panel.locator(".face").click()
+    await expect(panel.locator(".aging .dates")).to_have_text("À partir de 2025")
+    await expect(panel.locator(".aging .wave")).to_have_count(0)

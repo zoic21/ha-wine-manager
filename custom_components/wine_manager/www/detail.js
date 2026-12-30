@@ -11,6 +11,9 @@ import {
   quantity,
   missingFields,
   badge,
+  colors,
+  tint,
+  wave,
   tasteProfile,
 } from "./inventory.js";
 
@@ -174,29 +177,44 @@ function wineStock(p, id, count, close) {
 }
 
 function drinkingWindow(w, year) {
-  const range = el("section", { className: "aging" }, el("div", { className: "line" }, el("strong", {}, "Garde estimée"), badge(w, year)));
-  if (w.start && w.end) {
-    const first = Math.min(w.vintage || w.start - 1, w.start - 1, year);
-    const last = Math.max(w.end + 1, year);
-    const pct = (y) => (100 * (y - first)) / (last - first) + "%";
-    const fraction = (w.end - w.start) / (last - first);
-    const band = el("span");
-    band.style.left = pct(w.start);
-    band.style.width = 100 * fraction + "%";
-    const now = el("i");
-    now.dataset.year = year;
-    now.style.left = pct(year);
-    const scale = el("div", { className: "scale" }, band, now);
-    // Keep both years readable when the drinking window is very short.
-    if (fraction < 0.2) {
-      range.append(scale, el("span", { className: "dates" }, w.start === w.end ? w.start : w.start + " – " + w.end));
-    } else {
-      band.append(el("time", {}, w.start), el("time", {}, w.end));
-      range.append(scale);
+  const range = el("section", { className: "aging" },
+    el("div", { className: "line" }, el("strong", {}, "Quand boire ?"), badge(w, year)));
+  if (!w.start || !w.end) {
+    if (w.start || w.end)
+      range.append(el("span", { className: "dates" }, w.start ? "À partir de " + w.start : "Jusqu’en " + w.end));
+    return range;
+  }
+
+  // Include today even when the wine's entire window is in the past or future.
+  const low = Math.min(w.start, year), high = Math.max(w.end, year);
+  const pad = Math.max(1, (high - low) * .16);
+  const span = high - low + 2 * pad;
+  const x = (date) => (date - low + pad) / span;
+  const start = x(w.start), end = x(w.end), current = x(year);
+  const bars = wave(61, (u) => {
+    // At least one stroke for a single year or a narrow window.
+    if (u < start - 1 / 120 || u > end + 1 / 120) return [0, 0];
+    const f = start === end ? .5 : Math.min(1, Math.max(0, (u - start) / (end - start)));
+    const phase = Math.PI * f;
+    return [45 + 32 * Math.sin(phase) + 10 * Math.sin(phase * 4 + .26), 8 * Math.sin(phase * 2.15)];
+  });
+  const now = el("i", { ariaHidden: "true" });
+  now.dataset.year = year;
+  now.style.left = 100 * current + "%";
+  const scale = el("div", {
+    className: "scale", role: "img",
+    ariaLabel: "Dégustation estimée de " + w.start + " à " + w.end + ". Année actuelle " + year,
+  }, bars, now);
+  scale.style.setProperty("--wine-color", tint[colors.indexOf(w.color)] || tint[0]);
+  range.append(scale);
+  if (end - start < .2) {
+    range.append(el("span", { className: "dates" }, w.start === w.end ? w.start : w.start + " – " + w.end));
+  } else {
+    for (const date of [w.start, w.end]) {
+      const label = el("time", {}, date);
+      label.style.left = 100 * x(date) + "%";
+      scale.append(label);
     }
-  } else if (w.start || w.end) {
-    const dates = w.start ? "À partir de " + w.start : "Jusqu’en " + w.end;
-    range.append(el("span", { className: "dates" }, dates));
   }
   return range;
 }
@@ -233,9 +251,10 @@ export function detail(p, id, receipt) {
   const card = el(
     "ha-card", { className: "drawer" },
     el("div", { className: "scroll" },
-      detailHeader(p, id, close), wineInfo(p, w), wineStock(p, id, count, close),
+      detailHeader(p, id, close), wineInfo(p, w), drinkingWindow(w, p.year),
+      wineStock(p, id, count, close),
       w.remark ? el("section", {}, el("strong", {}, fields.remark), el("div", {}, w.remark)) : "",
-      drinkingWindow(w, p.year), tasteProfile(w), wineService(w), note,
+      tasteProfile(w), wineService(w), note,
     ),
   );
   if (receipt) {
