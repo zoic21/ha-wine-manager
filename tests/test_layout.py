@@ -83,7 +83,7 @@ async def test_long_labels_and_large_stock(wine_server):
         await expect(panel.locator(".movement")).to_contain_text("+100000")
         await check_width(panel)
         await panel.get_by_role("link", name="Statistiques").click()
-        await panel.locator(".groups").get_by_role("button").click()
+        await panel.locator(".groups ha-dropdown").get_by_role("button").click()
         await page.get_by_role("menuitem", name="Par région").click()
         await expect(panel.locator(".breakdown")).to_contain_text(wine["region"])
         await check_width(panel)

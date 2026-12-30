@@ -53,36 +53,36 @@
 :is(:host([monogram]) :where(.cover:not(.engraving)), .cover.monogram) .paper small { color:#ffe8b1;font-family:inherit; }
 
 /* On the wine sheet the label is the heading. Only its ornament has a fixed size. */
-.drawer .cover { container-type:inline-size;aspect-ratio:auto; }
-.drawer .paper { position:relative;padding:18px 20px 21px;gap:4px;line-height:1.35; }
-.drawer .paper::after { inset:7px;border-radius:12px 12px 0 0;pointer-events:none; }
-.drawer .paper::before { width:min(196px,100% - 78px); }
-.drawer .paper b,.drawer .paper em { display:block;overflow:visible; }
-.drawer .paper b { font-size:clamp(32px,9cqw,40px); }
-.drawer .long-name .paper b { font-size:clamp(24px,7cqw,32px); }
-.drawer .paper em { font-size:clamp(19px,5cqw,24px); }
-.drawer .cover .paper small { font:19px/1 WineEstate,Georgia,serif;letter-spacing:.16em;margin-bottom:5px; }
-.drawer .paper small::before,.drawer .paper small::after { width:2.2em; }
-.drawer .appellation { font-size:15px;text-wrap:balance; }
-.drawer .origin { opacity:.82;font-size:13px;text-wrap:balance; }
-.drawer .origin .dot { margin-right:6px; }
-.drawer .cover ha-icon-button { position:absolute;top:12px;left:12px;z-index:1;color:var(--ink); }
-.drawer .cover ha-icon-button:last-child { left:auto;right:12px; }
-:host([monogram]) .drawer .cover ha-icon-button { color:#fff6dc; }
-:host([monogram]) .drawer .paper {
+.wine-detail .cover { container-type:inline-size;aspect-ratio:auto; }
+.wine-detail .paper { position:relative;padding:18px 20px 21px;gap:4px;line-height:1.35; }
+.wine-detail .paper::after { inset:7px;border-radius:12px 12px 0 0;pointer-events:none; }
+.wine-detail .paper::before { width:min(196px,100% - 78px); }
+.wine-detail .paper b,.wine-detail .paper em { display:block;overflow:visible; }
+.wine-detail .paper b { font-size:clamp(32px,9cqw,40px); }
+.wine-detail .long-name .paper b { font-size:clamp(24px,7cqw,32px); }
+.wine-detail .paper em { font-size:clamp(19px,5cqw,24px); }
+.wine-detail .cover .paper small { font:19px/1 WineEstate,Georgia,serif;letter-spacing:.16em;margin-bottom:5px; }
+.wine-detail .paper small::before,.wine-detail .paper small::after { width:2.2em; }
+.wine-detail .appellation { font-size:15px;text-wrap:balance; }
+.wine-detail .origin { opacity:.82;font-size:13px;text-wrap:balance; }
+.wine-detail .origin .dot { margin-right:6px; }
+.wine-detail .cover ha-icon-button { position:absolute;top:12px;left:12px;z-index:1;color:var(--ink); }
+.wine-detail .cover ha-icon-button:last-child { left:auto;right:12px; }
+:host([monogram]) .wine-detail .cover ha-icon-button { color:#fff6dc; }
+:host([monogram]) .wine-detail .paper {
   background:radial-gradient(ellipse at 38% -50%,#ffffff24,transparent 58%,#0004),var(--velvet);
 }
-:host([monogram]) .drawer .cover::after {
+:host([monogram]) .wine-detail .cover::after {
   content:"";position:absolute;inset:0;pointer-events:none;
   background:repeating-radial-gradient(ellipse 138% 157% at 50% 70%,transparent 0 4px,#ffda971c 4.5px 5px);
   mask:linear-gradient(90deg,black,transparent 30% 70%,black);
 }
-:host([monogram]) .drawer .origin .dot { filter:brightness(1.6); }
-:host([monogram]) .drawer .paper::before { width:96px;font-size:28px; }
+:host([monogram]) .wine-detail .origin .dot { filter:brightness(1.6); }
+:host([monogram]) .wine-detail .paper::before { width:96px;font-size:28px; }
 @container (max-width:405px) {
-  .drawer .paper { padding:16px 15px 20px; }
-  .drawer .appellation { font-size:14px; }
-  .drawer .origin { font-size:12.5px; }
+  .wine-detail .paper { padding:16px 15px 20px; }
+  .wine-detail .appellation { font-size:14px; }
+  .wine-detail .origin { font-size:12.5px; }
 }
 
 .grid .cover {

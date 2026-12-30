@@ -148,7 +148,10 @@ class WineManagerPanel extends HTMLElement {
 
   updateInventory(snapshot) {
     // An unrelated movement must not interrupt someone's search or open wine.
-    if (this.drawer) {
+    if (this.drawer && this.drawer.id == null) {
+      // A report lists several wines and shelves from a single snapshot.
+      if (snapshot.revision !== this.data.revision || snapshot.year !== this.data.year) this.drawer.close();
+    } else if (this.drawer) {
       const { id, card, close } = this.drawer;
       const wine = this.data.wines[id];
       const renamed = Object.keys(wine.stock).some(
@@ -166,7 +169,7 @@ class WineManagerPanel extends HTMLElement {
     if (year !== this.year) {
       delete this.filters.endYear;
       this.year = year;
-      this.drawer?.refreshWindow();
+      this.drawer?.refreshWindow?.();
     }
     if (changed) this.drawer?.refreshTastings?.();
     this.shelfOrder = snapshot.cabinets.flatMap((group) => group.shelves);
@@ -221,6 +224,7 @@ class WineManagerPanel extends HTMLElement {
       this.layout,
     );
     this.resize = new ResizeObserver(() => {
+      this.main.querySelector(".stock-curve")?.redraw();
       if (this.results?.isConnected && (this.limit !== pageSize(this) || this.compactGrid !== compactGrid(this)))
         results(this);
     });

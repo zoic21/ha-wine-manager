@@ -273,12 +273,18 @@ Les filtres **Entrées** et **Sorties** limitent la liste et atténuent l’autr
 
 Captures de Home Assistant avec une cave fictive · [Historique sur mobile](docs/captures/historique-onde-mobile.webp) · [Sorties du mois](docs/captures/historique-sorties-mobile.webp) · [Historique sur ordinateur](docs/captures/historique-onde-ordinateur.webp)
 
-Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la courbe ou choisissez un mois dans le menu sous le graphique. Vous verrez le stock de départ et de fin, les entrées et les sorties. **Voir l’historique** affiche les mouvements du mois, selon le fuseau horaire de Home Assistant.
+Dans **Statistiques**, touchez **En cave**, **Valeur** ou **Remplissage** pour consulter les vins, les montants par référence ou les places libres par clayette.
 
-- La valeur d’achat utilise le prix unitaire actuel de chaque fiche multiplié par le nombre de bouteilles en cave. Le prix moyen porte uniquement sur les bouteilles dont le prix est renseigné. Un prix de 0 € est pris en compte. Le compteur **Prix connus** indique combien de bouteilles entrent dans le calcul.
-- Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
-- Dans [**Répartition**](docs/captures/repartition-ordinateur.webp), survolez ou touchez une part de l’anneau pour lire son type, sa région ou son millésime, le nombre de bouteilles et leur pourcentage. Au clavier, utilisez la touche Tab. Le champ facultatif **Région** se renseigne sur la fiche ou lors du scan. Une appellation seule laisse la région **À préciser**. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches.
-- Touchez une catégorie de **Maturité** pour retrouver les bouteilles concernées dans **Ma cave**. Sous **Fin de garde estimée**, **Tout voir** classe les vins par échéance, avec les dates inconnues en dernier.
+- **Évolution du stock** affiche les six ou douze derniers mois. Chaque point indique le stock en fin de mois, le dernier correspond au stock actuel. Plus les traits de l’onde sont longs, plus il y a eu de bouteilles entrées et sorties ce mois-là. Les déplacements et les annulations sont exclus.
+- Survolez la courbe, faites glisser le doigt ou utilisez les flèches du clavier pour lire le bilan. Sélectionnez un mois pour **Voir l’historique** correspondant. Un second appui sur le mois ou **Échap** depuis la courbe rétablit le bilan de la période.
+- **Maturité** montre comment évolueraient les bouteilles présentes aujourd’hui, à stock constant, jusqu’à six ans à l’avance. Touchez une année puis un compteur pour voir les vins concernés. **Priorité** cumule les échéances atteintes ou dépassées. **Fin de garde** ne compte que les bouteilles arrivant à échéance pendant l’année choisie. Les dates manquantes restent à préciser.
+- **Répartition** compare les types, les régions ou les millésimes en nombre de bouteilles ou en valeur. Touchez une part de l’anneau ou une ligne pour voir les vins du groupe. Les variantes telles que « Rhône » et « RHONE » sont regroupées sans modifier les fiches. Une appellation seule laisse la région **À préciser**.
+
+La valeur utilise le prix actuel de chaque fiche multiplié par le nombre de bouteilles. Le prix moyen et les pourcentages en valeur portent uniquement sur les bouteilles dont le prix est renseigné, y compris à 0 €. Si des prix manquent, **Prix connus** indique combien de bouteilles entrent dans le calcul.
+
+Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
+
+Captures de Home Assistant avec une cave fictive · [Statistiques sur mobile](docs/captures/statistiques-onde-mobile.webp) · [Mois et année sélectionnés](docs/captures/statistiques-projection-mobile.webp) · [Statistiques sur ordinateur](docs/captures/statistiques-onde-ordinateur.webp)
 
 ## Utiliser le sommelier
 

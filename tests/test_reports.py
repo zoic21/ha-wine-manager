@@ -125,10 +125,10 @@ async def test_reports(wine_server, page):
     stats = panel.get_by_role("link", name="Statistiques")
     await stats.click()
     await expect(panel.locator(".overview strong")).to_have_text(
-        ["32 bouteilles", "687 €", "80 %"]
+        ["32", "687 €", "80 %"]
     )
     await expect(panel.locator(".overview")).to_contain_text("8 références")
-    await expect(panel.locator(".overview")).to_contain_text("21,47 € par bouteille")
+    await expect(panel.locator(".overview")).to_contain_text("21,47 € / btl")
     await expect(panel.locator(".maturity strong")).to_have_text(["4", "20", "8"])
     await expect(panel.locator(".balance span")).to_have_text(
         ["9 → 32 bouteilles", "40 entrées", "17 sorties"]
@@ -149,14 +149,20 @@ async def test_reports(wine_server, page):
         position = {"x": bounds["width"] * x, "y": bounds["height"] * y}
         if page.viewport_size["width"] < 600:
             await ring.tap(position=position)
+            drawer = panel.locator(".report-details")
+            name, count, _ = expected.split(" · ")
+            await expect(drawer.locator("h2")).to_have_text(name)
+            await expect(drawer).to_contain_text(count)
+            await drawer.get_by_role("button", name="Fermer").click()
+            await expect(drawer).to_have_count(0)
         else:
             await ring.hover(position=position)
-        await expect(tooltip).to_have_text(expected)
-        await expect(tooltip.locator('[part="body"]')).to_be_visible()
+            await expect(tooltip).to_have_text(expected)
+            await expect(tooltip.locator('[part="body"]')).to_be_visible()
 
     await point(0.79, 0.21, "Rouge · 16 bouteilles · 50 %")
     for name, category in [("Par région", "Rhône"), ("Par millésime", "Non millésimé")]:
-        await panel.locator(".groups").get_by_role("button").click()
+        await panel.locator(".groups ha-dropdown").get_by_role("button").click()
         await page.get_by_role("menuitem", name=name).click()
         await expect(panel.locator(".breakdown")).to_contain_text(category)
         if name == "Par région":
@@ -206,6 +212,8 @@ async def test_reports(wine_server, page):
 
     await stats.click()
     await panel.get_by_role("button", name="À ouvrir en priorité").click()
+    await expect(panel.locator(".report-details")).to_contain_text("Estivale")
+    await panel.get_by_role("button", name="Voir dans Ma cave").click()
     await expect(panel.locator(".face")).to_have_count(1)
     await expect(panel.locator(".face")).to_contain_text("Estivale")
     await expect(panel.locator(".totals .selected")).to_contain_text("Priorité")
@@ -214,7 +222,9 @@ async def test_reports(wine_server, page):
         "4 bouteilles · 1 référence"
     )
     await page.go_back()
-    await panel.get_by_role("button", name="Tout voir").click()
+    await panel.locator(".deadlines button").first.click()
+    await panel.get_by_role("button", name="Toutes les fins de garde").click()
+    await panel.get_by_role("button", name="Tout voir dans Ma cave").click()
     await expect(panel.locator(".face").first).to_contain_text("Estivale")
 
 
@@ -227,7 +237,7 @@ async def test_long_region_in_single_segment(wine_server, page):
     )
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("link", name="Statistiques").click()
-    await panel.locator(".groups").get_by_role("button").click()
+    await panel.locator(".groups ha-dropdown").get_by_role("button").click()
     await page.get_by_role("menuitem", name="Par région").click()
     await expect(panel.locator(".breakdown")).to_contain_text(region)
     arc = panel.locator(".donut circle")
@@ -245,27 +255,29 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     await change(cellar, "create", wine=WINE, quantity=2)
     rack = next(iter(cellar.data["racks"]))
     key = next(iter(cellar.data["wines"]))
-    unknown = {"producer": "Sans prix", "format": 75, "color": "Rouge"}
+    unknown = {"producer": "Sans prix", "format": 75, "color": "Blanc"}
     await change(cellar, "create", rack=rack, wine=unknown, quantity=3)
     await change(
         cellar,
         "create",
         rack=rack,
-        wine=dict(unknown, wine="Offert", price=0),
+        wine=dict(unknown, wine="Offert", price=0, color="Rosé"),
         quantity=1,
     )
     panel = await open_panel(page, hass, url)
     await panel.get_by_role("link", name="Statistiques").click()
-    await expect(panel.locator(".overview strong")).to_have_text(
-        ["6 bouteilles", "36 €", "—"]
-    )
-    await expect(panel.locator(".overview")).to_contain_text("12 € par bouteille")
+    await expect(panel.locator(".overview strong")).to_have_text(["6", "36 €", "—"])
+    await expect(panel.locator(".overview")).to_contain_text("12 € / btl")
     await expect(panel.locator(".overview")).to_contain_text("Prix connus · 3 / 6")
     await expect(panel.locator(".maturity.stage4")).to_contain_text("Non renseignée")
+    await panel.get_by_role("radio", name="Valeur", exact=True).click()
+    await expect(panel.locator(".breakdown strong")).to_have_text(["36 €", "—", "0 €"])
+    await expect(panel.locator(".breakdown small")).to_have_text(["100 %", "—", "0 %"])
+    await expect(panel.locator(".donut circle")).to_have_count(1)
     await change(cellar, "drink", id=key, rack=rack, quantity=2)
-    await expect(panel.locator(".overview strong")).to_have_text(
-        ["4 bouteilles", "0 €", "—"]
-    )
+    await expect(panel.locator(".overview strong")).to_have_text(["4", "0 €", "—"])
+    await expect(panel.locator(".groups .no-report")).to_contain_text("0 €")
+    await expect(panel.locator(".donut")).to_have_count(0)
     await expect(panel.locator(".deadlines")).to_contain_text("À préciser")
     await panel.get_by_role("link", name="Historique").click()
     await change(cellar, "add", id=key, rack=rack, quantity=2)
@@ -359,4 +371,92 @@ async def test_history_wave(wine_server, page):
     await ticks.first.click()
     await expect(ticks).to_have_count(12)
     await expect(totals).to_have_text(["4", "0", "+4"])
+    await check_width(panel)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "light"), (1440, "dark")], indirect=True)
+async def test_interactive_statistics(wine_server, page):
+    """Project today's bottles without mixing cumulative and annual deadlines."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await sample(cellar)
+    cellar.publish(datetime(2026, 12, 26, tzinfo=UTC))
+    panel = await open_panel(page, hass, url, group="system-users")
+    await panel.get_by_role("link", name="Statistiques").click()
+    months = panel.locator(".stock-months button")
+    await expect(months).to_have_count(12)
+    await expect(panel.locator(".stock-marker text")).to_have_text("32")
+    strokes = panel.locator(".stock-wave g")
+    await expect(strokes).to_have_count(12)
+    size = await strokes.last.get_attribute("data-amplitude")
+    await panel.get_by_role("radio", name="6 mois").click()
+    await expect(months).to_have_count(6)
+    await expect(strokes.last).to_have_attribute("data-amplitude", size)
+    if page.viewport_size["width"] < 600:
+        await months.last.tap()
+    else:
+        await months.first.drag_to(months.nth(3))
+        await expect(months.nth(3)).to_have_attribute("aria-pressed", "true")
+        await months.nth(4).press("ArrowRight")
+        await expect(months.last).to_be_focused()
+        await expect(panel.locator(".balance")).to_contain_text("33 → 32 bouteilles")
+        await page.keyboard.press("Enter")
+    await expect(months.last).to_have_attribute("aria-pressed", "true")
+    await expect(panel.locator(".balance span")).to_have_text(
+        ["33 → 32 bouteilles", "0 entrées", "1 sortie"]
+    )
+    await months.last.press("Escape")
+    await expect(panel.get_by_role("button", name="Voir l’historique")).to_have_count(0)
+    await expect(panel.locator(".balance")).to_contain_text("32 → 32 bouteilles")
+
+    drawer = panel.locator(".report-details")
+    for title, detail in [
+        ("En cave", "8 références"),
+        ("Valeur", "687 €"),
+        ("Remplissage", "8 places libres"),
+    ]:
+        await panel.locator(".overview").get_by_role("button", name=title).click()
+        await expect(drawer).to_contain_text(detail)
+        await check_width(panel)
+        await drawer.get_by_role("button", name="Fermer").click()
+        await expect(drawer).to_have_count(0)
+
+    years = panel.locator(".projection button")
+    await expect(years).to_have_count(7)
+    await years.nth(2).press("ArrowRight")
+    await expect(panel.locator(".maturity strong")).to_have_text(["12", "18", "2"])
+    await page.keyboard.press("Enter")
+    await expect(years.nth(3)).to_have_attribute("aria-pressed", "true")
+    await panel.locator(".deadlines button").first.click()
+    await expect(drawer).to_contain_text("Fin de garde en 2029")
+    await expect(drawer).to_contain_text("8 bouteilles · 2 références")
+    await expect(drawer.locator(".wine-row")).to_have_count(2)
+    await page.keyboard.press("Escape")
+    await panel.locator(".maturity.stage1").click()
+    await expect(drawer).to_contain_text("12 bouteilles · 3 références")
+    await expect(drawer.get_by_role("button", name="Voir dans Ma cave")).to_have_count(
+        0
+    )
+    await drawer.locator(".wine-row").first.click()
+    await expect(panel.locator("ha-card.wine-detail")).to_contain_text("Estivale")
+    await page.keyboard.press("Escape")
+
+    await panel.get_by_role("radio", name="Valeur", exact=True).click()
+    await expect(panel.locator(".breakdown strong")).to_have_text(
+        ["327 €", "216 €", "96 €", "48 €"]
+    )
+    await panel.locator(".breakdown button").first.click()
+    await expect(drawer).to_contain_text("16 bouteilles · 4 références · 327 €")
+    await expect(drawer.locator(".wine-row")).to_have_count(4)
+    await change(
+        cellar,
+        "add",
+        id=next(iter(cellar.data["wines"])),
+        rack=list(cellar.data["racks"])[5],
+        quantity=1,
+    )
+    await expect(drawer).to_have_count(0)
+    await expect(panel.locator(".overview strong").first).to_have_text("33")
+    await expect(panel.locator(".breakdown strong").first).to_have_text("345 €")
     await check_width(panel)

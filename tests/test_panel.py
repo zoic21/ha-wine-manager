@@ -148,7 +148,7 @@ async def test_panel(wine_server, width, theme):
                 )
             if name == "Statistiques":
                 await expect(panel.locator(".overview strong")).to_have_text(
-                    ["0 bouteilles", "—", "—"]
+                    ["0", "—", "—"]
                 )
             await check_width(panel)
             await page.go_back()

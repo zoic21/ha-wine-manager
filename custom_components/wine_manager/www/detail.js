@@ -65,9 +65,8 @@ function setupResize(panel, drawer, handle) {
   return observer;
 }
 
-function showDrawer(p, id, card) {
+export function showDrawer(p, id, card, title = "Fiche du vin") {
   const opener = p.shadowRoot.activeElement;
-  const title = "Fiche du vin";
   let host, resize;
   const close = () => {
     if (p.drawer?.card !== card) return;
@@ -249,7 +248,7 @@ export function detail(p, id, receipt) {
   const close = () => p.drawer?.close();
   const note = el("section");
   const card = el(
-    "ha-card", { className: "drawer" },
+    "ha-card", { className: "drawer wine-detail" },
     el("div", { className: "scroll" },
       detailHeader(p, id, close), wineInfo(p, w), drinkingWindow(w, p.year),
       wineStock(p, id, count, close),
