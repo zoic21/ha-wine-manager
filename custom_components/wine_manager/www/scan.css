@@ -7,19 +7,19 @@
   justify-items: center;
   gap: 12px;
   color: #fff;
-  background: #182327;
+  background: #211925;
   border-radius: 16px;
   overflow: hidden;
   text-align: center;
 }
 .scan-stage:has(> ha-icon) {
   min-height: clamp(200px, 36dvh, 336px);
-  background: radial-gradient(ellipse at 50% 20%, #344851, #172326 90%);
+  background: radial-gradient(ellipse at 50% 20%, #513762, #211925 90%);
 }
 .scan-stage > ha-icon {
   --mdc-icon-size: 52px;
-  color: #d3efff;
-  border: 2px solid #d3efff80;
+  color: #eed8fa;
+  border: 2px solid #eed8fa80;
   border-radius: 14px;
   padding: 18px 10px;
 }

@@ -57,6 +57,41 @@ async def fold_and_reopen(button):
 
 
 @pytest.mark.asyncio
+async def test_panel_accent_follows_theme(wine_server, page):
+    """Keep the plum palette local and update an open dialog without a reload."""
+    from test_cellar import example
+
+    hass, entry, url = wine_server
+    await example(entry.runtime_data)
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Réglages").click()
+    dialog = panel.locator(".settings-dialog")
+    await dialog.get_by_role("radio", name="Liste").click()
+    save = dialog.get_by_role("button", name="Enregistrer")
+    await expect(save).to_be_enabled()
+    for scheme, accent, fill in [
+        ("light", "rgb(120, 64, 152)", "rgb(120, 64, 152)"),
+        ("dark", "rgb(205, 160, 234)", "rgb(140, 81, 172)"),
+    ]:
+        await page.emulate_media(color_scheme=scheme)
+        await expect(panel.locator(".totals strong").first).to_have_css("color", accent)
+        await expect(panel.locator(".actions ha-icon-button").last).to_have_css(
+            "background-color", fill
+        )
+        await expect(save).to_have_css("background-color", fill)
+        await expect(save).to_have_css("color", "rgb(255, 255, 255)")
+        assert await panel.evaluate("""p =>
+            !getComputedStyle(document.documentElement).getPropertyValue('--wine-fill')
+            && getComputedStyle(p.parentElement).getPropertyValue('--primary-color')
+               !== getComputedStyle(p).getPropertyValue('--primary-color')""")
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_have_count(0)
+    await panel.get_by_role("link", name="Statistiques").click()
+    await expect(panel.locator(".stock-wave")).to_have_css("stroke", accent)
+    await expect(panel.locator(".balance .flow-out")).not_to_have_css("color", accent)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "width,theme", [(360, "dark"), (390, "light"), (1280, "dark"), (1440, "light")]
 )

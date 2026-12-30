@@ -87,6 +87,7 @@ class WineManagerPanel extends HTMLElement {
   set hass(value) {
     const previous = this._hass;
     this._hass = value;
+    this.toggleAttribute("dark", !!value.themes?.darkMode);
     if (!this.layout) return;
     this.layout.hass = value;
     for (const form of this.shadowRoot.querySelectorAll("ha-form")) form.hass = value;

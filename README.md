@@ -21,7 +21,7 @@ Si Wine Manager est déjà installé, mettez l’intégration à jour puis redé
 
 ## Ma première bouteille
 
-1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par le **+ bleu** en haut à droite, la première saisie crée la clayette 1.
+1. Dans **Clayettes**, créez vos rangées. Donnez à chacune un nom et, si vous le souhaitez, une capacité. Touchez son nom sur le plan pour la modifier. Si vous commencez directement par le bouton **+** en haut à droite, la première saisie crée la clayette 1.
 2. Indiquez le **domaine**. La **cuvée** est facultative. Laissez le millésime vide pour un vin non millésimé. Le format proposé est **75 cl**. Le prix correspond à une bouteille.
 3. Choisissez la quantité et l’emplacement. Pour répartir un vin sur deux clayettes, ajoutez-le sur la première, puis ouvrez sa fiche et utilisez **Ajouter** pour compléter le stock sur la seconde.
 4. Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
@@ -336,11 +336,13 @@ Si le panneau ne s’ouvre plus, les [sauvegardes automatiques](#sauvegardes-aut
 
 Avec un compte administrateur, le menu de Home Assistant apparaît quand la barre latérale est masquée. Pour les autres comptes, Home Assistant gère la flèche de retour. Après un changement d’onglet, cette flèche ramène à l’onglet précédent.
 
+Le violet prune identifie l’onglet actif, les actions et les sélections de Wine Manager. Il s’adapte au [thème clair](docs/captures/onde-cave-mobile.webp) et au [thème sombre](docs/captures/onde-cave-sombre.webp) de Home Assistant. La maturité, le type de vin et le sens des mouvements conservent leurs couleurs.
+
 Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
 
 Sur mobile, faites glisser la fiche vers le bas pour la refermer. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
 
-Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/gravure-mobile.png) · [Fiche en Gravure sur mobile](docs/captures/volet-mobile.webp) · [Fiche en Monogramme sur ordinateur](docs/captures/volet-ordinateur.webp)
+Captures de Home Assistant avec une cave fictive · [Onglets sur mobile](docs/captures/onde-cave-mobile.webp) · [Fiche en Gravure sur mobile](docs/captures/onde-fiche-mobile.webp) · [Fiche en Monogramme sur ordinateur](docs/captures/volet-ordinateur.webp)
 
 ## Maquettes
 

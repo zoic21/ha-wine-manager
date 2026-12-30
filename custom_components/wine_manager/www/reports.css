@@ -19,21 +19,20 @@
 /* One overview, then the projection and breakdown of today's stock. */
 .stats,.journal{--flow-in:color-mix(in srgb,#119b7e 75%,var(--primary-text-color));
   --flow-out:color-mix(in srgb,#d42c60 72%,var(--primary-text-color));font-variant-numeric:tabular-nums}
-.stats{--wine-ink:color-mix(in srgb,#ad244d 52%,var(--primary-text-color));
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;container-type:inline-size}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;container-type:inline-size}
 .stats .report{padding:10px 17px;border-radius:20px;container-type:inline-size}
 .stats .report-title{margin:0 0 6px;gap:4px}
 .stats .report-title h2>span,.projection-info,.metric span,.maturity span,.deadlines span:last-child{display:flex;align-items:center;gap:4px}
 .stats .report-title ha-icon-button{--ha-icon-button-size:32px;--mdc-icon-size:16px;color:var(--secondary-text-color)}
 .stats .report-title ha-button::part(base){font-size:13px;padding-inline:10px}
-.evolution{grid-column:1/-1;background:radial-gradient(ellipse at 30% 45%,color-mix(in srgb,var(--flow-out) 4%,transparent),transparent 74%),var(--card-background-color)}
+.evolution{grid-column:1/-1;background:radial-gradient(ellipse at 30% 45%,color-mix(in srgb,var(--primary-color) 5%,transparent),transparent 74%),var(--card-background-color)}
 .overview,.maturity-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center}
 .overview{padding:4px 0 12px;border-bottom:1px solid var(--divider-color);margin-bottom:8px}
 .metric,.maturity{display:grid;justify-items:center;gap:3px;position:relative;padding:4px 2px;line-height:1.35;
   border-radius:10px;font-size:13px;font-weight:500;overflow-wrap:anywhere;--mdc-icon-size:16px}
 .metric+.metric::before,.maturity+.maturity::before{content:"";position:absolute;left:0;top:12%;height:76%;border-left:1px solid var(--divider-color)}
 .metric strong,.maturity strong,.donut strong{font-size:clamp(22px,3.8cqw,31px);letter-spacing:-.7px;line-height:1.16}
-.metric:first-child strong{color:var(--wine-ink)}
+.metric:first-child strong{color:var(--primary-color)}
 .metric small{font-weight:400}
 .metric ha-icon,.projection-info,.stage4{color:var(--secondary-text-color)}
 .coverage{display:block;grid-column:1/-1;text-align:center;padding-top:5px}
@@ -41,11 +40,11 @@
 .stock-curve{display:block;width:100%;height:128px;pointer-events:none}
 .stock-curve>line{stroke:var(--divider-color);opacity:.73}
 .stock-curve text{font-size:12px;fill:var(--secondary-text-color)}
-.stock-curve path{fill:none;stroke:var(--wine-ink);stroke-width:1.9}
-.stock-curve circle{fill:var(--card-background-color);stroke:var(--flow-out);stroke-width:2}
-.stock-curve .stock-marker circle{fill:var(--flow-out);stroke:var(--card-background-color)}
-.stock-marker text{font-size:13px;fill:var(--wine-ink);font-weight:600;paint-order:stroke;stroke-width:4px;stroke:var(--card-background-color)}
-.stock-wave{stroke:var(--flow-out)}
+.stock-curve path{fill:none;stroke:var(--primary-color);stroke-width:1.9}
+.stock-curve circle{fill:var(--card-background-color);stroke:var(--primary-color);stroke-width:2}
+.stock-curve .stock-marker circle{fill:var(--primary-color);stroke:var(--card-background-color)}
+.stock-marker text{font-size:13px;fill:var(--primary-color);font-weight:600;paint-order:stroke;stroke-width:4px;stroke:var(--card-background-color)}
+.stock-wave{stroke:var(--primary-color)}
 .stock-wave g{opacity:.55}
 .stock-wave.inspecting g{opacity:.26}
 .stock-wave.inspecting .chosen{opacity:.95}
@@ -53,7 +52,7 @@
 .stock-months button{touch-action:pan-y;line-height:18px;padding:128px 0 6px;text-align:center;white-space:nowrap;
   font-size:12px;color:var(--secondary-text-color);border-radius:8px}
 .stock-months span:last-child{display:none}
-.stock-months .chosen,.projection .chosen{color:var(--wine-ink);font-weight:600;background:color-mix(in srgb,currentColor 8%,transparent)}
+.stock-months .chosen,.projection .chosen{color:var(--primary-color);font-weight:600;background:color-mix(in srgb,currentColor 8%,transparent)}
 .trend-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   border-top:1px solid var(--divider-color);padding-top:6px;margin-top:6px;font-size:13px}
 .trend-footer ha-button::part(base){padding-inline:4px;font-size:13px}
@@ -218,10 +217,10 @@
 .flow-bars .flow-in{bottom:calc(50% + 2.5px);background:linear-gradient(to top,color-mix(in srgb,currentColor 68%,var(--card-background-color)),currentColor)}
 .flow-bars .flow-out{top:calc(50% + 2.5px);background:linear-gradient(to bottom,color-mix(in srgb,currentColor 68%,var(--card-background-color)),currentColor)}
 .flow-axis[data-direction=in] .flow-out,.flow-axis[data-direction=out] .flow-in{opacity:.22}
-.flow-axis .chosen{background:color-mix(in srgb,var(--primary-text-color) 7%,transparent);color:var(--primary-text-color);font-weight:600}
+.flow-axis .chosen{background:var(--wine-soft);color:var(--primary-color);font-weight:600}
 .flow-axis:has(.chosen) button:not(.chosen) .flow-bars{opacity:.47}
 .flow-axis .chosen .flow-bars::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:7px;height:7px;
-  border-radius:50%;background:var(--primary-text-color);box-shadow:0 0 0 2px var(--card-background-color)}
+  border-radius:50%;background:var(--primary-color);box-shadow:0 0 0 2px var(--card-background-color)}
 .journal .report-filter{margin:10px 2px;font-size:13px;color:var(--secondary-text-color)}
 .journal .report-filter ha-control-select{width:218px}
 .journal-list{border-radius:15px;padding:0 15px}

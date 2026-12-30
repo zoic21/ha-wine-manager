@@ -1,3 +1,48 @@
+/* Scope the accent to this panel. Filled controls keep white text in both themes. */
+:host {
+  --primary-color: #784098;
+  --rgb-primary-color: 120, 64, 152;
+  --wine-on-dark: #cda0ea;
+  --wine-fill: var(--primary-color);
+  --wine-soft: color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color));
+  --wine-hover: color-mix(in srgb, var(--primary-color) 18%, var(--card-background-color));
+  --text-primary-color: #fff;
+  --mdc-theme-primary: var(--primary-color);
+  --mdc-theme-on-primary: var(--text-primary-color);
+  accent-color: var(--wine-fill);
+
+  /* HA fields, menus and buttons use separate colors for text, outlines and fills. */
+  --ha-color-on-primary-loud: var(--text-primary-color);
+  --ha-color-on-primary-normal: var(--primary-color);
+  --ha-color-on-primary-quiet: var(--primary-color);
+  --ha-color-border-primary-loud: var(--primary-color);
+  --ha-color-border-primary-normal: var(--primary-color);
+  --ha-color-border-primary-quiet: var(--wine-soft);
+  --ha-color-fill-primary-loud-resting: var(--wine-fill);
+  --ha-color-fill-primary-loud-hover: color-mix(in srgb, var(--wine-fill) 85%, black);
+  --ha-color-fill-primary-loud-active: var(--wine-fill);
+  --ha-color-fill-primary-normal-resting: var(--wine-soft);
+  --ha-color-fill-primary-normal-hover: var(--wine-hover);
+  --ha-color-fill-primary-normal-active: var(--wine-soft);
+  --ha-color-fill-primary-quiet-resting: var(--wine-soft);
+  --ha-color-fill-primary-quiet-hover: var(--wine-hover);
+  --ha-color-fill-primary-quiet-active: var(--wine-soft);
+  --wa-color-brand-on-loud: var(--text-primary-color);
+  --wa-color-brand-on-normal: var(--primary-color);
+  --wa-color-brand-on-quiet: var(--primary-color);
+  --wa-color-brand-border-loud: var(--primary-color);
+  --wa-color-brand-border-normal: var(--primary-color);
+  --wa-color-brand-border-quiet: var(--wine-soft);
+  --wa-color-brand-fill-loud: var(--wine-fill);
+  --wa-color-brand-fill-normal: var(--wine-soft);
+  --wa-color-brand-fill-quiet: var(--wine-soft);
+}
+:host([dark]) {
+  --primary-color: var(--wine-on-dark);
+  --rgb-primary-color: 205, 160, 234;
+  --wine-fill: #8c51ac;
+}
+ha-control-select { --control-select-color: var(--wine-fill); }
 
   :host{display:block;height:100%;container-type:inline-size;color:var(--primary-text-color);
     background:var(--primary-background-color);--main-title-margin:6px}
@@ -6,7 +51,7 @@
   h1{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600;white-space:nowrap}
   .actions{gap:4px;padding-right:12px}
   .actions ha-icon-button:nth-child(2){color:var(--primary-color)}
-  .actions ha-icon-button:last-child{color:var(--text-primary-color);background:var(--primary-color);
+  .actions ha-icon-button:last-child{color:var(--text-primary-color);background:var(--wine-fill);
     border-radius:50%;--ha-icon-button-size:40px;margin-left:4px}
   @container(max-width:750px){
     hass-tabs-subpage:not([narrow]) .actions {gap:0;padding-right:6px;--ha-icon-button-size:40px}
@@ -63,12 +108,12 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .drawer footer{display:flex;align-items:center;gap:8px}
 .line,.meta,.step{justify-content:space-between}
 /* One summary for the whole selection, before pagination. */
-.cellar-overview{--wine-color:#ad244d;--ink:color-mix(in srgb,var(--wine-color) 52%,var(--primary-text-color));
+.cellar-overview{--wine-color:var(--primary-color);
   display:grid;align-items:center;padding:11px 16px 13px;border-radius:21px;gap:18px;
-  background:radial-gradient(ellipse at 80% 45%,color-mix(in srgb,var(--wine-color) 7%,transparent),transparent 68%),var(--card-background-color);
+  background:radial-gradient(ellipse at 60% 50%,color-mix(in srgb,var(--primary-color) 6%,transparent),transparent 80%),var(--card-background-color);
   font-variant-numeric:tabular-nums}
 .cellar-overview:has(.end-years:not([hidden])){grid-template-columns:minmax(290px,.85fr) minmax(0,1.15fr)}
-.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;--counter-color:var(--ink)}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;--counter-color:var(--primary-color)}
 .totals button{border-radius:15px;text-align:center;padding:9px 0;line-height:1.35;font-size:13px;
   color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .totals strong{color:var(--counter-color);font-size:clamp(22px,3cqw,31px);display:block;letter-spacing:-.6px}
@@ -83,17 +128,18 @@ small,.area,.pagination,.legend,.mobile-meta{font-size:12px;color:var(--secondar
 .end-years .line button{display:flex;align-items:center;gap:4px;--mdc-icon-size:15px;
   font-size:15px;font-weight:600;min-height:32px;border-radius:9px}
 .end-years .line button:first-child ha-icon{color:var(--secondary-text-color)}
-.end-years .line .peak{font-size:12px;font-weight:500;color:var(--ink);border-radius:16px;padding:4px 10px;
+.end-years .line .peak{font-size:12px;font-weight:500;color:var(--primary-color);border-radius:16px;padding:4px 10px;
   background:color-mix(in srgb,currentColor 9%,transparent);min-height:29px}
-.end-years .line .peak.active{color:var(--card-background-color);background:var(--ink)}
+.end-years .line .peak.active{color:var(--text-primary-color);background:var(--wine-fill)}
 .years{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .years button{position:relative;text-align:center;color:var(--secondary-text-color);font-size:12px;
   padding:0 0 3px;border-radius:10px;overflow-wrap:anywhere;line-height:1.3}
 .wave{display:flex;align-items:center;justify-content:space-around;pointer-events:none;height:54px;margin-bottom:3px}
 .wave>span{display:block;width:min(4.5px,8%);height:4px;border-radius:8px;position:relative;background:var(--divider-color)}
-.wave>span[style]{background:linear-gradient(color-mix(in srgb,var(--wine-color) 72%,white),color-mix(in srgb,var(--wine-color) 91%,#360020))}
+.wave>span[style]{background:linear-gradient(color-mix(in srgb,var(--wine-color) 64%,white),
+  var(--wine-color) 61%,color-mix(in srgb,var(--wine-color) 78%,#380f40))}
 .years.highlight button:not(.chosen) .wave{opacity:.42}
-.years .chosen{color:var(--ink);font-weight:600;background:color-mix(in srgb,currentColor 8%,transparent)}
+.years .chosen{color:var(--primary-color);font-weight:600;background:color-mix(in srgb,currentColor 8%,transparent)}
 .years .chosen::after,.scale i::after{content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;
   transform:translate(-50%,-50%);border-radius:50%;background:var(--wine-color);box-shadow:0 0 0 2px var(--card-background-color)}
 .years .chosen::after{top:calc(50% - 10px)}
@@ -241,8 +287,9 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 .shelf{display:grid;gap:4px;padding:4px 12px 16px;font-size:13px;
   background:linear-gradient(to top,#492c18,#f1c894 5px,transparent 6px),
   linear-gradient(160deg,#0f1413,#202620);box-shadow:inset 0 6px 16px #0007}
-.shelf.active{background-color:#765529;background-blend-mode:normal,screen}
-.shelf.drop-target{outline:2px solid #ffdb82;outline-offset:-3px;background-color:#775c2f;background-blend-mode:normal,screen}
+.shelf.active,.shelf.drop-target{background-color:color-mix(in srgb,var(--wine-fill) 55%,black);background-blend-mode:normal,screen}
+.shelf.drop-target{outline:2px solid var(--wine-on-dark);outline-offset:-3px}
+.cabinet button:focus-visible{outline-color:var(--wine-on-dark)}
 .shelf .line{min-width:0;white-space:nowrap}
 .shelf-title{font-weight:600;padding:6px 0;overflow:hidden;text-overflow:ellipsis}
 button.shelf-title:hover{text-decoration:underline}
@@ -253,8 +300,8 @@ button.shelf-title:hover{text-decoration:underline}
 .cork[draggable=true]{cursor:grab}
 .cork[draggable=true]:active{cursor:grabbing}
 .cork.slot{background:#0002;border:1px dashed #fff6;box-shadow:none;color:#fff9}
-.cork.current,.cork.other{outline:2px solid #ffdb82;outline-offset:1px}
-.cork.other{outline:1px dashed #ffdb82}
+.cork.current,.cork.other{outline:2px solid var(--wine-on-dark);outline-offset:1px}
+.cork.other{outline:1px dashed var(--wine-on-dark)}
 .where,.drawer section,.details{min-width:0;display:grid;gap:12px;overflow-wrap:anywhere}
 .where{padding:16px;position:sticky;top:16px;max-height:calc(100dvh - 138px);overflow:auto}
 .where .identity>ha-icon{margin-left:auto;flex:none;color:var(--secondary-text-color)}
@@ -279,14 +326,14 @@ button.shelf-title:hover{text-decoration:underline}
   padding:0;border:0;overflow:visible;background:transparent;color:var(--primary-text-color);
   width:var(--drawer-width,560px);max-width:calc(100vw - 64px);height:auto;max-height:none}
 .drawer-frame .drawer{--ha-card-border-radius:var(--ha-dialog-border-radius,var(--ha-border-radius-2xl,14px));
-  border:2px solid var(--primary-color,#03a9f4);border-radius:var(--ha-card-border-radius);transition:none;overscroll-behavior:contain}
+  border:2px solid var(--primary-color);border-radius:var(--ha-card-border-radius);transition:none;overscroll-behavior:contain}
 .drawer-frame::backdrop{background:#10182066}
 .drawer{box-sizing:border-box;overflow:visible;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;border:0;container-type:inline-size;
   border-radius:0;padding:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) 0}
 .resize{position:absolute;inset-block:var(--ha-card-border-radius);inset-inline-start:-12px;width:24px;
   cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center;user-select:none;z-index:7}
 .resize::after{content:"";width:4px;height:100%;border-radius:var(--ha-border-radius-pill,999px);
-  background:var(--primary-color,#03a9f4);opacity:0;transform:scaleX(0);
+  background:var(--primary-color);opacity:0;transform:scaleX(0);
   transition:opacity 180ms ease-in-out,transform 180ms ease-in-out}
 .resize:is(:hover,:focus-visible,.is-resizing)::after{opacity:1;transform:scaleX(1)}
 .resize:focus-visible{outline:none}
