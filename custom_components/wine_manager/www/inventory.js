@@ -137,6 +137,33 @@ export function wave(size, sample) {
   return bars;
 }
 
+// Preview while dragging without refreshing the list. Buttons handle taps and keyboard activation.
+export function scrubWave(axis, groups, preview, select) {
+  let start;
+  const at = (event) => {
+    const rect = axis.getBoundingClientRect();
+    const index = Math.floor(groups.length * (event.clientX - rect.left) / rect.width);
+    return groups[Math.max(0, Math.min(groups.length - 1, index))];
+  };
+  axis.onpointerdown = (event) => {
+    if (event.isPrimary && event.button === 0) start = event.clientX;
+  };
+  axis.onpointermove = (event) => {
+    if (!event.isPrimary) return;
+    if (start != null && Math.abs(event.clientX - start) > 6 && event.buttons)
+      axis.setPointerCapture(event.pointerId);
+    preview(at(event));
+  };
+  axis.onpointerup = (event) => {
+    start = null;
+    if (axis.hasPointerCapture(event.pointerId)) select(at(event));
+  };
+  axis.onpointercancel = axis.onpointerleave = () => {
+    start = null;
+    preview();
+  };
+}
+
 // Fold the two tails into the first and last years. Missing dates stay out.
 function endBucket(w, year) {
   return w.end && Math.max(year, Math.min(year + 6, w.end));
@@ -222,29 +249,7 @@ function endYears(p, items) {
     tick.dataset.year = year;
     axis.append(tick);
   });
-  // Keep the grid still while scrubbing. A simple tap or keyboard press uses click.
-  let start;
-  const at = (event) => {
-    const rect = axis.getBoundingClientRect();
-    return years[Math.max(0, Math.min(6, Math.floor(7 * (event.clientX - rect.left) / rect.width)))];
-  };
-  axis.onpointerdown = (event) => {
-    if (event.isPrimary && event.button === 0) start = event.clientX;
-  };
-  axis.onpointermove = (event) => {
-    if (!event.isPrimary) return;
-    if (start != null && Math.abs(event.clientX - start) > 6 && event.buttons)
-      axis.setPointerCapture(event.pointerId);
-    preview(at(event));
-  };
-  axis.onpointerup = (event) => {
-    start = null;
-    if (axis.hasPointerCapture(event.pointerId)) select(at(event).year);
-  };
-  axis.onpointercancel = axis.onpointerleave = () => {
-    start = null;
-    preview();
-  };
+  scrubWave(axis, years, preview, (group) => select(group.year));
   graph.replaceChildren(el("div", { className: "line" }, info, jump), axis);
   preview();
 }

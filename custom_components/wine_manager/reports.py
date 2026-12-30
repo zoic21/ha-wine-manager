@@ -41,18 +41,27 @@ def monthly_balances(data, now):
 
 
 def report(data, now, period=None, direction="all", page=0, size=8, tastings_for=None):
-    """Send only a page of movements or the past twelve monthly balances."""
+    """Return one page with its period totals, or twelve rolling stock balances."""
     if period is None:
         return monthly_balances(data, now)
     if period == "current":
         period = str(now.year)
 
     available = set()
+    flow = {}
     rows = []
     count = 0
     for day, sense, move, index in movements(data["history"], now.tzinfo, tastings_for):
         month = day[:7]
         available.add(month)
+        # Keep the whole year visible when selecting a month. Count bottles
+        # before filtering rows by direction or page, in the same local time.
+        if tastings_for is None and (period == "all" or month[:4] == period[:4]):
+            bucket = month[:4] if period == "all" else month
+            if bucket not in flow:
+                flow[bucket] = {"in": 0, "out": 0}
+            if sense != "move":
+                flow[bucket][sense] += abs(move["delta"])
         if period != "all" and not month.startswith(period):
             continue
         if direction not in ("all", sense):
@@ -67,6 +76,7 @@ def report(data, now, period=None, direction="all", page=0, size=8, tastings_for
     page = min(page, max(0, (count - 1) // size))
     return {
         "period": period,
+        **({"flow": flow} if tastings_for is None else {}),
         "year": str(now.year),
         "available": sorted(available, reverse=True),
         "page": page,

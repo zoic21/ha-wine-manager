@@ -265,6 +265,14 @@ Dans **Wine Manager → Réglages → Intelligence artificielle → Lecture des 
 
 Tous les comptes peuvent consulter ces deux onglets. Dans **Historique**, choisissez une année, un mois ou **Toutes les dates**, puis filtrez les entrées ou les sorties. Un appui sur un mouvement ouvre la fiche, même si la dernière bouteille est sortie. Les mouvements annulés sont exclus de l’historique affiché et des calculs.
 
+L’onde de l’historique indique le nombre de bouteilles entrées en vert au-dessus de la ligne et sorties en bordeaux en dessous. Une entrée de six bouteilles compte pour six dans le bilan et pour un mouvement dans la liste. Le solde correspond aux entrées moins les sorties. Les déplacements entre clayettes restent visibles dans **Tous** et ne changent pas le bilan.
+
+Survolez l’onde ou faites glisser le doigt pour lire les quantités d’un mois. Touchez le mois ou relâchez le doigt pour afficher ses mouvements. Au clavier, utilisez les flèches gauche et droite puis **Entrée**. Un second appui sur le mois, la croix ou **Échap** depuis l’onde rétablit l’année entière. **Toutes les dates** regroupe les mouvements par année. Sélectionnez une année pour retrouver ses douze mois.
+
+Les filtres **Entrées** et **Sorties** limitent la liste et atténuent l’autre moitié de l’onde. Le bilan reste celui de la période complète, quelle que soit la page affichée.
+
+Captures de Home Assistant avec une cave fictive · [Historique sur mobile](docs/captures/historique-onde-mobile.webp) · [Sorties du mois](docs/captures/historique-sorties-mobile.webp) · [Historique sur ordinateur](docs/captures/historique-onde-ordinateur.webp)
+
 Dans **Statistiques**, choisissez **6 mois** ou **1 an**. Touchez un point de la courbe ou choisissez un mois dans le menu sous le graphique. Vous verrez le stock de départ et de fin, les entrées et les sorties. **Voir l’historique** affiche les mouvements du mois, selon le fuseau horaire de Home Assistant.
 
 - La valeur d’achat utilise le prix unitaire actuel de chaque fiche multiplié par le nombre de bouteilles en cave. Le prix moyen porte uniquement sur les bouteilles dont le prix est renseigné. Un prix de 0 € est pris en compte. Le compteur **Prix connus** indique combien de bouteilles entrent dans le calcul.

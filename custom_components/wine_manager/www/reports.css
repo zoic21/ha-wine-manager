@@ -5,8 +5,6 @@
 .report-title h2{margin:0;font-size:18px;letter-spacing:-.3px}
 .report ha-control-select{font-size:13px;width:144px;--control-select-thickness:40px;--control-select-background:var(--primary-color);--control-select-background-opacity:.09}
 .report ha-button{--ha-button-border-radius:11px;--ha-button-height:38px}
-.report-filter{color:var(--secondary-text-color);font-size:14px;margin-bottom:8px}
-.report-filter ha-control-select{width:218px}
 .no-report{margin:28px auto;text-align:center}
 .breakdown>div+div{border-top:1px solid var(--divider-color)}
 .wine-row{--ha-row-item-padding-inline:0;--ha-row-item-gap:12px}
@@ -71,9 +69,7 @@
   .metric strong{font-size:clamp(17px,5.2cqw,23px)}
   .report-title h2{font-size:16px}
   .report-title{margin-bottom:10px}
-  .report-filter{font-size:13px}
   .report ha-button{--ha-button-padding:0 10px;font-size:13px}
-  .report-filter ha-control-select{width:185px}
   .report-title ha-control-select{width:116px}
   .wine-row{--ha-row-item-gap:8px}
   .wine-row .cover{width:43px}
@@ -90,7 +86,6 @@
   .report{padding:12px}
   .report-title,.report-filter{gap:4px}
   .report-title h2{font-size:14px}
-  .report-filter ha-control-select{width:174px}
   .wine-row{--ha-row-item-gap:6px}
   .wine-row::part(supporting-text),.report-filter,.breakdown>div{font-size:12px}
   .distribution{gap:9px;grid-template-columns:36% minmax(0,1fr)}
@@ -99,6 +94,96 @@
   .metric:last-child small{margin:0}
   .trend-footer ha-button{--ha-button-padding:0 6px}
   .trend-footer ha-icon[slot=start]{display:none}
+}
+
+/* History uses one scale for both directions, including when a filter dims one half. */
+.journal{--flow-in:color-mix(in srgb,#119b7e 75%,var(--primary-text-color));
+  --flow-out:color-mix(in srgb,#d42c60 72%,var(--primary-text-color));font-variant-numeric:tabular-nums}
+.journal-header{padding:10px 16px 9px;border-radius:20px;
+  background:radial-gradient(ellipse at 82% 100%,color-mix(in srgb,var(--flow-out) 5%,transparent),transparent 75%),var(--card-background-color)}
+.journal-header .report-title{margin:0 0 4px;gap:4px}
+.journal-dates{display:flex;align-items:center;gap:3px;margin-left:auto;--ha-icon-button-size:36px;--mdc-icon-size:18px}
+.journal-dates ha-button{--ha-button-height:36px}
+.journal-dates ha-button::part(base){font-size:13px;padding-inline:10px;white-space:nowrap}
+.journal-flow{display:grid;grid-template-columns:minmax(255px,.87fr) minmax(0,1.3fr);gap:15px;align-items:center}
+.flow-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center}
+.flow-numbers>div+div{border-left:1px solid var(--divider-color)}
+.flow-numbers strong{display:block;font-size:clamp(23px,3cqw,31px);letter-spacing:-.7px;line-height:1.15}
+.flow-numbers span{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:13px;font-weight:500;--mdc-icon-size:16px}
+.flow-net span{color:var(--secondary-text-color)}
+.flow-in,.journal .gain{color:var(--flow-in)}
+.flow-out,.journal .loss{color:var(--flow-out)}
+.flow-chart{min-width:0;container-type:inline-size;border-left:1px solid var(--divider-color);padding-left:12px;overflow-x:auto}
+.flow-axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);touch-action:pan-y;
+  user-select:none;-webkit-user-select:none;position:relative}
+.flow-axis.annual{width:max-content;min-width:100%;grid-auto-columns:minmax(48px,1fr);touch-action:auto}
+.flow-axis button{position:relative;color:var(--secondary-text-color);font-size:12px;text-align:center;
+  border-radius:9px;padding:0 0 5px;line-height:1.4;white-space:nowrap}
+.flow-bars{height:89px;position:relative;display:flex;align-items:center;justify-content:space-around;pointer-events:none}
+.flow-bars::before{content:"";position:absolute;height:1px;width:100%;background:var(--divider-color)}
+.flow-bars span{position:relative;height:100%;width:min(14%,4.5px)}
+.flow-bars i{display:block;width:100%;position:absolute;border-radius:6px}
+.flow-bars .flow-in{bottom:calc(50% + 2.5px);background:linear-gradient(to top,color-mix(in srgb,currentColor 68%,var(--card-background-color)),currentColor)}
+.flow-bars .flow-out{top:calc(50% + 2.5px);background:linear-gradient(to bottom,color-mix(in srgb,currentColor 68%,var(--card-background-color)),currentColor)}
+.flow-axis[data-direction=in] .flow-out,.flow-axis[data-direction=out] .flow-in{opacity:.22}
+.flow-axis .chosen{background:color-mix(in srgb,var(--primary-text-color) 7%,transparent);color:var(--primary-text-color);font-weight:600}
+.flow-axis:has(.chosen) button:not(.chosen) .flow-bars{opacity:.47}
+.flow-axis .chosen .flow-bars::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:7px;height:7px;
+  border-radius:50%;background:var(--primary-text-color);box-shadow:0 0 0 2px var(--card-background-color)}
+.journal .report-filter{margin:10px 2px;font-size:13px;color:var(--secondary-text-color)}
+.journal .report-filter ha-control-select{width:218px}
+.journal-list{border-radius:15px;padding:0 15px}
+.journal-row{display:flex;align-items:center}
+.journal-row+.journal-row{border-top:1px solid var(--divider-color)}
+.journal-row .movement{flex:1;min-width:0;--ha-row-item-padding-block:10px}
+.journal-row .cover{width:42px;aspect-ratio:.84;border-radius:7px}
+.journal-row .paper small{font-size:11px;font-weight:600;letter-spacing:.2px}
+.journal-row .paper::after{border-radius:5px;inset:3px;border-color:#ac7b3b66}
+.journal-row .movement>ha-icon,.movement-info>span:last-child{display:none}
+.journal-list .movement-columns{display:grid;align-items:center;gap:12px;grid-template-columns:110px 96px minmax(50px,auto);
+  color:var(--secondary-text-color);font-size:13px}
+.movement-columns time{text-align:right}
+.journal-list .movement-columns b{background:none;text-align:right;font-size:16px;padding:0;min-width:26px;font-weight:600}
+.journal-list .review-row>ha-button{--ha-button-padding:0 8px;flex:none}
+@container(min-width:650px){
+  .journal-list:has(.review-row) .journal-row:not(.review-row){padding-right:94px}
+  .journal-row.review-row>:last-child{width:94px;justify-content:center}
+}
+@container(max-width:649px){
+  .movement-info>span:first-child,.movement-columns>span,.movement-columns time{display:none}
+  .movement-info>span:last-child,.journal-list .movement-columns{display:block}
+  .journal-row .cover{width:38px}
+  .journal-row .movement{--ha-row-item-gap:9px}
+}
+@container(max-width:719px){
+  .journal-flow{grid-template-columns:minmax(0,1fr);gap:8px}
+  .flow-chart{border:none;padding-left:0}
+  .flow-numbers strong{font-size:25px}
+}
+@container(max-width:549px){
+  .journal-header{padding:7px 12px}
+  .journal-list{padding:0 11px}
+  .journal .report-filter{font-size:12px}
+  .journal .report-filter ha-control-select{width:185px}
+  .flow-numbers span{font-size:12px}
+  .journal-dates ha-button::part(base){padding-inline:7px}
+}
+@container(max-width:435px){
+  .flow-axis:not(.annual) button:nth-child(even)>span:last-child{display:none}
+  .flow-axis:not(.annual) button{display:flex;flex-direction:column;align-items:center}
+  .flow-axis:not(.annual) .flow-bars{width:100%}
+  .flow-axis:not(.annual) button:first-child>span:last-child{align-self:flex-start}
+  .flow-axis button{font-size:11.5px}
+}
+@container(max-width:305px){
+  .flow-axis button{font-size:11px;letter-spacing:-.3px}
+}
+@container(max-width:379px){
+  .journal-dates ha-icon[slot=start]{display:none}
+  .journal-dates ha-button::part(base){font-size:12px}
+  .journal .report-filter{gap:4px;margin:9px 0}
+  .journal .report-filter ha-control-select{width:174px}
+  .flow-numbers strong{font-size:clamp(18px,6.4cqw,23px)}
 }
 
 .tasting-dialog { --ha-dialog-width-md: 450px; --ha-dialog-header-title-height: auto; --ha-dialog-header-white-space: normal; }
@@ -110,9 +195,6 @@
 .stars ha-icon-button { --ha-icon-button-size: 44px; --mdc-icon-size: 32px; color: var(--secondary-text-color); }
 .stars .lit { color: var(--amber-color,#e99c18); }
 .tasting-dialog ha-form { margin-bottom: 0; --ha-textarea-padding-bottom: 0; }
-.review-row { display: flex; align-items: center; }
-.review-row .movement { flex: 1; min-width: 0; }
-.review-row > ha-button { flex: none; }
 .review-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-summary ha-icon-button { color: var(--primary-color); }
 .wine-review + .wine-review { border-top: 1px solid var(--divider-color); margin-top: 10px; padding-top: 6px; }
@@ -122,8 +204,6 @@
 .wine-review .review-note { margin-top: 4px; }
 @container (max-width: 520px) {
   .tasting-dialog { --ha-font-size-xl: 16px; }
-  .review-row .movement > ha-icon { display: none; }
   .review-row .movement { --ha-row-item-gap: 6px; }
-  .review-row .loss { min-width: 0; padding: 3px 4px; }
   .review-row > ha-button::part(base) { padding-inline: 5px; }
 }

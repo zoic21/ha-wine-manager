@@ -94,6 +94,12 @@ async def test_local_month_and_undo(wine_server):
     ]
     page = report(cellar.data, now, "2026-04", page=7)
     assert page["page"] == 0 and page["total"] == 1
+    assert page["flow"] == {
+        "2026-03": {"in": 3, "out": 0},
+        "2026-04": {"in": 0, "out": 1},
+    }
+    assert report(cellar.data, now, "current", "in")["flow"] == page["flow"]
+    assert report(cellar.data, now, "all")["flow"] == {"2026": {"in": 3, "out": 1}}
     assert page["items"] == [
         {
             "date": "2026-04-01",
@@ -181,15 +187,18 @@ async def test_reports(wine_server, page):
     await page.keyboard.press("Escape")
     await panel.locator(".journal ha-dropdown").get_by_role("button").click()
     await page.get_by_role("menuitem", name="Toutes les dates").click()
-    await expect(panel.locator(".report-filter")).to_contain_text("26 au total")
+    await expect(panel.locator(".report-filter")).to_contain_text("26 mouvements")
+    totals = panel.locator(".flow-numbers strong")
+    await expect(totals).to_have_text(["49", "17", "+32"])
     await panel.get_by_role("button", name="Page suivante").click()
     await expect(panel.locator(".report-pages")).to_contain_text("2 /")
     await panel.get_by_role("radio", name="Sorties").click()
-    await expect(panel.locator(".report-filter")).to_contain_text("9 au total")
+    await expect(panel.locator(".report-filter")).to_contain_text("9 mouvements")
     await expect(panel.locator(".movement .gain")).to_have_count(0)
+    await expect(totals).to_have_text(["49", "17", "+32"])
     await panel.get_by_role("radio", name="Sorties").press("ArrowLeft")
     await page.keyboard.press("Enter")
-    await expect(panel.locator(".report-filter")).to_contain_text("17 au total")
+    await expect(panel.locator(".report-filter")).to_contain_text("17 mouvements")
     await expect(panel.get_by_role("radio", name="Entrées")).to_be_focused()
     await expect(panel.locator(".movement .loss")).to_have_count(0)
     await expect(panel.locator(".movement").first).to_contain_text("19 € l’unité")
@@ -289,3 +298,65 @@ async def test_missing_data_and_empty_wine(wine_server, page):
     await expect(
         panel.locator("ha-card.drawer").get_by_role("button", name="Ajouter")
     ).to_be_visible()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page", [(390, "light"), (1440, "dark")], indirect=True)
+async def test_history_wave(wine_server, page):
+    """Select a month without losing the yearly context or counting transfers."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "create", wine=WINE, quantity=4)
+    await change(cellar, "rack", name="Réserve", capacity=8)
+    key = next(iter(cellar.data["wines"]))
+    rack, reserve = cellar.data["racks"]
+    await change(cellar, "add", id=key, rack=rack, quantity=8)
+    await change(cellar, "drink", id=key, rack=rack, quantity=3)
+    await change(cellar, "move", id=key, rack=rack, destination=reserve, quantity=2)
+    await change(cellar, "add", id=key, rack=rack, quantity=6)
+    year = dt_util.now().year
+    for move, month in zip(cellar.data["history"], [0, 1, 4, 4, 9], strict=True):
+        move["date"] = (
+            f"{year if month else year - 1}-{month or 12:02d}-10T12:00:00+00:00"
+        )
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("link", name="Historique").click()
+    ticks = panel.locator(".flow-axis button")
+    totals = panel.locator(".flow-numbers strong")
+    await expect(ticks).to_have_count(12)
+    await expect(totals).to_have_text(["14", "3", "+11"])
+    april = ticks.nth(3)
+    if page.viewport_size["width"] < 600:
+        await april.tap()
+    else:
+        await ticks.nth(2).press("ArrowRight")
+        await expect(april).to_be_focused()
+        await expect(totals).to_have_text(["0", "3", "−3"])
+        await expect(panel.locator(".movement")).to_have_count(4)
+        await page.keyboard.press("Enter")
+        await expect(april).to_be_focused()
+    await expect(april).to_have_attribute("aria-pressed", "true")
+    await expect(totals).to_have_text(["0", "3", "−3"])
+    await expect(panel.locator(".movement")).to_have_count(2)
+    await expect(panel.locator(".movement").first).to_contain_text("×2")
+    await expect(ticks.first.locator(".flow-in").first).to_be_visible()
+    await panel.get_by_role("radio", name="Entrées", exact=True).click()
+    await expect(panel.locator(".no-report")).to_be_visible()
+    await expect(totals).to_have_text(["0", "3", "−3"])
+    await april.click()
+    await expect(totals).to_have_text(["14", "3", "+11"])
+    await expect(panel.locator(".movement")).to_have_count(2)
+    await ticks.nth(8).click()
+    await expect(totals).to_have_text(["6", "0", "+6"])
+    await change(cellar, "undo")
+    await expect(totals).to_have_text(["0", "0", "0"])
+    await panel.get_by_role("button", name="Revenir à l’année entière").click()
+    await expect(totals).to_have_text(["8", "3", "+5"])
+    await panel.locator(".journal ha-dropdown").get_by_role("button").click()
+    await page.get_by_role("menuitem", name="Toutes les dates").click()
+    await expect(ticks).to_have_text([str(year - 1), str(year)])
+    await expect(totals).to_have_text(["12", "3", "+9"])
+    await ticks.first.click()
+    await expect(ticks).to_have_count(12)
+    await expect(totals).to_have_text(["4", "0", "+4"])
+    await check_width(panel)

@@ -1,4 +1,4 @@
-// The journal stays in Home Assistant. Only fetch the active page or twelve monthly totals.
+// The journal stays in Home Assistant. Only fetch the active page and its aggregate counts.
 import {
   bottles,
   button,
@@ -24,11 +24,13 @@ import {
   rating as wineRating,
   tint,
   shortTitle,
+  scrubWave,
 } from "./inventory.js";
 
 const euro = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const shortMonth = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+const journalDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const dayName = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const signed = (n) => (n > 0 ? "+" : "") + String(n).replace("-", "−");
 const date = (key) => new Date(key + "T12:00:00");
@@ -217,11 +219,99 @@ export function wineTastings(p, id, section) {
   return refresh;
 }
 
+// The central stroke of each half-wave represents the number of bottles.
+// Both halves use the same scale; an empty period has no colored strokes.
+function flowBars(groups, index, max, steps) {
+  const bars = el("span", { className: "flow-bars", ariaHidden: "true" });
+  for (let i = 0; i < steps; i++) {
+    const x = (i + .5) / steps;
+    const neighbor = groups[index + (x < .5 ? -1 : 1)];
+    const stroke = el("span");
+    for (const side of ["in", "out"]) {
+      const n = groups[index][side];
+      if (!n) continue;
+      const edge = Math.min(n, neighbor?.[side] || 0) * .78;
+      const height = edge + (n - edge) * Math.sin(Math.PI * x);
+      const half = el("i", { className: "flow-" + side });
+      half.style.height = Math.max(2, 39 * height / max) + "px";
+      stroke.append(half);
+    }
+    bars.append(stroke);
+  }
+  return bars;
+}
+
+function historyWave(host, caption, period, flow, direction, select) {
+  const annual = period === "all";
+  const year = period.slice(0, 4);
+  const keys = annual ? Object.keys(flow).sort()
+    : Array.from({ length: 12 }, (_, i) => year + "-" + String(i + 1).padStart(2, "0"));
+  const groups = keys.map((key) => ({ key, in: 0, out: 0, ...flow[key] }));
+  const selected = groups.find((g) => g.key === period);
+  const totals = { key: period, in: 0, out: 0 };
+  for (const group of groups) {
+    totals.in += group.in;
+    totals.out += group.out;
+  }
+  const numbers = el("div", { className: "flow-numbers", role: "group", ariaLabel: "Bouteilles sur la période" });
+  function metric(label, type, glyph) {
+    const value = el("strong");
+    numbers.append(el("div", { className: type }, value, el("span", {}, glyph ? icon(glyph) : "", label)));
+    return value;
+  }
+  const incoming = metric("Entrées", "flow-in", "arrow-top-right");
+  const outgoing = metric("Sorties", "flow-out", "arrow-bottom-right");
+  const balance = metric("Solde", "flow-net");
+  const axis = el("div", {
+    className: "flow-axis", role: "group",
+    ariaLabel: "Entrées en haut et sorties en bas, par " + (annual ? "année" : "mois"),
+  });
+  axis.dataset.direction = direction;
+  axis.classList.toggle("annual", annual);
+  let current;
+  function preview(group = selected || totals) {
+    if (current === group) return;
+    current = group;
+    caption.textContent = group.key.length === 4 ? group.key : periodName(group.key);
+    incoming.textContent = group.in;
+    outgoing.textContent = group.out;
+    balance.textContent = signed(group.in - group.out);
+    groups.forEach((g, i) => axis.children[i].classList.toggle("chosen", g === group));
+  }
+
+  const max = Math.max(1, ...groups.map((g) => Math.max(g.in, g.out)));
+  const steps = annual ? Math.max(5, 2 * Math.floor(30 / Math.max(1, groups.length)) + 1) : 5;
+  groups.forEach((group, i) => {
+    const { key } = group;
+    const text = annual ? key : shortMonth.format(date(key + "-01"));
+    const tick = el("button", {
+      ariaLabel: [periodName(key), plural(group.in, "entrée"), plural(group.out, "sortie")].join(", "),
+      ariaPressed: String(selected === group),
+      onclick: () => select(selected === group ? year : key),
+      onkeydown: (event) => {
+        if (event.key === "Escape" && selected) select(year);
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const next = i + (event.key === "ArrowRight" ? 1 : -1);
+        axis.children[next]?.focus();
+        if (groups[next]) preview(groups[next]);
+      },
+      onblur: () => preview(),
+    }, flowBars(groups, i, max, steps), el("span", {}, text));
+    tick.dataset.period = key;
+    axis.append(tick);
+  });
+  scrubWave(axis, groups, preview, (group) => select(group.key));
+  host.replaceChildren(numbers, el("div", { className: "flow-chart" }, axis));
+  preview();
+}
+
 export function historyPage(p) {
   const query = p.journal;
   const compact = p.clientWidth < 650;
   const size = compact ? 6 : 8;
-  const dates = el("div");
+  const dates = el("div", { className: "journal-dates" });
+  const chart = el("div", { className: "journal-flow" });
   const count = el("span", { ariaLive: "polite" });
   const results = el("div");
   const direction = choices(
@@ -236,9 +326,9 @@ export function historyPage(p) {
   );
   p.main.append(
     el(
-      "ha-card",
-      { className: "report journal" },
-      heading("Mouvements", dates),
+      "section",
+      { className: "journal" },
+      el("ha-card", { className: "report journal-header" }, heading("Mouvements", dates), chart),
       el("div", { className: "line report-filter" }, direction, count),
       results,
     ),
@@ -253,7 +343,7 @@ export function historyPage(p) {
     load(p, list, { ...query, size }, (data) => draw(list, data));
   }
 
-  function draw(list, { period, available, year, total, page, items }) {
+  function draw(list, { period, available, year, total, page, items, flow }) {
     query.page = page;
     const years = [...new Set([year, ...available.map((m) => m.slice(0, 4)), period.slice(0, 4)])]
       .filter((y) => y !== "all")
@@ -262,38 +352,42 @@ export function historyPage(p) {
     const options = ["all", ...years];
     if (period.length === 7 && !available.includes(period)) options.push(period);
     options.push(...available);
-    dates.replaceChildren(
-      menu(
-        options.map((k) => [k, periodName(k)]),
-        period,
-        (period) => filter({ period }),
-      ),
-    );
-    count.textContent = total + " au total";
+    const pick = (period) => filter({ period });
+    const caption = el("span");
+    const dropdown = menu(options.map((k) => [k, periodName(k)]), period, pick, caption);
+    dropdown.firstChild.prepend(icon("calendar-blank-outline", "start"));
+    const focused = chart.querySelector("button:focus-visible")?.dataset.period;
+    dates.replaceChildren(dropdown);
+    if (period.length === 7)
+      dates.prepend(iconButton("Revenir à l’année entière", "close", () => pick(period.slice(0, 4))));
+    historyWave(chart, caption, period, flow, query.direction, pick);
+    if (focused) chart.querySelector('[data-period="' + focused + '"]')?.focus({ preventScroll: true });
+    count.textContent = plural(total, "mouvement");
     const actions = { add: "Entrée", drink: "Dégustation", out: "Cadeau", move: "Déplacement" };
     const movements = el("ha-list-nav", { ariaLabel: "Mouvements" });
     for (const item of items) {
+      const wine = p.data.wines[item.wine];
       const rack = rackName(p.data.racks[item.rack]);
-      const location = item.destination
-        ? rack + " → " + rackName(p.data.racks[item.destination])
-        : compact ? "" : rack;
-      const caption = [
-        actions[item.action],
-        dayName.format(date(item.date)).replace(" " + period.slice(0, 4), ""),
-        location,
-        item.price == null ? "" : euro.format(item.price) + " € l’unité",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const row = wineRow(
-        p,
-        item.wine,
-        caption,
+      const location = item.destination ? rack + " → " + rackName(p.data.racks[item.destination]) : rack;
+      const price = item.price == null ? "" : euro.format(item.price) + " € l’unité";
+      const day = journalDay.format(date(item.date)).replace(" " + period.slice(0, 4), "");
+      const action = actions[item.action];
+      const details = [wine.format === 75 && wine.producer && wine.wine, wine.format === 75 && (wine.vintage || "NM"), location, price];
+      const brief = [action, day, item.destination && location, price];
+      const caption = el("span", { className: "movement-info" },
+        el("span", {}, details.filter(Boolean).join(" · ")),
+        el("span", {}, brief.filter(Boolean).join(" · ")),
+      );
+      const columns = el("span", { className: "movement-columns" },
+        el("span", {}, action), el("time", { dateTime: item.date }, day),
         item.destination
           ? el("b", {}, "×" + Math.abs(item.delta))
           : el("b", { className: item.delta > 0 ? "gain" : "loss" }, signed(item.delta)),
       );
+      const row = wineRow(p, item.wine, caption, columns);
       row.classList.add("movement");
+      if (wine.format === 75) row.headline = wine.producer || wine.wine;
+      const line = el("div", { className: "journal-row" }, row);
       if (item.action === "drink" && (p.admin || item.tasting)) {
         const text = item.tasting ? item.tasting.rating.toLocaleString("fr-FR") + " / 5" : "Noter";
         const review = p.admin
@@ -304,10 +398,12 @@ export function historyPage(p) {
         if (item.tasting?.notes) {
           row.querySelector("[slot=supporting-text]").append(el("span", { className: "review-note" }, item.tasting.notes));
         }
-        movements.append(el("div", { className: "review-row" }, row, review));
-      } else movements.append(row);
+        line.classList.add("review-row");
+        line.append(review);
+      }
+      movements.append(line);
     }
-    if (total) list.append(movements);
+    if (total) list.append(el("ha-card", { className: "report journal-list" }, movements));
     else list.append(el("p", { className: "no-report" }, "Aucun mouvement sur cette période."));
     const pages = Math.ceil(total / size);
     if (pages > 1) {
