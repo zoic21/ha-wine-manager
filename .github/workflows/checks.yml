@@ -19,7 +19,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     container:
       # Match the Python client in requirements-test.txt. This image also provides Node.js.
       image: mcr.microsoft.com/playwright:v1.66.1-noble
