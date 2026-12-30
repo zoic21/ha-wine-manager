@@ -456,9 +456,16 @@ async def test_settings_sections(wine_server, page):
     tools = button("Outils de la cave")
     desktop = page.viewport_size["width"] >= 600
     if desktop:
-        # Switch sections as the popover starts closing, before HA commits the value.
-        await tools.evaluate("""button => document.addEventListener(
-            "wa-hide", () => button.click(), {capture: true, once: true})""")
+        # HA exposes the options before picker-opened. Wait for the save lock,
+        # then switch sections as this picker closes, before it commits the value.
+        await expect(save).to_be_disabled()
+        await dialog.locator(
+            ".settings-sections ha-expansion-panel[expanded]"
+        ).evaluate(
+            """(section, button) => section.addEventListener(
+                "wa-hide", () => button.click(), {capture: true, once: true})""",
+            await tools.element_handle(),
+        )
     await page.get_by_role("option", name="Cave").click()
     if not desktop:
         await button("Effacer").wait_for()
