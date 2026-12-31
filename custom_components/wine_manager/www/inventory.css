@@ -350,7 +350,8 @@ button.shelf-title:hover{text-decoration:underline}
   padding:0;border:0;overflow:visible;background:transparent;color:var(--primary-text-color);
   width:var(--drawer-width,560px);max-width:calc(100vw - 64px);height:auto;max-height:none}
 .drawer-frame .drawer{--ha-card-border-radius:var(--ha-dialog-border-radius,var(--ha-border-radius-2xl,14px));
-  border:2px solid var(--primary-color);border-radius:var(--ha-card-border-radius);transition:none;overscroll-behavior:contain}
+  --wine-drawer-border:2px;border:var(--wine-drawer-border) solid var(--primary-color);
+  border-radius:var(--ha-card-border-radius);transition:none;overscroll-behavior:contain}
 .drawer-frame::backdrop{background:#10182066}
 .drawer{--drawer-padding:18px;box-sizing:border-box;overflow:visible;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;border:0;container-type:inline-size;
   border-radius:0;padding:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) 0}
@@ -368,7 +369,8 @@ ha-bottom-sheet .drawer{--drawer-padding:12px;padding:20px 0 0;border-radius:var
 .drawer footer ha-button:last-child{margin-inline-start:auto}
 .drawer footer ha-button::part(base){padding-inline:14px;gap:7px}
 .scroll{overflow:auto;flex:1;min-height:0;overflow-wrap:anywhere;overscroll-behavior:contain;
-  border-radius:var(--ha-card-border-radius,16px) var(--ha-card-border-radius,16px) 0 0}
+  --wine-scroll-radius:max(0px,var(--ha-card-border-radius,16px) - var(--wine-drawer-border,0px));
+  border-radius:var(--wine-scroll-radius) var(--wine-scroll-radius) 0 0}
 .drawer section{margin-inline:var(--drawer-padding);padding:16px 0;white-space:pre-line;line-height:1.45}
 .drawer section strong{font-size:var(--ha-font-size-m,15px);line-height:1.35}
 .drawer .wine-info{display:grid;gap:6px;padding:6px 0;font-size:var(--wine-secondary)}
