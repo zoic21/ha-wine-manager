@@ -1,5 +1,13 @@
 # Versions de Wine Manager
 
+## 1.4.0-dev.8
+
+**Profil gustatif et défilement**
+
+- Sur la fiche du vin, les jauges du profil gustatif reprennent le dégradé de **Quand boire ?**. Les icônes de service et d’accords suivent la couleur du vin. Les bulles prennent une teinte champagne.
+- Dans **Statistiques**, le passage de **Bouteilles** à **Valeur** conserve la position de la répartition et de sa légende.
+- Dans **Historique**, la page conserve sa position pendant le chargement des mouvements. Les mises à jour du stock préservent aussi le défilement de la page en cours.
+
 ## 1.4.0-dev.7
 
 **Une cave en violet prune et des graphiques interactifs**
