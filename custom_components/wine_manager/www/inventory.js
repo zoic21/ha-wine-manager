@@ -27,6 +27,21 @@ export const norm = (s) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll(",", ".").replace(/\s+/g, " ").trim();
 const join = (...parts) => parts.filter(Boolean).join(" · ");
 
+// WebKit can clamp the native scroll position while removing the old children.
+// Apply the height before removal and keep it until HA controls have rendered.
+export function keepHeight(element, render) {
+  if (!element.isConnected || !element.firstChild) return render();
+  element.style.minHeight = getComputedStyle(element).height;
+  void element.offsetHeight;
+  const ready = render();
+  const first = element.firstChild;
+  const release = () => requestAnimationFrame(() => {
+    if (element.firstChild === first) element.style.minHeight = "";
+  });
+  Promise.resolve(ready).then(release, release);
+  return ready;
+}
+
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);

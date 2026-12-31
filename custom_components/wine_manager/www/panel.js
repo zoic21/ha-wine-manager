@@ -14,6 +14,7 @@ import {
   button,
   listItem,
   inventory,
+  keepHeight,
   rackName,
   shelfName,
   pageSize,
@@ -124,7 +125,8 @@ class WineManagerPanel extends HTMLElement {
   }
 
   set panel(panel) {
-    if (this.config === panel.config) return;
+    // Home Assistant resends the panel configuration on reconnect. Keep the current view.
+    if (this.config === panel.config || JSON.stringify(this.config) === JSON.stringify(panel.config)) return;
     if (
       this.config?.entry_id !== panel.config.entry_id ||
       this.config?.options.sommelier_agent !== panel.config.options.sommelier_agent
@@ -242,18 +244,14 @@ class WineManagerPanel extends HTMLElement {
 
   renderPage(options) {
     const { path } = this.page;
-    const samePage = this.layout.route?.path === path;
-    if (!samePage) this.layout.route = { prefix: "", path };
-    // Keep the native scroller's range through layout reads and asynchronous reports.
-    const main = this.main;
-    main.style.minHeight = samePage && main.firstChild ? getComputedStyle(main).height : "";
-    main.replaceChildren();
-    if (!this.data) return;
-    const ready = this.page.render(this, options);
-    const first = main.firstChild;
-    if (main.style.minHeight) Promise.resolve(ready).finally(() => {
-      if (main.firstChild === first) main.style.minHeight = "";
-    });
+    const render = () => {
+      this.main.replaceChildren();
+      if (this.data) return this.page.render(this, options);
+    };
+    if (this.layout.route?.path === path) return keepHeight(this.main, render);
+    this.layout.route = { prefix: "", path };
+    this.main.style.minHeight = "";
+    return render();
   }
 
   reset() {

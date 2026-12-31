@@ -7,6 +7,7 @@ import {
   el,
   icon,
   iconButton,
+  keepHeight,
   winePreview,
   pageButtons,
   label,
@@ -339,13 +340,11 @@ export function historyPage(p) {
   // Keep the focused control in place and discard any superseded response.
   function filter(changes) {
     Object.assign(query, { page: 0 }, changes);
-    const list = el("div");
-    // Keep the journal tall enough while the next page is in flight.
-    results.style.minHeight = getComputedStyle(results).height;
-    results.replaceChildren(list);
-    count.textContent = "";
-    return load(p, list, { ...query, size }, (data) => draw(list, data)).finally(() => {
-      if (list.parentNode === results) results.style.minHeight = "";
+    return keepHeight(results, () => {
+      const list = el("div");
+      results.replaceChildren(list);
+      count.textContent = "";
+      return load(p, list, { ...query, size }, (data) => draw(list, data));
     });
   }
 
@@ -805,11 +804,10 @@ function distribution(p, wines) {
   const body = el("div");
   card.append(heading("Répartition", picker), mode, body);
   function draw() {
-    // Build off-screen so the scroller never sees an empty chart.
-    const top = body.querySelector(".breakdown")?.scrollTop || 0;
-    body.replaceChildren(chart());
+    const top = body.querySelector(".breakdown")?.scrollTop ?? p.legendTop;
+    keepHeight(body, () => body.replaceChildren(chart()));
     const legend = body.querySelector(".breakdown");
-    if (legend) legend.scrollTop = top;
+    if (top && legend) requestAnimationFrame(() => { legend.scrollTop = top; });
   }
   function chart() {
     if (!wines.length) return el("p", { className: "no-report" }, "Aucune bouteille en cave.");
@@ -831,6 +829,7 @@ function distribution(p, wines) {
     if (byValue && priced < count) content.append(el("small", { className: "coverage" }, "Prix connus · " + priced + " / " + count));
     const label = (n) => byValue ? money(n) : String(n);
     const legend = el("div", { className: "breakdown" });
+    legend.onscroll = () => { p.legendTop = legend.scrollTop; };
     const ring = svg("svg", { viewBox: "0 0 100 100" });
     const center = el("strong", {}, label(total));
     const unit = el("small", {}, byValue ? "en cave" : total === 1 ? "bouteille" : "bouteilles");
