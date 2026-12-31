@@ -319,6 +319,50 @@ async def test_label_styles(wine_server, page):
 
 
 @pytest.mark.asyncio
+async def test_white_and_sparkling_palette(wine_server, page):
+    """Keep distinct golden tones from the monogram to the drinking window."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await change(cellar, "rack", name="Clayette 1", capacity=4)
+    rack = next(iter(cellar.data["racks"]))
+    for color in ("Blanc", "Bulles"):
+        wine = {"producer": "Clos du Lac", "color": color, "start": 2025, "end": 2031}
+        await change(cellar, "create", rack=rack, wine=wine, quantity=1)
+    panel = await open_panel(page, hass, url)
+    await panel.get_by_role("button", name="Réglages").click()
+    dialog = panel.locator(".wine-dialog")
+    await dialog.get_by_role("radio", name="Monogramme").click()
+    await dialog.get_by_role("button", name="Enregistrer").click()
+    await expect(panel).to_have_attribute("monogram", "")
+
+    drawer = panel.locator(".wine-detail")
+    tones = set()
+    for color in ("Blanc", "Bulles"):
+        face = panel.locator(f'.face:has(.cover[data-color="{color}"])')
+        dot = await face.locator(".dot").evaluate(
+            "el => getComputedStyle(el).backgroundColor"
+        )
+        tones.add(dot)
+        await face.click()
+        await expect(drawer.locator(".origin .dot")).to_have_css(
+            "background-color", dot
+        )
+        assert await drawer.evaluate("""card => {
+            const paper = getComputedStyle(card.querySelector(".paper"));
+            const ctx = document.createElement("canvas").getContext("2d");
+            ctx.fillStyle = paper.backgroundColor;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            const marker = getComputedStyle(card.querySelector(".scale i"), "::after");
+            return r > g && g > b &&
+                marker.backgroundColor === getComputedStyle(card.querySelector(".dot")).backgroundColor;
+        }""")
+        await drawer.get_by_role("button", name="Retour à la cave").click()
+        await expect(drawer).to_have_count(0)
+    assert len(tones) == 2
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("page", [(320, "light"), (1440, "dark")], indirect=True)
 async def test_complete_wine_sheet(wine_server, page):
     """Keep the full profile and the last tasting reachable below the label."""

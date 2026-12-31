@@ -3,7 +3,6 @@ import {
   bottles,
   button,
   capacity,
-  colors,
   description,
   el,
   icon,
@@ -21,7 +20,7 @@ import {
   quantity,
   rackName,
   rating as wineRating,
-  tint,
+  wineTint,
   shortTitle,
   scrubWave,
 } from "./inventory.js";
@@ -821,7 +820,7 @@ function distribution(p, wines) {
       const w = pair[1];
       const name = String(w[p.groupBy] || (p.groupBy === "vintage" ? "Non millésimé" : "À préciser"));
       const key = norm(name);
-      const color = p.groupBy === "color" ? tint[colors.indexOf(name)] : palette[groups.size % palette.length];
+      const color = p.groupBy === "color" ? wineTint(name) : palette[groups.size % palette.length];
       const group = groups.get(key) || { name, color, value: 0, items: [] };
       group.items.push(pair);
       group.value += byValue ? amount(w) || 0 : quantity(w);

@@ -254,7 +254,7 @@ export function detail(p, id, receipt) {
       tasteProfile(w), wineService(w), note,
     ),
   );
-  card.style.setProperty("--wine-color", wineTint(w));
+  card.style.setProperty("--wine-color", wineTint(w.color));
   if (receipt) {
     const where = rackName(p.data.racks[receipt.rack || Object.keys(w.stock)[0]]);
     const text = bottles(receipt.quantity) + (receipt.quantity === 1 ? " ajoutée" : " ajoutées") + " · " + where;

@@ -7,11 +7,19 @@ for (const [family, file] of [["WineEstate", "estate.woff"], ["WineCuvee", "cuve
 }
 
 // Inventory views share a single snapshot. Only the integration writes stock.
-export const colors = ["Rouge", "Blanc", "Rosé", "Bulles", "Orange", "Autre"];
+const tints = {
+  Rouge: "#ae304b",
+  Blanc: "#d9aa2b",
+  Rosé: "#ed8d80",
+  Bulles: "#ad9268",
+  Orange: "#cd6624",
+  Autre: "#657380",
+};
+export const colors = Object.keys(tints);
+export const wineTint = (color) => tints[color] ?? tints.Autre;
 export const periods = ["En cave", "Priorité", "À déguster", "À garder", "Non renseignée"];
 const columns = ["Nom", "Millésime", "Clayette", "Maturité", "Note", "Quantité"];
 export const orders = ["Ordre de la cave", ...columns, "Fin de garde"];
-export const tint = ["#ae304b", "#d9a333", "#ed8d80", "#8e81ac", "#c77722", "#657380"];
 const format = new Intl.NumberFormat("fr-FR");
 const score = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const maturityIcons = ["bottle-wine-outline", "clock-outline", "check-circle-outline", "timer-sand"];
@@ -289,6 +297,7 @@ export function label(w, full = false) {
   for (const ch of normalized) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
   paper.dataset.initial = name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() || "";
   cover.dataset.color = w.color;
+  cover.style.setProperty("--wine-color", wineTint(w.color));
   cover.dataset.estate = (hash ^ (hash >>> 16)) & 7;
   cover.style.setProperty("--row", (100 * cover.dataset.estate) / 7 + "%");
   cover.classList.toggle("long-name", domain.length > 20);
@@ -312,7 +321,7 @@ export function winePreview(w) {
 
 export function dot(color) {
   const d = el("i", { className: "dot", title: color });
-  d.style.background = tint[colors.indexOf(color)];
+  d.style.background = wineTint(color);
   return d;
 }
 
@@ -883,7 +892,7 @@ function cabinetView(p, group, select) {
           grouped ? "×" + amount : String(w.vintage || "—"),
         );
         cork.dataset.wine = key;
-        cork.style.setProperty("--tint", tint[colors.indexOf(w.color)]);
+        cork.style.setProperty("--tint", wineTint(w.color));
         cells.append(cork);
       }
     }
@@ -993,16 +1002,12 @@ function identity(w) {
   );
 }
 
-export function wineTint(w) {
-  return w.color === "Bulles" ? "#bc9248" : tint[colors.indexOf(w.color)] || tint[0];
-}
-
 export function tasteProfile(w) {
   const values = Object.entries(taste).filter(([key]) => w[key] != null);
   if (!values.length && !w.aromas) return "";
   const ai = el("span", { className: "ai" }, icon("creation"), "IA");
   const section = el("section", { className: "taste" }, el("strong", {}, "Profil gustatif ", ai));
-  section.style.setProperty("--wine-color", wineTint(w));
+  section.style.setProperty("--wine-color", wineTint(w.color));
   for (const [key, name] of values) {
     section.append(
       el(
