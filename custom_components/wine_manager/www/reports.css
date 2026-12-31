@@ -3,8 +3,8 @@
 .report-title,.report-filter,.report-pages,.balance{flex-wrap:wrap}
 .report-title{margin-bottom:16px;min-height:40px}
 .report-title h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.2px}
-.report ha-control-select{font-size:13px;width:144px;--control-select-thickness:40px;--control-select-background:var(--primary-color);--control-select-background-opacity:.09}
-.report ha-button{--ha-button-border-radius:11px;--ha-button-height:38px}
+.report ha-control-select,.report-filter ha-control-select{font-size:13px;width:144px}
+.report ha-button{--ha-button-height:40px}
 .no-report{margin:28px auto;text-align:center}
 .wine-row{--ha-row-item-padding-inline:0;--ha-row-item-gap:12px}
 .wine-row::part(headline){font-size:var(--signature-name-font-size,14px);font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -15,7 +15,6 @@
  color:color-mix(in srgb,var(--success-color) 60%,var(--primary-text-color));background:color-mix(in srgb,var(--success-color) 13%,transparent)}
 .loss{color:color-mix(in srgb,var(--primary-color) 70%,var(--primary-text-color));background:color-mix(in srgb,var(--primary-color) 13%,transparent)}
 .report-pages{display:flex;align-items:center;gap:14px;justify-content:center;margin-top:14px;color:var(--secondary-text-color)}
-.report-pages ha-icon-button{border:1px solid var(--divider-color);--ha-icon-button-border-radius:11px;--ha-icon-button-size:40px}
 /* One overview, then the projection and breakdown of today's stock. */
 .stats,.journal{--flow-in:color-mix(in srgb,#119b7e 75%,var(--primary-text-color));
   --flow-out:color-mix(in srgb,#d42c60 72%,var(--primary-text-color));font-variant-numeric:tabular-nums}
@@ -23,7 +22,7 @@
 .stats .report{padding:10px 17px;container-type:inline-size}
 .stats .report-title{margin:0 0 6px;gap:4px}
 .stats .report-title h2>span,.projection-info,.metric span,.maturity span,.deadlines span:last-child{display:flex;align-items:center;gap:4px}
-.stats .report-title ha-icon-button{--ha-icon-button-size:32px;--mdc-icon-size:16px;color:var(--secondary-text-color)}
+.stats .report-title ha-icon-button{--ha-icon-button-size:40px;--mdc-icon-size:18px;color:var(--primary-color);margin-inline-start:-4px}
 .stats .report-title ha-button::part(base){font-size:13px;padding-inline:10px}
 .evolution{grid-column:1/-1;background:radial-gradient(ellipse at 30% 45%,color-mix(in srgb,var(--primary-color) 5%,transparent),transparent 74%),var(--card-background-color)}
 .overview,.maturity-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center}
@@ -66,7 +65,7 @@
 .stats .gain,.stats .loss{padding:4px 7px;min-width:32px;font-size:13px;border-radius:8px;
   color:var(--flow-in);background:color-mix(in srgb,currentColor 10%,transparent)}
 .stats .loss{color:var(--flow-out)}
-.projection-info{min-height:40px;font-size:12px;--mdc-icon-size:16px}
+.projection-info{color:var(--primary-color);min-height:40px;font-size:12px;--mdc-icon-size:16px}
 .maturity-card,.groups{display:flex;flex-direction:column}
 .maturity-counts{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);margin:0 -6px 9px}
 .maturity strong{font-size:25px}
@@ -138,7 +137,6 @@
 @container(max-width:515px){
   .stats .report-title h2{font-size:16px}
   .stats .report-title ha-control-select{width:117px}
-  .stats .report-title ha-icon-button{--ha-icon-button-size:26px}
   .overview{padding:0 0 8px;margin:0 -4px 6px}
   .metric,.maturity,.stock-months button,.projection button,.deadlines button{font-size:12px}
   .metric small{font-size:11.5px}
@@ -154,7 +152,7 @@
 }
 @container(max-width:335px){
   .metric ha-icon{display:none}
-  .stats .report-title h2{font-size:15px}
+  .stats .report-title h2{font-size:14px}
   .stats .report-title ha-control-select{width:108px}
   .stats .report-title ha-button::part(base){padding-inline:7px}
   .stock-months button,.projection button{font-size:11px}
@@ -193,8 +191,7 @@
 .journal-header{padding:10px 16px 9px;
   background:radial-gradient(ellipse at 82% 100%,color-mix(in srgb,var(--flow-out) 5%,transparent),transparent 75%),var(--card-background-color)}
 .journal-header .report-title{margin:0 0 4px;gap:4px}
-.journal-dates{display:flex;align-items:center;gap:3px;margin-left:auto;--ha-icon-button-size:36px;--mdc-icon-size:18px}
-.journal-dates ha-button{--ha-button-height:36px}
+.journal-dates{display:flex;align-items:center;gap:3px;margin-left:auto;--ha-icon-button-size:40px;--mdc-icon-size:18px}
 .journal-dates ha-button::part(base){font-size:13px;padding-inline:10px;white-space:nowrap}
 .journal-flow{display:grid;grid-template-columns:minmax(255px,.87fr) minmax(0,1.3fr);gap:15px;align-items:center}
 .flow-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center}

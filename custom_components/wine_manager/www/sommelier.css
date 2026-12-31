@@ -1,5 +1,4 @@
-.sommelier{--ha-button-border-radius:12px;--soft:color-mix(in srgb,var(--primary-color) 11%,var(--card-background-color));
-  display:grid;gap:20px;line-height:1.45;overflow-wrap:anywhere;--mdc-icon-size:20px}
+.sommelier{display:grid;gap:16px;line-height:1.45;overflow-wrap:anywhere;--mdc-icon-size:20px}
 .sommelier :is(h2,h3){margin:0;line-height:1.2;letter-spacing:-.4px}
 .sommelier h3{font-size:var(--wine-heading)}
 .sommelier ha-icon{flex:none}
@@ -18,8 +17,7 @@
   .dishes ha-filter-chip{grid-column:span 2}
   .dishes ha-filter-chip:nth-child(-n+2){grid-column:span 3}
 }
-.meal-title ha-icon-button,.ask ha-icon-button{--ha-icon-button-border-radius:50%;border:1px solid var(--divider-color);
-  background:var(--card-background-color);color:var(--primary-color);--ha-icon-button-size:42px}
+.meal-title ha-icon-button{color:var(--primary-color);--ha-icon-button-size:42px}
 .pairing{display:grid;grid-template-columns:52% minmax(0,1fr);align-items:center;overflow:hidden}
 .illustration{position:relative;display:grid;grid-template-columns:63% 37%;align-self:stretch;
   min-height:min(32cqw,380px);background:#34251d}
@@ -48,14 +46,15 @@
 .ask:focus-within{border-color:var(--primary-color)}
 .ask ha-input{min-width:0;flex:1;--ha-color-border-neutral-quiet:transparent;--ha-color-border-neutral-normal:transparent;
   --ha-input-padding-bottom:0;--ha-font-size-m:16px;--ha-font-size-s:16px}
-.ask ha-icon-button{border:none;background:var(--wine-fill);color:var(--text-primary-color);--ha-icon-button-border-radius:12px}
-.ask ha-icon-button[disabled]{background:var(--soft)}
+.ask ha-icon-button{--ha-icon-button-size:42px;background:var(--wine-fill);color:var(--text-primary-color);--ha-icon-button-border-radius:var(--wine-control-radius)}
+.ask ha-icon-button[disabled]{background:var(--wine-soft);color:var(--secondary-text-color)}
 .composer{display:grid;min-width:0;gap:8px}
 .composer>ha-button{justify-self:center}
 .also{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:-12px}
 .pick{padding:14px;gap:14px;
   background:var(--card-background-color);font-size:16px}
-.pick:hover,.pick:focus-visible{border-color:var(--primary-color)}
+@media(hover:hover){.pick:hover:not(:focus-visible){border-color:var(--primary-color)}}
+.pick .details strong{font-size:var(--signature-name-font-size,16px)}
 .pick>.cover{width:min(24%,100px);border-radius:9px}
 .pick>ha-icon{margin-left:auto;color:var(--secondary-text-color)}
 .wine-sub{font-size:14px;color:var(--secondary-text-color)}
@@ -65,20 +64,20 @@
 .chat>ha-card{min-width:0;isolation:isolate}
 .recent,.conversation,.turn{display:grid;gap:12px;overflow-wrap:anywhere}
 .chat>ha-card:first-child{position:sticky;top:16px}
-.recent{padding:16px;gap:4px;--soft:color-mix(in srgb,var(--primary-color) 11%,var(--card-background-color))}
+.recent{padding:16px;gap:4px}
 .chat .recent ha-list-nav{max-height:max(150px,100dvh - 260px);overflow-y:auto;overscroll-behavior:contain}
 .recent small{color:var(--secondary-text-color);margin:14px 10px 4px}
 .recent ha-list-item-button::part(headline){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .recent ha-icon{--mdc-icon-size:18px}
 .recent [aria-current]{color:var(--primary-color)}
-.recent [aria-current]::part(base){background:var(--soft)}
+.recent [aria-current]::part(base){background:var(--wine-soft)}
 .chat-head{position:sticky;top:0;z-index:1;background:var(--card-background-color);border-radius:var(--wine-card-radius) var(--wine-card-radius) 0 0;padding:8px 14px;border-bottom:1px solid var(--divider-color)}
 .chat-head ha-icon-button{display:none}
 .chat-head ha-button{margin-right:auto}
 .conversation{padding:20px;gap:24px;font-size:16px}
 .turn ha-alert:not([hidden]){margin:0}
 .turn .pick{scroll-margin-block:120px 150px}
-.question{justify-self:end;padding:12px 18px;max-width:85%;border-radius:18px 18px 4px 18px;background:var(--soft)}
+.question{justify-self:end;padding:12px 18px;max-width:85%;border-radius:18px 18px 4px 18px;background:var(--wine-soft)}
 .agent{gap:10px}
 .agent ha-icon{width:34px;height:34px;display:grid;place-items:center;background:var(--wine-fill);color:var(--text-primary-color);border-radius:50%}
 .chat-body .composer{position:sticky;bottom:0;z-index:1;padding:10px 20px 20px;background:var(--card-background-color);border-radius:0 0 var(--wine-card-radius) var(--wine-card-radius)}
@@ -123,4 +122,4 @@
   .turn .pick{scroll-margin-block:64px 110px}
 }
 .sommelier .affinity{display:inline-block;color:var(--primary-color);font-size:13px;font-weight:600}
-.pairing-info .affinity{padding:3px 8px;margin-inline-end:8px;background:var(--soft);border-radius:8px}
+.pairing-info .affinity{padding:3px 8px;margin-inline-end:8px;background:var(--wine-soft);border-radius:8px}

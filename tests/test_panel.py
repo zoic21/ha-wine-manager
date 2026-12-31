@@ -78,6 +78,9 @@ async def test_panel_accent_follows_theme(wine_server, page):
     await expect(tile).to_have_css("border-color", "rgb(80, 72, 92)")
     await expect(tile).to_have_css("box-shadow", "none")
     await expect(tile.locator(".cover")).to_have_css("border-radius", "18px")
+    await expect(panel.locator(".toolbar > ha-icon-button")).to_have_css(
+        "border-radius", "9px"
+    )
     await expect(tile.locator(".step small")).to_be_visible()
     assert await tile.locator(".step ha-icon-button").evaluate_all("""buttons =>
         buttons.length === 2 && buttons.every(b =>
@@ -100,6 +103,11 @@ async def test_panel_accent_follows_theme(wine_server, page):
         )
         await expect(save).to_have_css("background-color", fill)
         await expect(save).to_have_css("color", "rgb(255, 255, 255)")
+        assert await panel.evaluate("""p => {
+            const style = getComputedStyle(p);
+            return style.getPropertyValue("--ha-color-text-link").trim() ===
+                style.getPropertyValue("--primary-color").trim();
+        }""")
         assert await panel.evaluate("""p =>
             !getComputedStyle(document.documentElement).getPropertyValue('--wine-fill')
             && getComputedStyle(p.parentElement).getPropertyValue('--primary-color')
@@ -110,6 +118,20 @@ async def test_panel_accent_follows_theme(wine_server, page):
     await expect(panel.locator(".evolution")).to_have_css("border-radius", "24px")
     await expect(panel.locator(".stock-wave")).to_have_css("stroke", accent)
     await expect(panel.locator(".balance .flow-out")).not_to_have_css("color", accent)
+    await expect(panel.locator(".stats .report-title ha-icon-button")).to_have_css(
+        "color", accent
+    )
+    await panel.get_by_role("link", name="Historique").click()
+    selector = panel.locator(".report-filter ha-control-select")
+    assert await selector.evaluate("""el => {
+        const style = getComputedStyle(el);
+        return style.getPropertyValue("--control-select-background").trim() ===
+            style.getPropertyValue("--primary-color").trim();
+    }""")
+    await panel.get_by_role("link", name="Sommelier").click()
+    await expect(panel.locator(".meal-title ha-icon-button")).to_have_css(
+        "border-radius", "9px"
+    )
 
 
 @pytest.mark.asyncio
