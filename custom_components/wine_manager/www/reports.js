@@ -341,9 +341,13 @@ export function historyPage(p) {
   function filter(changes) {
     Object.assign(query, { page: 0 }, changes);
     const list = el("div");
+    // Keep the journal tall enough while the next page is in flight.
+    results.style.minHeight = getComputedStyle(results).height;
     results.replaceChildren(list);
     count.textContent = "";
-    load(p, list, { ...query, size }, (data) => draw(list, data));
+    return load(p, list, { ...query, size }, (data) => draw(list, data)).finally(() => {
+      if (list.parentNode === results) results.style.minHeight = "";
+    });
   }
 
   function draw(list, { period, available, year, total, page, items, flow }) {
@@ -414,7 +418,7 @@ export function historyPage(p) {
       list.append(el("div", { className: "report-pages" }, ...buttons));
     }
   }
-  filter({ page: query.page });
+  return filter({ page: query.page });
 }
 
 // Stock reports always use the full snapshot, independently of Ma cave's filters.
@@ -802,11 +806,15 @@ function distribution(p, wines) {
   const body = el("div");
   card.append(heading("Répartition", picker), mode, body);
   function draw() {
-    body.replaceChildren();
-    if (!wines.length) {
-      body.append(el("p", { className: "no-report" }, "Aucune bouteille en cave."));
-      return;
-    }
+    // Build off-screen so the scroller never sees an empty chart.
+    const top = body.querySelector(".breakdown")?.scrollTop || 0;
+    body.replaceChildren(chart());
+    const legend = body.querySelector(".breakdown");
+    if (legend) legend.scrollTop = top;
+  }
+  function chart() {
+    if (!wines.length) return el("p", { className: "no-report" }, "Aucune bouteille en cave.");
+    const content = document.createDocumentFragment();
     const byValue = p.byValue;
     const groups = new Map();
     for (const pair of wines) {
@@ -821,7 +829,7 @@ function distribution(p, wines) {
     }
     const { count, priced, cents } = totals(wines);
     const total = byValue ? cents : count;
-    if (byValue && priced < count) body.append(el("small", { className: "coverage" }, "Prix connus · " + priced + " / " + count));
+    if (byValue && priced < count) content.append(el("small", { className: "coverage" }, "Prix connus · " + priced + " / " + count));
     const label = (n) => byValue ? money(n) : String(n);
     const legend = el("div", { className: "breakdown" });
     const ring = svg("svg", { viewBox: "0 0 100 100" });
@@ -873,8 +881,9 @@ function distribution(p, wines) {
         target.onfocus = () => highlight(true);
       }
     }
-    if (total) body.append(el("div", { className: "distribution" }, donut, legend));
-    else body.append(el("p", { className: "no-report" }, priced ? "Valeur connue de la cave · 0 €" : "Aucun prix renseigné."), legend);
+    if (total) content.append(el("div", { className: "distribution" }, donut, legend));
+    else content.append(el("p", { className: "no-report" }, priced ? "Valeur connue de la cave · 0 €" : "Aucun prix renseigné."), legend);
+    return content;
   }
   pick(p.groupBy);
   return card;
@@ -885,5 +894,5 @@ export function statistics(p) {
   const evolution = el("div");
   const header = el("ha-card", { className: "report evolution" }, overview(p, wines), evolution);
   p.main.append(el("div", { className: "stats" }, header, maturityCard(p, wines), distribution(p, wines)));
-  load(p, evolution, {}, (data) => trend(p, evolution, data));
+  return load(p, evolution, {}, (data) => trend(p, evolution, data));
 }

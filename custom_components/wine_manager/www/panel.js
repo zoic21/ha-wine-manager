@@ -177,7 +177,7 @@ class WineManagerPanel extends HTMLElement {
     this.stock = countStock(snapshot.wines);
     this.renderPage({ stockUpdate });
     const input = searching && this.main.querySelector(searching.localName);
-    if (input) input.updateComplete.then(() => input.focus());
+    if (input) input.updateComplete.then(() => input.focus({ preventScroll: true }));
   }
 
   disconnectedCallback() {
@@ -242,9 +242,18 @@ class WineManagerPanel extends HTMLElement {
 
   renderPage(options) {
     const { path } = this.page;
-    if (this.layout.route?.path !== path) this.layout.route = { prefix: "", path };
-    this.main.replaceChildren();
-    if (this.data) this.page.render(this, options);
+    const samePage = this.layout.route?.path === path;
+    if (!samePage) this.layout.route = { prefix: "", path };
+    // Keep the native scroller's range through layout reads and asynchronous reports.
+    const main = this.main;
+    main.style.minHeight = samePage && main.firstChild ? getComputedStyle(main).height : "";
+    main.replaceChildren();
+    if (!this.data) return;
+    const ready = this.page.render(this, options);
+    const first = main.firstChild;
+    if (main.style.minHeight) Promise.resolve(ready).finally(() => {
+      if (main.firstChild === first) main.style.minHeight = "";
+    });
   }
 
   reset() {

@@ -442,10 +442,15 @@ async def test_interactive_statistics(wine_server, page):
     await expect(panel.locator("ha-card.wine-detail")).to_contain_text("Estivale")
     await page.keyboard.press("Escape")
 
-    await panel.get_by_role("radio", name="Valeur", exact=True).click()
+    value = panel.get_by_role("radio", name="Valeur", exact=True)
+    await value.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+    top = (await value.bounding_box())["y"]
+    await value.click()
     await expect(panel.locator(".breakdown strong")).to_have_text(
         ["327 €", "216 €", "96 €", "48 €"]
     )
+    await page.evaluate("() => new Promise(requestAnimationFrame)")
+    assert (await value.bounding_box())["y"] == pytest.approx(top, abs=2)
     await panel.locator(".breakdown button").first.click()
     await expect(drawer).to_contain_text("16 bouteilles · 4 références · 327 €")
     await expect(drawer.locator(".wine-row")).to_have_count(4)
