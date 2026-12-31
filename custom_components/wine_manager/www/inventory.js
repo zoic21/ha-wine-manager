@@ -993,11 +993,16 @@ function identity(w) {
   );
 }
 
+export function wineTint(w) {
+  return w.color === "Bulles" ? "#bc9248" : tint[colors.indexOf(w.color)] || tint[0];
+}
+
 export function tasteProfile(w) {
   const values = Object.entries(taste).filter(([key]) => w[key] != null);
   if (!values.length && !w.aromas) return "";
   const ai = el("span", { className: "ai" }, icon("creation"), "IA");
   const section = el("section", { className: "taste" }, el("strong", {}, "Profil gustatif ", ai));
+  section.style.setProperty("--wine-color", wineTint(w));
   for (const [key, name] of values) {
     section.append(
       el(
