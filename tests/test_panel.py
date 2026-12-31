@@ -34,6 +34,9 @@ async def open_panel(page, hass, url, *, group="system-admin"):
     await page.goto(url + "/wine-manager", wait_until="domcontentloaded")
     config = hass.data[frontend.DATA_PANELS]["wine-manager"].config["_panel_custom"]
     panel = page.locator(config["name"])
+    # HA loads and registers custom panels lazily on a cold browser. Keep the
+    # usual ten-second deadline for rendering the cellar once HA attaches it.
+    await panel.wait_for(state="attached", timeout=30000)
     await panel.locator("ha-card").first.wait_for()
     return panel
 
