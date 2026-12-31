@@ -1,5 +1,18 @@
 # Versions de Wine Manager
 
+## 1.4.0
+
+**La cave, les fiches et les graphiques adoptent une palette commune**
+
+- Le violet prune identifie les actions et les sélections en thème clair et sombre. La couleur du vin se retrouve sur l’étiquette, la pastille, l’onde **Quand boire ?** et les jauges du **Profil gustatif**. Les blancs prennent des tons dorés et les bulles une teinte champagne.
+- Dans **Ma cave**, touchez une année sur l’onde pour retrouver les vins en fin de garde. La grille et la liste mémorisent chacune le nombre de vins par page. Vous pouvez trier la liste par colonne et les totaux tiennent compte de vos filtres.
+- Dans **Historique**, sélectionnez un mois pour consulter les entrées et les sorties. Dans **Statistiques**, suivez votre stock sur six ou douze mois et passez de **Bouteilles** à **Valeur** sans perdre votre position dans la page ni dans la légende.
+- Lors d’un ajout manuel, Wine Manager propose un réassort si une seule fiche correspond au vin, au millésime et au format.
+- Ajoutez une **Remarque** à la fiche, modifiez le vin en YAML ou corrigez une ancienne note de dégustation sans ouvrir de bouteille.
+- Le **Sommelier** conserve les 20 dernières conversations de chaque compte Home Assistant. Vous pouvez les relire sans solliciter l’IA.
+
+Dans HACS, installez la version stable `1.4.0`, puis redémarrez Home Assistant et rechargez le panneau Wine Manager.
+
 ## 1.4.0-dev.8
 
 **Profil gustatif et défilement**
