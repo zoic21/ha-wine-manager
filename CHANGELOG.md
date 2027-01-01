@@ -1,5 +1,13 @@
 # Versions de Wine Manager
 
+## 1.5.0-dev.1
+
+Préversion du 1er janvier 2027.
+
+- Avec Alert Manager 2.19.0-dev.15 ou ultérieur, retrouvez et remplacez les sondes de température et d’humidité, l’agent du sommelier et les tâches IA directement dans **Cohérence**.
+- Wine Manager vérifie chaque cible puis recharge ses réglages. Le stock, les fiches et les mouvements sont conservés.
+- Les mises à jour de la cave et les reconnexions préservent mieux la position de défilement sur mobile. Les coins des étiquettes suivent le bord du volet.
+
 ## 1.4.0
 
 **La cave, les fiches et les graphiques adoptent une palette commune**

@@ -8,6 +8,10 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
+## Vérifier et remplacer des entités
+
+Avec Alert Manager 2.19.0-dev.15 ou ultérieur, lancez une analyse dans **Cohérence**. Vous pouvez vérifier les sondes de la cave, l’agent de conversation et les tâches IA. Sélectionnez une entité disponible et compatible avec le réglage, puis confirmez les utilisations à modifier. Wine Manager recharge ses options et conserve la cave et son historique. Alert Manager reste facultatif.
+
 ## Installation
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans sonde, compte externe ni service d’IA.

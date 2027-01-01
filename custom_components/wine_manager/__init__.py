@@ -21,6 +21,7 @@ from .backup import BackupView, async_nightly_backup
 from .cellar import ID, Cellar, UnconfirmedWrite, whole
 from .completion import GROUPS, Completion
 from .discussions import MAX_THREADS, MAX_TURNS, Discussions
+from .references import REGISTRY, References
 from .reports import report
 from .scan import PROFILE_INPUT, ScanView, estimate, profile_task, split_producers
 from .sommelier import FIELDS, MEAL_PATTERNS, QUESTION, SommelierError, ask
@@ -129,11 +130,13 @@ async def async_setup_entry(hass, entry):
     )
     cellar.publish()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    hass.data.setdefault(REGISTRY, {})[DOMAIN] = References(hass, entry)
     return True
 
 
 async def async_unload_entry(hass, entry):
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    hass.data[REGISTRY].pop(DOMAIN, None)
     cellar = entry.runtime_data
     async with cellar.lock:
         cellar.closed = True
