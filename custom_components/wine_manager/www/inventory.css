@@ -218,7 +218,7 @@ ha-filter-chip[selected]{--ha-chip-label-color:var(--primary-color);--ha-chip-ou
 .grid .area,.list .summary strong{font-size:var(--signature-name-font-size,14px);font-weight:600;letter-spacing:-.2px}
 .grid .area{margin:0;color:var(--primary-text-color)}
 .grid .badge{padding:0;background:none}
-.grid .meta{flex-wrap:wrap;margin-top:auto}
+.grid .meta{flex-wrap:wrap;margin-top:auto;min-height:1lh}
 .grid .meta small{white-space:nowrap}
 .grid .rating{flex:none}
 .step strong{font-size:18px;letter-spacing:-.35px}

@@ -31,6 +31,7 @@
   border-radius:10px;font-size:13px;font-weight:500;overflow-wrap:anywhere;--mdc-icon-size:16px}
 .metric+.metric::before,.maturity+.maturity::before{content:"";position:absolute;left:0;top:12%;height:76%;border-left:1px solid var(--divider-color)}
 .metric strong,.maturity strong,.donut strong{font-size:clamp(22px,3.8cqw,31px);letter-spacing:-.7px;line-height:1.16}
+.metric{align-self:stretch;align-content:start}
 .metric:first-child strong{color:var(--primary-color)}
 .metric small{font-weight:400}
 .metric ha-icon,.projection-info,.stage4{color:var(--secondary-text-color)}

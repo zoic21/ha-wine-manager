@@ -266,8 +266,24 @@ async def test_missing_data_and_empty_wine(wine_server, page):
         quantity=1,
     )
     panel = await open_panel(page, hass, url)
+    badges = panel.locator(".grid .meta .badge")
+    await expect(badges).to_have_count(3)
+    # A theme with a taller line height exposes the missing date's empty line.
+    await panel.locator(".grid").evaluate("el => el.style.lineHeight = '20px'")
+    assert await badges.evaluate_all("""([dated, unknown]) => {
+        const center = el => {
+            const rect = el.getBoundingClientRect();
+            return rect.top + rect.height / 2;
+        };
+        return Math.abs(center(dated) - center(unknown)) < 1;
+    }""")
+    await page.set_viewport_size({"width": 320, "height": 850})
     await panel.get_by_role("link", name="Statistiques").click()
     await expect(panel.locator(".overview strong")).to_have_text(["6", "36 €", "—"])
+    assert await panel.locator(".metric strong").evaluate_all("""values => {
+        const tops = values.map(el => el.getBoundingClientRect().top);
+        return Math.max(...tops) - Math.min(...tops) < 1;
+    }""")
     await expect(panel.locator(".overview")).to_contain_text("12 € / btl")
     await expect(panel.locator(".overview")).to_contain_text("Prix connus · 3 / 6")
     await expect(panel.locator(".maturity.stage4")).to_contain_text("Non renseignée")
