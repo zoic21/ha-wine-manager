@@ -1,5 +1,15 @@
 # Versions de Wine Manager
 
+## 1.4.1
+
+**Préparation du référencement dans HACS et le Marketplace de Home Assistant**
+
+- Wine Manager est désormais distribué sous licence MIT.
+- Le manifeste déclare la dépendance HTTP utilisée pour les vues et les fichiers du panneau.
+- Chaque publication est conditionnée à la réussite de Hassfest, des contrôles HACS complets et des tests d’intégration.
+
+Cette mise à jour ne modifie ni les données de la cave ni les réglages. Le référencement au catalogue reste soumis à validation.
+
 ## 1.4.0
 
 **La cave, les fiches et les graphiques adoptent une palette commune**
