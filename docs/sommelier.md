@@ -8,7 +8,12 @@
 
 Le **Sommelier** propose huit accords locaux, même sans IA. Vous pouvez choisir entre **Viande rouge**, **Viande blanche**, **Poisson**, **Fruits de mer**, **Végétarien**, **Apéro**, **Fromage** et **Dessert**. Les références épuisées ou encore à garder sont écartées. Touchez une clayette pour localiser la bouteille. Seul un administrateur peut enregistrer une sortie avec **Ouvrir**.
 
-[Aperçu sur mobile](captures/accords-mobile.webp) · [Aperçu sur ordinateur](captures/accords-ordinateur.webp)
+<p align="center">
+  <a href="captures/accords-ordinateur.webp"><img src="captures/accords-ordinateur.webp" width="76%" alt="Vins conseillés pour une viande rouge"></a>
+  <a href="captures/accords-mobile.webp"><img src="captures/accords-mobile.webp" width="20%" alt="Accord viande rouge sur téléphone"></a>
+</p>
+
+*Sélectionnez un plat pour voir les vins disponibles qui lui correspondent.*
 
 La lecture d’une étiquette peut proposer huit scores indépendants dans la même requête. Cochez **Ajouter ces suggestions à la fiche** pour les conserver. Dans **Modifier le vin → Accords par plat**, vous pouvez aussi saisir les valeurs ou demander **Estimer avec l’IA**. Comme **Compléter avec l’IA**, cette commande conserve les scores déjà saisis, y compris 0 %. Pour réestimer un accord, effacez sa valeur au préalable. L’estimation utilise la même tâche que le complément de fiche et demande uniquement les scores manquants. Vérifiez le résultat puis enregistrez.
 
@@ -24,7 +29,14 @@ Pour poser une question libre, choisissez dans **Réglages → Intelligence arti
 
 ## Retrouver une discussion
 
-Dans **Discussions récentes**, retrouvez vos **20 dernières discussions** avec la date et l’heure du dernier échange. Ouvrez la liste depuis l’icône de discussion [sur mobile](captures/discussions-mobile.png) ou dans la colonne de gauche [sur ordinateur](captures/discussions-ordinateur.png). Relire une discussion ne sollicite pas l’IA. Une nouvelle question la replace en tête. Les vins épuisés ou dont la fiche a changé sont écartés des anciennes suggestions.
+Dans **Discussions récentes**, retrouvez vos **20 dernières discussions** avec la date et l’heure du dernier échange. Ouvrez la liste depuis l’icône de discussion sur mobile ou dans la colonne de gauche sur ordinateur. Relire une discussion ne sollicite pas l’IA. Une nouvelle question la replace en tête. Les vins épuisés ou dont la fiche a changé sont écartés des anciennes suggestions.
+
+<p align="center">
+  <a href="captures/discussions-ordinateur.png"><img src="captures/discussions-ordinateur.png" width="76%" alt="Conversation et suggestions du sommelier"></a>
+  <a href="captures/discussions-mobile.png"><img src="captures/discussions-mobile.png" width="20%" alt="Liste des discussions"></a>
+</p>
+
+*Discussion sur ordinateur et historique sur téléphone. Réponses simulées.*
 
 ## Comprendre les suggestions
 

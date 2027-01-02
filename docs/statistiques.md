@@ -16,7 +16,12 @@ L’onde **Fin de garde estimée** indique combien de bouteilles arrivent en fin
 
 Touchez une année ou faites glisser le doigt sur l’onde pour filtrer les vins. Le bouton au-dessus de l’onde sélectionne l’année qui regroupe le plus de bouteilles. Touchez de nouveau l’année sélectionnée ou la croix pour retirer le filtre. Le bouton d’information ouvre le détail des quantités.
 
-Aperçus · [Ma cave sur mobile](captures/onde-cave-mobile.webp) · [Ma cave sur ordinateur](captures/onde-cave-ordinateur.webp)
+<p align="center">
+  <a href="captures/onde-cave-ordinateur.webp"><img src="captures/onde-cave-ordinateur.webp" width="76%" alt="Vue d’ensemble de la cave"></a>
+  <a href="captures/onde-cave-mobile.webp"><img src="captures/onde-cave-mobile.webp" width="20%" alt="Cave sur téléphone en thème clair"></a>
+</p>
+
+*Les compteurs et la courbe de fin de garde suivent les filtres de la cave.*
 
 ## Compteurs dans Home Assistant
 
@@ -41,7 +46,12 @@ Survolez l’onde ou faites glisser le doigt pour lire les quantités d’un moi
 
 Les filtres **Entrées** et **Sorties** limitent la liste et atténuent l’autre moitié de l’onde. Le bilan reste celui de la période complète, quelle que soit la page affichée.
 
-Aperçus · [Historique sur mobile](captures/historique-onde-mobile.webp) · [Sorties du mois](captures/historique-sorties-mobile.webp) · [Historique sur ordinateur](captures/historique-onde-ordinateur.webp)
+<p align="center">
+  <a href="captures/historique-onde-ordinateur.webp"><img src="captures/historique-onde-ordinateur.webp" width="76%" alt="Entrées et sorties avec leur bilan"></a>
+  <a href="captures/historique-sorties-mobile.webp"><img src="captures/historique-sorties-mobile.webp" width="20%" alt="Filtre des sorties"></a>
+</p>
+
+*Le bilan du mois sur ordinateur et les sorties seules sur téléphone.*
 
 ## Lire les statistiques
 
@@ -58,4 +68,9 @@ La valeur utilise le prix actuel de chaque fiche multiplié par le nombre de bou
 
 Le remplissage utilise la capacité globale ou la somme des capacités des clayettes si elles sont toutes renseignées. Si les deux limites existent, la plus basse s’applique.
 
-Aperçus · [Statistiques sur mobile](captures/statistiques-onde-mobile.webp) · [Mois et année sélectionnés](captures/statistiques-projection-mobile.webp) · [Statistiques sur ordinateur](captures/statistiques-onde-ordinateur.webp)
+<p align="center">
+  <a href="captures/statistiques-onde-ordinateur.webp"><img src="captures/statistiques-onde-ordinateur.webp" width="76%" alt="Évolution, maturité et répartition du stock"></a>
+  <a href="captures/statistiques-projection-mobile.webp"><img src="captures/statistiques-projection-mobile.webp" width="20%" alt="Projection de la maturité"></a>
+</p>
+
+*Sélectionnez une année pour voir comment évoluera la maturité des bouteilles en stock.*

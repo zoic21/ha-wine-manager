@@ -13,7 +13,13 @@ Avec un compte administrateur, ouvrez **Wine Manager** dans la barre latérale d
 - **Intelligence artificielle** — configurez le sommelier, la lecture des étiquettes et, si nécessaire, une tâche distincte pour les fiches et les accords.
 - **Outils de la cave** — complétez ou corrigez les fiches, consultez les [sauvegardes automatiques](sauvegardes.md#sauvegardes-automatiques) ou transférez la cave par fichier JSON. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
 
-Aperçus · [Affichage sur mobile](captures/etiquettes-reglages.png) · [Affichage sur ordinateur](captures/reglages-ordinateur.png) · [Cave et capteurs](captures/cave-capteurs-mobile.png) · [Outils sur mobile](captures/sauvegarde-mobile.png)
+<p align="center">
+  <a href="captures/etiquettes-reglages.png"><img src="captures/etiquettes-reglages.png" width="31%" alt="Choix du style d’étiquette"></a>
+  <a href="captures/cave-capteurs-mobile.png"><img src="captures/cave-capteurs-mobile.png" width="31%" alt="Capacité et sondes de la cave"></a>
+  <a href="captures/sauvegarde-mobile.png"><img src="captures/sauvegarde-mobile.png" width="31%" alt="Outils de sauvegarde"></a>
+</p>
+
+*Affichage, sondes de la cave et outils de sauvegarde.*
 
 ## Affichage et tri
 
@@ -27,19 +33,30 @@ En liste, l’en-tête reste visible pendant le défilement. Les nombres de vins
 
 Sur ordinateur, vous pouvez aussi trier directement par **Millésime**, **Clayette**, **Maturité** ou **Note**. Sur téléphone, le millésime reste près du domaine et ces tris sont accessibles dans **Filtrer et trier**.
 
-Aperçus · [Menu sur mobile](captures/liste-mobile.png) · [Liste sur ordinateur](captures/liste-ordinateur.png)
+<p align="center">
+  <a href="captures/liste-ordinateur.png"><img src="captures/liste-ordinateur.png" width="76%" alt="Cave en liste"></a>
+  <a href="captures/liste-mobile.png"><img src="captures/liste-mobile.png" width="20%" alt="Choix du nombre de vins par page"></a>
+</p>
+
+*La vue Liste et le choix du nombre de vins par page.*
 
 ## Navigation
 
 Avec un compte administrateur, le menu de Home Assistant apparaît quand la barre latérale est masquée. Pour les autres comptes, Home Assistant gère la flèche de retour. Après un changement d’onglet, cette flèche ramène à l’onglet précédent.
 
-Le violet prune identifie l’onglet actif, les actions et les sélections de Wine Manager. Il s’adapte au [thème clair](captures/onde-cave-mobile.webp) et au [thème sombre](captures/onde-cave-sombre.webp) de Home Assistant. La maturité, le type de vin et le sens des mouvements conservent leurs couleurs. Pour chaque type de vin, l’étiquette, la pastille, l’onde **Quand boire ?** et les jauges du **Profil gustatif** déclinent une même teinte.
+Le violet prune identifie l’onglet actif, les actions et les sélections de Wine Manager. Il s’adapte au thème clair et au thème sombre de Home Assistant. La maturité, le type de vin et le sens des mouvements conservent leurs couleurs. Pour chaque type de vin, l’étiquette, la pastille, l’onde **Quand boire ?** et les jauges du **Profil gustatif** déclinent une même teinte.
 
 Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
 
 La croix en haut à gauche ferme la fiche ou le détail d’une statistique. Sur mobile, vous pouvez aussi faire glisser le volet vers le bas. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
 
-Aperçus · [Onglets sur mobile](captures/onde-cave-mobile.webp) · [Fiche en Gravure sur mobile](captures/onde-fiche-mobile.webp) · [Fiche en Monogramme sur ordinateur](captures/volet-ordinateur.webp)
+<p align="center">
+  <a href="captures/onde-cave-mobile.webp"><img src="captures/onde-cave-mobile.webp" width="31%" alt="Cave sur téléphone en thème clair"></a>
+  <a href="captures/onde-cave-sombre.webp"><img src="captures/onde-cave-sombre.webp" width="31%" alt="Cave sur téléphone en thème sombre"></a>
+  <a href="captures/onde-fiche-mobile.webp"><img src="captures/onde-fiche-mobile.webp" width="31%" alt="Fiche du vin et période de dégustation"></a>
+</p>
+
+*La cave en thèmes clair et sombre, puis la fiche détaillée.*
 
 ## Vérifier et remplacer des entités
 
