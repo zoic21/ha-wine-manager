@@ -6,6 +6,10 @@ See the [installation guide](README.md#installation) for current HACS instructio
 
 Preview released January 1, 2027. Alert Manager 2.19.0-dev.15 or later can check and replace temperature and humidity sensors, the sommelier agent, and AI tasks. Wine Manager validates each replacement and reloads settings while preserving inventory and history. Improved mobile scroll retention after updates and reconnections. Label corners now follow the panel edge.
 
+## 1.4.1
+
+Adopted the MIT license and declared the HTTP dependency for panel views and assets. Releases require Hassfest, full HACS validation, and integration tests to pass. This update prepared the catalog submission and left cellar data and settings unchanged.
+
 ## 1.4.0
 
 Plum highlights actions in light and dark themes. Labels, badges, drinking windows, and taste profiles share wine-specific colors. Select years and months on charts, sort list columns, and save page sizes per view. You can restock existing wines, edit tasting notes and older ratings, add remarks, edit YAML, and revisit your last 20 sommelier conversations.
