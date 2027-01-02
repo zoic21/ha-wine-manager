@@ -81,7 +81,7 @@ Use the [history and statistics guide](statistiques.md) for formulas, controls, 
 - Request paginated movements or twelve monthly summaries from Home Assistant. Use local calendar boundaries. Exclude undone movements. Show transfers without changing totals. Retain access to depleted wines.
 - Support month, year, all dates, and movement direction. Keep period totals independent of pagination. Provide touch, pointer, and keyboard access to charts. Link selected stock months to history.
 - Calculate six- and twelve-month stock trends, current inventory value, capacity, and constant-stock maturity projections. Distinguish cumulative priority from annual deadlines. Open the corresponding wines from each count.
-- Group by wine type, region, or vintage. Show quantities or known values and shares. Open records from the ring or legend. Distinguish missing and zero prices. Hide the ring for a zero total.
+- Group by wine type, region, or vintage. Show quantities or known values and shares. Open records from the ring or legend. Distinguish missing and zero prices. Hide the ring for a zero total. On mobile, preserve page and legend scroll positions when switching between quantity and value and when returning after reconnection.
 
 **Recorded checks.** Expect 32 bottles across eight wines, €687 in value, and 80% of 40 spaces occupied. Starting with nine bottles, add 40 and remove 17. Expect four priority bottles of L’Estivale 2025, 20 ready, and eight to hold. Both priority views must agree. Earlier Chromium checks covered both periods, filters, empty and missing data, depleted wines, undo, local month boundaries, and a restart after J3 at 320–1440 px in both themes. Physical phone testing remains open.
 

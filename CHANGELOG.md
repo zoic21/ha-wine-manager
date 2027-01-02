@@ -2,6 +2,16 @@
 
 See the [installation guide](README.md#installation) for current HACS instructions. Before upgrading an older cellar, check the notes on [file formats](#120) and [photo removal](#110).
 
+## 1.5.0
+
+- In Alert Manager 2.19.0-dev.15 or later, use **Consistency** to find and replace references to temperature and humidity sensors, the sommelier agent, and AI tasks. Wine Manager validates each replacement and keeps your stock and history intact.
+- On mobile, switching between bottle counts and value or reconnecting to Home Assistant now preserves your scroll position more reliably.
+- Wine labels follow the panel corners, and maturity indicators and cellar counters stay aligned when data is missing.
+
+## 1.5.0-dev.1
+
+Preview released January 1, 2027. Alert Manager 2.19.0-dev.15 or later can check and replace temperature and humidity sensors, the sommelier agent, and AI tasks. Wine Manager validates each replacement and reloads settings while preserving inventory and history. Improved mobile scroll retention after updates and reconnections. Label corners now follow the panel edge.
+
 ## 1.4.1
 
 Adopted the MIT license and declared the HTTP dependency for panel views and assets. Releases require Hassfest, full HACS validation, and integration tests to pass. This update prepared the catalog submission and left cellar data and settings unchanged.

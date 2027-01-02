@@ -2,7 +2,7 @@
 
 [← Wine Manager](../README.md#guides)
 
-[Settings](#settings) · [Display and sorting](#display-and-sorting) · [Navigation](#navigation)
+[Settings](#settings) · [Display and sorting](#display-and-sorting) · [Navigation](#navigation) · [Entity checks with Alert Manager](#entity-checks-with-alert-manager)
 
 ## Settings
 
@@ -54,3 +54,7 @@ Use the **×** at the top left to close a wine record or statistics panel. On a 
   <a href="captures/onde-cave-sombre.webp"><img src="captures/onde-cave-sombre.webp" width="31%" alt="Cellar in dark mode"></a>
   <a href="captures/onde-fiche-mobile.webp"><img src="captures/onde-fiche-mobile.webp" width="31%" alt="Wine details and drinking window"></a>
 </p>
+
+## Entity checks with Alert Manager
+
+If you use **Alert Manager 2.19.0-dev.15 or later**, open **Consistency** to find references to temperature and humidity sensors, the sommelier’s conversation agent, and AI tasks. Choose a replacement and confirm which uses to update. Wine Manager checks the target and reloads its settings. Your wine records, stock, and history stay intact.

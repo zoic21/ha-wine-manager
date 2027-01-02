@@ -90,6 +90,15 @@ async def test_inventory(wine_server, width, scheme):
             assert await drawer.evaluate(
                 "el => parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0"
             )
+            # The label must follow the inside edge of the drawer's border.
+            assert await drawer.evaluate("""card => {
+                const frame = getComputedStyle(card);
+                const content = getComputedStyle(card.querySelector(".scroll"));
+                const inset = parseFloat(frame.borderTopWidth);
+                return ["borderTopLeftRadius", "borderTopRightRadius"].every(
+                    side => parseFloat(content[side]) === Math.max(0, parseFloat(frame[side]) - inset)
+                );
+            }""")
             await expect(drawer).to_have_css("transition-duration", "0s")
             await expect(grip).to_have_css("width", "24px")
             assert await grip.evaluate("""el => {

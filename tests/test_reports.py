@@ -1,11 +1,12 @@
 """J4 history, monthly balances and navigation in Home Assistant."""
 
+import os
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.util import dt as dt_util
-from playwright.async_api import expect
+from playwright.async_api import async_playwright, expect
 from test_cellar import WINE, change, example
 from test_panel import check_width, open_panel
 
@@ -265,8 +266,24 @@ async def test_missing_data_and_empty_wine(wine_server, page):
         quantity=1,
     )
     panel = await open_panel(page, hass, url)
+    badges = panel.locator(".grid .meta .badge")
+    await expect(badges).to_have_count(3)
+    # A theme with a taller line height exposes the missing date's empty line.
+    await panel.locator(".grid").evaluate("el => el.style.lineHeight = '20px'")
+    assert await badges.evaluate_all("""([dated, unknown]) => {
+        const center = el => {
+            const rect = el.getBoundingClientRect();
+            return rect.top + rect.height / 2;
+        };
+        return Math.abs(center(dated) - center(unknown)) < 1;
+    }""")
+    await page.set_viewport_size({"width": 320, "height": 850})
     await panel.get_by_role("link", name="Statistiques").click()
     await expect(panel.locator(".overview strong")).to_have_text(["6", "36 €", "—"])
+    assert await panel.locator(".metric strong").evaluate_all("""values => {
+        const tops = values.map(el => el.getBoundingClientRect().top);
+        return Math.max(...tops) - Math.min(...tops) < 1;
+    }""")
     await expect(panel.locator(".overview")).to_contain_text("12 € / btl")
     await expect(panel.locator(".overview")).to_contain_text("Prix connus · 3 / 6")
     await expect(panel.locator(".maturity.stage4")).to_contain_text("Non renseignée")
@@ -465,3 +482,74 @@ async def test_interactive_statistics(wine_server, page):
     await expect(panel.locator(".overview strong").first).to_have_text("33")
     await expect(panel.locator(".breakdown strong").first).to_have_text("345 €")
     await check_width(panel)
+
+
+@pytest.mark.asyncio
+async def test_webkit_mobile_scroll(wine_server):
+    """WebKit used to clamp the page at the bottom of the unit selector."""
+    hass, entry, url = wine_server
+    cellar = entry.runtime_data
+    await sample(cellar)
+    async with async_playwright() as pw:
+        browser = await pw.webkit.launch(executable_path=os.getenv("WEBKIT_PATH"))
+        page = await browser.new_page(
+            viewport={"width": 402, "height": 874},
+            is_mobile=True,
+            has_touch=True,
+            device_scale_factor=3,
+        )
+        panel = await open_panel(page, hass, url)
+        await panel.get_by_role("link", name="Statistiques").tap()
+        await expect(panel.locator(".stock-months button")).to_have_count(12)
+        main = panel.locator("main")
+        mode = panel.locator(".groups ha-control-select")
+        legend = panel.locator(".breakdown")
+
+        async def position():
+            await page.evaluate(
+                "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+            )
+            return (await mode.bounding_box())["y"]
+
+        async def bottom():
+            await main.evaluate(
+                "el => el.scrollIntoView({block: 'end', behavior: 'instant'})"
+            )
+            assert (await main.bounding_box())["y"] < 0
+            return await position()
+
+        top = await bottom()
+        for name, total in [("Valeur", "687 €"), ("Bouteilles", "32")]:
+            await mode.get_by_role("radio", name=name).tap()
+            await expect(panel.locator(".donut strong")).to_have_text(total)
+            assert await position() == pytest.approx(top, abs=1)
+
+        await panel.locator(".groups ha-dropdown").get_by_role("button").tap()
+        await page.get_by_role("menuitem", name="Par région").tap()
+        await expect(legend.locator("button")).to_have_count(7)
+        top = await bottom()
+        await legend.evaluate("el => el.scrollTop = 35")
+        await mode.get_by_role("radio", name="Valeur").tap()
+        await expect(panel.locator(".donut strong")).to_have_text("687 €")
+        assert await position() == pytest.approx(top, abs=1)
+        assert await legend.evaluate("el => el.scrollTop") == 35
+
+        # On resume HA can resend the panel configuration and the cellar snapshot.
+        await panel.evaluate("""p => {
+            p.panel = {config: structuredClone(p.config)};
+            p.updateInventory(structuredClone(p.data));
+        }""")
+        await expect(panel.locator(".stock-months button")).to_have_count(12)
+        assert await position() == pytest.approx(top, abs=1)
+        assert await legend.evaluate("el => el.scrollTop") == 35
+        await change(
+            cellar,
+            "add",
+            id=next(iter(cellar.data["wines"])),
+            rack=list(cellar.data["racks"])[5],
+            quantity=1,
+        )
+        await expect(panel.locator(".stock-marker text")).to_have_text("33")
+        assert await position() == pytest.approx(top, abs=1)
+        assert await legend.evaluate("el => el.scrollTop") == 35
+        await browser.close()
