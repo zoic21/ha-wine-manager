@@ -1,93 +1,79 @@
-# Gérer la cave
+# Managing your cellar
 
 [← Wine Manager](../README.md#guides)
 
-[Ajouter des bouteilles](#ajouter-des-bouteilles) · [Organiser les racks et les clayettes](#organiser-les-racks-et-les-clayettes) · [Ranger et déplacer des bouteilles](#ranger-et-déplacer-des-bouteilles) · [Localiser et ouvrir une bouteille](#localiser-et-ouvrir-une-bouteille) · [Noter un vin à l’ouverture](#noter-un-vin-à-louverture) · [Corriger une note sans sortie de bouteille](#corriger-une-note-sans-sortie-de-bouteille)
+[Adding bottles](#adding-bottles) · [Racks and shelves](#racks-and-shelves) · [Moving bottles](#moving-bottles) · [Finding and opening a bottle](#finding-and-opening-a-bottle) · [Tasting notes](#tasting-notes) · [Older ratings](#older-ratings)
 
-## Ajouter des bouteilles
+## Adding bottles
 
-Pour démarrer, suivez les [étapes de la première saisie](../README.md#ma-première-bouteille).
+Start with [your first bottle](../README.md#your-first-bottle). Once you have a wine in the cellar, tap **+** to add more.
 
-Une fois la première fiche créée, touchez **+** dans **Ma cave**.
+- **Restock a wine** by choosing its existing record. Wines with no bottles left are still available here.
+- **Add a different wine or vintage** by creating a new record. Check the bottle size before saving.
+- **Split a case across shelves** by adding four bottles to the first shelf, opening the same record, then adding the remaining two to the second shelf.
 
-- **Vin déjà connu**, même épuisé — sélectionnez sa fiche dans **Ajouter**.
-- **Autre vin ou nouveau millésime** — choisissez **Créer une nouvelle référence**.
-- **Deux emplacements** — pour répartir six bouteilles, ajoutez-en quatre sur la première clayette, puis ouvrez la même fiche et ajoutez les deux autres sur la seconde.
-
-Si la référence saisie existe déjà avec le même millésime et le même format, vérifiez la quantité et la clayette. Choisissez **Ajouter au stock** pour conserver la fiche existante et enregistrer seulement le mouvement, ou **Retour** pour corriger votre saisie.
+If your entry matches a single existing wine, check the shelf and quantity. Adding to stock keeps the original record and logs only the new movement. Go back if the suggested match is wrong.
 
 <p align="center">
-  <a href="captures/reassort-ordinateur.webp"><img src="captures/reassort-ordinateur.webp" width="76%" alt="Ajout au stock existant"></a>
-  <a href="captures/reassort-mobile.webp"><img src="captures/reassort-mobile.webp" width="20%" alt="Confirmation d’un réassort"></a>
+  <a href="captures/reassort-ordinateur.webp"><img src="captures/reassort-ordinateur.webp" width="76%" alt="Restock confirmation on desktop"></a>
+  <a href="captures/reassort-mobile.webp"><img src="captures/reassort-mobile.webp" width="20%" alt="Existing wine and new bottle count on mobile"></a>
 </p>
 
-*Ajoutez les bouteilles à la fiche existante pour conserver les notes et les dégustations.*
+## Racks and shelves
 
-## Organiser les racks et les clayettes
+Open the shelf plan and select **Organize**. Use **↑** and **↓** to move a shelf. To put shelf 2 before shelf 10, open the rack's **⋮** menu and sort shelves by name. Adjust individual rows afterward.
 
-Dans **Ma cave → Clayettes → Organiser**, les flèches **↑** et **↓** changent la position d’une clayette. Pour remettre toute une série dans l’ordre, ouvrez le menu **⋮** du rack et choisissez **Trier les clayettes par nom**. La clayette 2 passe avant la 10. Ajustez ensuite l’ordre à la main si besoin.
+Add a rack, name it, then use **↔** to transfer a shelf with all its bottles. The rack menu also lets you reorder racks and remove empty ones. Save the plan to keep your changes. Moving a shelf preserves quantities, capacity, and history.
 
-Utilisez **Ajouter un rack**, donnez-lui un nom puis touchez **↔** sur une clayette pour la transférer avec ses bouteilles. Le menu **⋮** permet aussi de réordonner les racks et de supprimer un rack vide. Validez le plan avec **Enregistrer**. Les quantités, les capacités et l’historique restent inchangés.
-
-Les anciennes caves gardent leur ordre dans un premier rack. Avec plusieurs racks, **Ajouter une clayette** permet de choisir le rack. Deux racks peuvent avoir chacun une « Clayette 1 ». Le nom du rack précise alors l’emplacement, par exemple « Gauche · Clayette 1 ».
-
-À l’ajout d’une bouteille, les emplacements suivent l’ordre du plan. Avec plusieurs racks, choisissez le **Rack** puis la **Clayette**, y compris avec le bouton **+** d’un vin ou après un scan. Si vous partez d’une place libre du plan, les deux champs sont préremplis. Si la cave ne contient encore aucune clayette, le premier ajout crée la clayette 1 dans le rack choisi.
+Existing shelves start in a single rack in their original order. Two racks can contain shelves with the same name. When adding bottles, select the rack first, then the shelf. Locations follow the order of the plan.
 
 <p align="center">
-  <a href="captures/organiser-mobile.webp"><img src="captures/organiser-mobile.webp" width="38%" alt="Réorganisation des clayettes"></a>
-  <a href="captures/deplacer-mobile.webp"><img src="captures/deplacer-mobile.webp" width="38%" alt="Choix de la clayette de destination"></a>
+  <a href="captures/organiser-mobile.webp"><img src="captures/organiser-mobile.webp" width="38%" alt="Reordering shelves across two racks"></a>
+  <a href="captures/deplacer-mobile.webp"><img src="captures/deplacer-mobile.webp" width="38%" alt="Choosing a destination shelf"></a>
 </p>
 
-*Les flèches changent l’ordre des clayettes. Pour changer une bouteille de place, utilisez Déplacer.*
+## Moving bottles
 
-## Ranger et déplacer des bouteilles
+A shelf marked **7 / 8** has room for one more bottle. Each cork shows the vintage or a dash for a non-vintage wine. Above 24 bottles on a shelf, Wine Manager groups matching bottles. **×3** represents three bottles.
 
-Chaque rangée indique son nom et son stock. « 7 / 8 bouteilles » signifie qu’il reste une place. Le bouchon affiche le millésime en entier ou un tiret si l’année manque. Au-delà de 24 bouteilles sur une clayette, Wine Manager regroupe les bouteilles d’un même vin. « ×3 » représente alors trois bouteilles.
+With at least two shelves, select a wine and choose **Move**. Choose the source shelf first. The quantity defaults to the entire stock of that wine on that shelf. Reduce it with **−** to move only part of the stock. Select a destination with enough space and confirm.
 
-À partir de deux clayettes, sélectionnez une bouteille puis **Déplacer**. Wine Manager propose toutes les bouteilles de ce vin sur la clayette de départ. Vous pouvez réduire la quantité avec **−**. Si le vin occupe plusieurs clayettes, sa fiche affiche d’abord le total du vin. Dès que vous choisissez le départ, la quantité et son maximum s’ajustent au stock de cette clayette.
-
-Sur ordinateur, faites glisser une bouteille sur une autre rangée pour la déplacer directement. Si le bouchon représente un groupe, confirmez la quantité. Le déplacement compte pour une seule opération dans **Historique → Tous** et laisse les entrées, les sorties et le stock total inchangés.
+On desktop, drag a bottle to another shelf. If the cork represents a group, confirm the quantity. A transfer changes the location and leaves the total stock unchanged.
 
 <p align="center">
-  <a href="captures/clayettes-ordinateur.webp"><img src="captures/clayettes-ordinateur.webp" width="76%" alt="Bouteille localisée sur le plan"></a>
-  <a href="captures/clayettes-mobile.webp"><img src="captures/clayettes-mobile.webp" width="20%" alt="Plan des clayettes sur téléphone"></a>
+  <a href="captures/clayettes-ordinateur.webp"><img src="captures/clayettes-ordinateur.webp" width="76%" alt="Selected wine across two racks on desktop"></a>
+  <a href="captures/clayettes-mobile.webp"><img src="captures/clayettes-mobile.webp" width="20%" alt="Highlighted shelf and bottle actions on mobile"></a>
 </p>
 
-*Le plan indique les emplacements du vin sélectionné.*
+## Finding and opening a bottle
 
-## Localiser et ouvrir une bouteille
+Tap the location badge on a wine card or use the search control in the shelf plan. The locator searches all wines in stock and shows 20 matches per page. The plan highlights the selected shelf and marks other locations containing the same wine.
 
-Appuyez sur la pastille de la tuile pour localiser le vin ou utilisez **Clayettes → Localiser**. La recherche porte sur tous les vins en stock et affiche 20 résultats par page. Le plan distingue la clayette sélectionnée des autres emplacements de la même référence. **Ouvrir ici** retire une bouteille à cet endroit.
+Tap **Open here** to take one bottle from that shelf. In the grid or list, **−** opens a bottle and **+** adds one. Choose a location when prompted. If you opened a bottle by mistake, use the undo action in the tasting dialog to put it back on its original shelf.
 
-Le bouton **−** ouvre une bouteille. Si vous vous êtes trompé, utilisez **Annuler la sortie** dans la fenêtre de dégustation pour remettre la bouteille sur sa clayette.
+## Tasting notes
 
-## Noter un vin à l’ouverture
+The bottle has already left the inventory when the tasting dialog appears. Choose one to five stars, tap the same star again for a half-point, add an optional comment, and save.
 
-La bouteille est déjà déduite du stock quand la question **Qu’avez-vous pensé de ce vin ?** apparaît. Choisissez une à cinq étoiles, ajoutez un commentaire si vous le souhaitez puis enregistrez. Un deuxième appui sur la même étoile retire un demi-point.
+- **Rate later** by dismissing the prompt and finding the withdrawal in History. You can still rate an empty wine.
+- **Edit a tasting** with the pencil in History or the edit action beside its date on the wine record. The newest tasting appears first.
+- **Remove a comment** and save to keep the rating and stock movement. Cancel discards unsaved edits.
 
-Vous venez de déboucher la bouteille ? Touchez **Plus tard**. Dans **Historique**, utilisez **Noter** sur la ligne de la dégustation. Le crayon à côté de la note permet de corriger votre avis, même si le vin est épuisé.
-
-En bas de la fiche du vin, retrouvez vos dégustations de la plus récente à la plus ancienne. Avec un compte administrateur, touchez **Modifier** à côté de la date pour corriger la note ou le texte. Pour retirer uniquement le texte, choisissez **Supprimer le commentaire** puis **Enregistrer**. La note, la sortie et le stock sont conservés. **Annuler** abandonne les changements.
-
-La fiche indique la moyenne des dégustations notées. Une sortie de plusieurs bouteilles compte pour une dégustation. La note antérieure sert au classement tant qu’aucune dégustation n’a été notée.
+The wine's rating is the average of its rated tastings. Opening several bottles in one transaction counts as one tasting.
 
 <p align="center">
-  <a href="captures/degustation-mobile.png"><img src="captures/degustation-mobile.png" width="31%" alt="Note et commentaire à l’ouverture"></a>
-  <a href="captures/modifier-degustation-mobile.png"><img src="captures/modifier-degustation-mobile.png" width="31%" alt="Correction d’une dégustation"></a>
-  <a href="captures/avis-mobile.png"><img src="captures/avis-mobile.png" width="31%" alt="Avis dans l’historique"></a>
+  <a href="captures/degustation-mobile.png"><img src="captures/degustation-mobile.png" width="31%" alt="Rating a newly opened bottle"></a>
+  <a href="captures/modifier-degustation-mobile.png"><img src="captures/modifier-degustation-mobile.png" width="31%" alt="Editing a tasting"></a>
+  <a href="captures/avis-mobile.png"><img src="captures/avis-mobile.png" width="31%" alt="Tastings in the movement history"></a>
 </p>
 
-*Note à l’ouverture, modification de l’avis et historique des dégustations.*
+## Older ratings
 
-## Corriger une note sans sortie de bouteille
+A rating without a dated withdrawal may come from an earlier record. It counts until you rate your first dated tasting. As an administrator, use the pencil in the tasting section or edit the older review below the average.
 
-Avec un compte administrateur, touchez le crayon dans **Ma dégustation**. Si la fiche affiche déjà une moyenne, utilisez **Modifier** sur la ligne de l’avis antérieur, sous les dégustations datées.
-
-Dans **Modifier l’avis antérieur**, choisissez les étoiles et modifiez le texte à votre convenance. **Supprimer la note** conserve le commentaire. **Supprimer le commentaire** conserve la note. Pour retirer l’avis entier, utilisez les deux boutons, puis **Enregistrer**. Le stock, l’historique, la moyenne des dégustations et la remarque du vin restent inchangés.
+Remove the rating to keep only the comment, or remove the comment to keep only the rating. Clear both and save to remove the review. These edits leave stock and history unchanged.
 
 <p align="center">
-  <a href="captures/avis-anterieur-mobile.png"><img src="captures/avis-anterieur-mobile.png" width="38%" alt="Note antérieure dans la fiche"></a>
-  <a href="captures/modifier-avis-anterieur-mobile.png"><img src="captures/modifier-avis-anterieur-mobile.png" width="38%" alt="Modification d’un avis antérieur"></a>
+  <a href="captures/avis-anterieur-mobile.png"><img src="captures/avis-anterieur-mobile.png" width="38%" alt="Earlier rating on the wine record"></a>
+  <a href="captures/modifier-avis-anterieur-mobile.png"><img src="captures/modifier-avis-anterieur-mobile.png" width="38%" alt="Editing an undated review"></a>
 </p>
-
-*Ouvrez le crayon de la fiche pour corriger une note antérieure.*
