@@ -4,7 +4,7 @@ Wine Manager est une intégration Home Assistant pour gérer sa cave depuis la b
 
 Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste et le plan des clayettes affichent le même stock. Seuls les administrateurs peuvent scanner une étiquette et modifier les fiches, les quantités, les clayettes et les réglages. Les autres comptes peuvent consulter la cave et utiliser les filtres.
 
-**[Version stable 1.4.0](https://github.com/zoic21/ha-wine-manager/releases/tag/1.4.0)** · [Étiquettes virtuelles](#étiquettes-virtuelles) · [Export et import](#exporter-et-importer-la-cave) · [Sauvegardes automatiques](#sauvegardes-automatiques)
+**[Version stable 1.4.1](https://github.com/zoic21/ha-wine-manager/releases/tag/1.4.1)** · [Étiquettes virtuelles](#étiquettes-virtuelles) · [Export et import](#exporter-et-importer-la-cave) · [Sauvegardes automatiques](#sauvegardes-automatiques)
 
 [Cahier des charges et jalons](docs/cahier-des-charges.md) · [Versions](CHANGELOG.md) · [Règles de contribution](AGENTS.md)
 
@@ -16,8 +16,9 @@ Avec Alert Manager 2.19.0-dev.15 ou ultérieur, lancez une analyse dans **Cohér
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans sonde, compte externe ni service d’IA.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager et téléchargez la version stable `1.4.0`.
-- **Manuellement** — extrayez l’[archive de la version 1.4.0](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/1.4.0.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
+- **Avec HACS (recommandé)** — ouvrez **HACS** dans Home Assistant, recherchez **Wine Manager**, ouvrez sa fiche et téléchargez la dernière version stable.
+- **Si Wine Manager n’apparaît pas dans HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**, puis recherchez **Wine Manager** et téléchargez la dernière version stable.
+- **Manuellement** — extrayez l’[archive de la version 1.4.1](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/1.4.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
 
