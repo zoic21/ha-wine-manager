@@ -2,7 +2,7 @@
 
 Wine Manager doit permettre de choisir un vin, de retrouver la bouteille et de mettre le stock à jour en quelques gestes depuis Home Assistant. La gestion manuelle reste utilisable sans appareil photo et sans IA.
 
-**Référence validée le 26 décembre 2026** — Les [maquettes Signature sur mobile et ordinateur](../README.md#maquettes) définissent les parcours à développer. Elles conservent la grille d’étiquettes et la fiche initiales, reprennent les commandes d’Inventaire, intègrent le plan dans **Ma cave** et les accords dans **Sommelier**. Les données, la lecture des étiquettes et les réponses du sommelier sont simulées.
+**Référence validée le 26 décembre 2026** — Les [maquettes Signature sur mobile et ordinateur](maquettes.md) définissent les parcours à développer. Elles conservent la grille d’étiquettes et la fiche initiales, reprennent les commandes d’Inventaire, intègrent le plan dans **Ma cave** et les accords dans **Sommelier**. Les données, la lecture des étiquettes et les réponses du sommelier sont simulées.
 
 ## Suivi
 
@@ -20,7 +20,7 @@ Les scénarios de recette repartent chacun de la même cave fictive. Elle contie
 
 ## J1 · Installation, navigation et réglages
 
-- Installer l’intégration personnalisée `wine_manager` manuellement ou via un dépôt personnalisé HACS. La configurer dans Home Assistant et conserver les données localement. Utiliser des identifiants stables pour les références et les emplacements.
+- Rechercher **Wine Manager** dans HACS et installer l’intégration `wine_manager`. Conserver les [méthodes alternatives](../README.md#installation) par dépôt personnalisé ou installation manuelle. La configurer dans Home Assistant et conserver les données localement. Utiliser des identifiants stables pour les références et les emplacements.
 - Ouvrir le panneau depuis la barre latérale. Garder un seul en-tête. Pour les administrateurs, utiliser le menu natif de Home Assistant et afficher les réglages, l’appareil photo et un **+** sur fond prune avec le nom accessible « Ajouter ». Pour les autres comptes, laisser Home Assistant gérer la flèche de retour selon le contexte de navigation.
 - Utiliser les onglets de Home Assistant pour **Ma cave**, **Sommelier**, **Historique** et **Statistiques**. Sur [mobile](captures/onde-cave-mobile.webp), ils restent en bas de l’écran, au-dessus de la zone réservée aux gestes. Sur ordinateur, ils restent en haut. Le retour du navigateur et la flèche, lorsqu’elle est visible, retrouvent l’onglet précédent.
 - Réserver le violet prune au panneau Wine Manager et à ses [composants natifs](../AGENTS.md). L’utiliser pour les onglets actifs, les actions, les sélections et les ondes de la cave et du stock. En [thème clair](captures/onde-cave-mobile.webp), utiliser `#784098`. En [thème sombre](captures/onde-cave-sombre.webp), utiliser `#CDA0EA` pour les accents et `#8C51AC` pour les boutons à texte blanc. Suivre les changements de thème de Home Assistant sans rechargement.
@@ -74,7 +74,7 @@ Afficher une seule onde **Fin de garde estimée** sous les compteurs sur [mobile
 
 Permettre de choisir une année au toucher, par glissement, à la souris ou au clavier. Filtrer la grille et la liste au relâchement, conserver la répartition des autres années et revenir à la première page. Retirer le filtre au second appui, à la fermeture de la sélection, au changement de maturité ou au passage à la nouvelle année dans Home Assistant. Dans les tuiles, afficher la période de dégustation près de la maturité sans répéter l’onde.
 
-Regrouper les [quatre capteurs de stock](../README.md#compteurs-dans-home-assistant) sur un seul appareil **Wine Manager**. Compter les bouteilles de toutes les clayettes selon les mêmes règles que dans **Ma cave**, indépendamment des filtres. Recalculer les valeurs après chaque écriture confirmée, après restauration et au 1er janvier à minuit, heure locale de Home Assistant. Conserver l’appareil et les identifiants des entités au rechargement.
+Regrouper les [quatre capteurs de stock](statistiques.md#compteurs-dans-home-assistant) sur un seul appareil **Wine Manager**. Compter les bouteilles de toutes les clayettes selon les mêmes règles que dans **Ma cave**, indépendamment des filtres. Recalculer les valeurs après chaque écriture confirmée, après restauration et au 1er janvier à minuit, heure locale de Home Assistant. Conserver l’appareil et les identifiants des entités au rechargement.
 
 Ajouter la recherche par vin, domaine, année, origine, classement, cépage ou arôme, les filtres par type et maturité et le tri par nom, millésime, clayette, maturité, note, quantité ou fin de garde. Pour un vin réparti sur plusieurs clayettes, retenir la première dans l’ordre du plan. Conserver la recherche, les filtres et la page au retour d’une fiche ou du plan des clayettes vers la vue d’origine. Si la page a disparu après un mouvement de stock, afficher la dernière page disponible. Une nouvelle recherche repart de la première page.
 

@@ -1,6 +1,6 @@
 # Wine Manager · Règles de contribution
 
-Ces règles s’appliquent à tout le dépôt. Wine Manager est une intégration Home Assistant avec un panneau utilisable sur téléphone et ordinateur. Lire le [jalon concerné](docs/cahier-des-charges.md) et ses [maquettes](README.md#maquettes) avant de modifier un parcours.
+Ces règles s’appliquent à tout le dépôt. Wine Manager est une intégration Home Assistant avec un panneau utilisable sur téléphone et ordinateur. Lire le [jalon concerné](docs/cahier-des-charges.md) et ses [maquettes](docs/maquettes.md) avant de modifier un parcours.
 
 ## Garder le code simple
 
