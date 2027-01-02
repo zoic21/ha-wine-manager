@@ -1,61 +1,61 @@
 # Wine Manager
 
-Gérez votre cave depuis Home Assistant. Retrouvez une bouteille sur sa clayette, voyez quels vins boire en priorité et gardez une trace de vos dégustations. Le stock, les statistiques et les accords par type de plat fonctionnent sans IA ni sonde.
+Manage your wine cellar from the Home Assistant sidebar. Find a bottle on the shelf, see which wines to open first, and keep your tasting notes in one place. Inventory, reports, and food pairings work without AI or sensors.
 
-[Installation](#installation) · [Première bouteille](#ma-première-bouteille) · [Sur mobile](#wine-manager-sur-mobile) · [Guides](#guides) · [Dernière version stable](https://github.com/zoic21/ha-wine-manager/releases/latest)
+[Installation](#installation) · [Your first bottle](#your-first-bottle) · [On mobile](#on-mobile) · [Guides](#guides) · [Latest stable release](https://github.com/zoic21/ha-wine-manager/releases/latest)
 
-![Vue Ma cave avec les bouteilles en stock et les années de fin de garde](docs/captures/onde-cave-ordinateur.webp)
+![Wine Manager on desktop showing the cellar, bottle counts and the end of each drinking window](docs/captures/onde-cave-ordinateur.webp)
 
 ## Installation
 
-**Home Assistant 2026.12.3 ou ultérieur** et un compte administrateur sont nécessaires pour l’installation.
+You need Home Assistant **2026.12.3 or later** and an administrator account. The Wine Manager panel currently uses French. The guides describe its controls in English and show their location in the original interface.
 
-1. Ouvrez **HACS**, recherchez **Wine Manager** et téléchargez la dernière version stable.
-2. Redémarrez Home Assistant.
-3. Dans **Paramètres → Appareils et services → Ajouter une intégration**, recherchez **Wine Manager** et validez.
-4. Ouvrez **Wine Manager** dans la barre latérale.
+1. Open **HACS**, search for **Wine Manager**, and download the latest stable release.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**. Search for **Wine Manager** and confirm.
+4. Open **Wine Manager** in the sidebar.
 
-**Déjà installé ?** Faites la mise à jour dans HACS et redémarrez Home Assistant. Conservez l’intégration existante pour retrouver votre cave.
+**Already installed?** Update through HACS and restart Home Assistant. Keep the existing integration entry. Removing it and adding it again creates a new cellar.
 
 <details>
-<summary>Wine Manager est introuvable dans HACS ou vous préférez une installation manuelle ?</summary>
+<summary>Can't find Wine Manager in HACS? See alternative installation methods.</summary>
 
-- **Dépôt personnalisé** — dans HACS, ouvrez **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**, puis reprenez à l’étape 1.
-- **Installation manuelle** — téléchargez l’archive **Source code (zip)** de la [dernière version stable](https://github.com/zoic21/ha-wine-manager/releases/latest). Extrayez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant. Vérifiez la présence de `/config/custom_components/wine_manager/manifest.json`, puis reprenez à l’étape 2.
+- **Custom repository** — In HACS, open **Custom repositories** and add `https://github.com/zoic21/ha-wine-manager` as an **Integration**. Return to step 1.
+- **Manual installation** — Download **Source code (zip)** from the [latest stable release](https://github.com/zoic21/ha-wine-manager/releases/latest). Copy `custom_components/wine_manager` into your Home Assistant configuration directory. Check that `/config/custom_components/wine_manager/manifest.json` exists, then continue from step 2.
 
 </details>
 
-## Ma première bouteille
+## Your first bottle
 
-1. Dans **Ma cave**, touchez **+**. La première saisie crée la clayette 1 si vous n’en avez pas encore.
-2. Saisissez le **domaine**. La cuvée et le millésime sont facultatifs. Vérifiez le format (75 cl par défaut) et le prix par bouteille si vous le renseignez.
-3. Choisissez la quantité et la clayette, puis validez. Pour ajouter d’autres bouteilles du même vin, sélectionnez sa fiche existante.
+1. In the cellar, tap **+**. If you have no shelves yet, Wine Manager creates the first one when you save.
+2. Enter the **producer**. The cuvée and vintage are optional. Check the bottle size (75 cl by default) and enter a price per bottle if you know it.
+3. Choose the quantity and shelf, then confirm. To restock the same wine, select its existing record.
 
-Pour retrouver le vin, touchez la pastille de sa tuile. **Ouvrir ici** retire une bouteille de la clayette choisie. En cas d’erreur, touchez **Annuler la sortie** dans la fenêtre de dégustation.
+Tap the location badge on a wine to find it. Opening a bottle from the shelf removes one bottle from that location. If you made a mistake, undo the withdrawal in the tasting dialog.
 
-**Vous ne voyez pas le bouton + ?** Seuls les administrateurs peuvent modifier le stock et les réglages. Les autres comptes peuvent consulter la cave, filtrer les vins et utiliser le sommelier.
+**Can't see the + button?** Only administrators can change stock or settings. Other users can browse the cellar, filter wines, and use the sommelier.
 
-## Wine Manager sur mobile
+## On mobile
 
 <p align="center">
-  <a href="docs/captures/onde-cave-sombre.webp"><img src="docs/captures/onde-cave-sombre.webp" width="31%" alt="Cave sur téléphone en thème sombre"></a>
-  <a href="docs/captures/onde-fiche-mobile.webp"><img src="docs/captures/onde-fiche-mobile.webp" width="31%" alt="Fiche du vin et période de dégustation"></a>
-  <a href="docs/captures/accords-mobile.webp"><img src="docs/captures/accords-mobile.webp" width="31%" alt="Accord viande rouge sur téléphone"></a>
+  <a href="docs/captures/onde-cave-sombre.webp"><img src="docs/captures/onde-cave-sombre.webp" width="31%" alt="Cellar in dark mode"></a>
+  <a href="docs/captures/onde-fiche-mobile.webp"><img src="docs/captures/onde-fiche-mobile.webp" width="31%" alt="Wine details and drinking window"></a>
+  <a href="docs/captures/accords-mobile.webp"><img src="docs/captures/accords-mobile.webp" width="31%" alt="Sommelier recommendation for red meat"></a>
 </p>
 
-*La cave en mode sombre, la période de dégustation d’un vin et une suggestion du sommelier.*
+*Browse the cellar, check when to drink a wine, and find a pairing for dinner.*
 
 ## Guides
 
-- [Gérer la cave](docs/cave.md) — Organiser les clayettes, déplacer des bouteilles et corriger une note.
-- [Fiches et étiquettes](docs/fiches.md) — Scanner une étiquette ou compléter une fiche.
-- [Sommelier et confidentialité](docs/sommelier.md) — Choisir un vin pour un plat ou configurer un agent.
-- [Historique et statistiques](docs/statistiques.md) — Suivre les mouvements, la valeur et les dates de garde.
-- [Réglages et navigation](docs/reglages.md) — Personnaliser l’affichage et connecter des sondes.
-- [Sauvegarde et restauration](docs/sauvegardes.md) — Transférer la cave ou restaurer une copie.
+- [Managing your cellar](docs/cave.md) — Organize shelves, move bottles, and correct a rating.
+- [Wine records and labels](docs/fiches.md) — Scan a label, complete missing details, or edit YAML.
+- [Sommelier and privacy](docs/sommelier.md) — Choose a wine for a dish or connect a conversation agent.
+- [History and statistics](docs/statistiques.md) — Track stock, value, and drinking windows.
+- [Settings and navigation](docs/reglages.md) — Customize the display and connect sensors.
+- [Backup and restore](docs/sauvegardes.md) — Move your cellar or recover an earlier copy.
 
-![Évolution du stock, maturité des vins et répartition de la cave](docs/captures/statistiques-onde-ordinateur.webp)
+![Stock trends, projected maturity and a breakdown of the bottles in the cellar](docs/captures/statistiques-onde-ordinateur.webp)
 
-**Avant un import ou une restauration**, exportez la cave actuelle dans **Réglages → Outils de la cave → Exporter la cave**. La restauration remplace tout le stock et son historique.
+**Before importing or restoring**, export your current cellar from the settings gear under **Cellar tools**. Restoring replaces the entire inventory and its history.
 
-[Versions](CHANGELOG.md) · [Signaler un problème](https://github.com/zoic21/ha-wine-manager/issues) · [Contribution](AGENTS.md) · [Cahier des charges](docs/cahier-des-charges.md) · [Maquettes initiales](docs/maquettes.md)
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/zoic21/ha-wine-manager/issues) · [Contributing](AGENTS.md) · [Requirements](docs/cahier-des-charges.md) · [Original mockups](docs/maquettes.md)

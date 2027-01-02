@@ -1,51 +1,51 @@
-# Maquettes initiales
+# Original mockups
 
 [← Wine Manager](../README.md#guides)
 
-[Ma cave](#ma-cave) · [Sommelier](#sommelier) · [De l’étiquette à la cave](#de-létiquette-à-la-cave)
+[Cellar](#cellar) · [Sommelier](#sommelier) · [From label to cellar](#from-label-to-cellar)
 
-Les maquettes ci-dessous illustrent les parcours envisagés avec une cave fictive de 32 bouteilles. Les [captures de l’intégration](reglages.md#navigation) montrent la navigation actuelle. Dans ces maquettes, la lecture des étiquettes et les réponses du sommelier sont simulées.
+These designs use a fictional 32-bottle cellar. Label recognition and sommelier responses are simulated. See [current screenshots](reglages.md#navigation) for the interface in Home Assistant.
 
-## Ma cave
+## Cellar
 
-Ces maquettes historiques utilisent des photos. Toutes les vues de la cave affichent désormais des [étiquettes virtuelles](fiches.md#étiquettes-virtuelles). Les boutons **−** et **+** ajustent le stock. La pastille sur l’étiquette indique les clayettes du vin et ouvre le plan de la cave.
+The early designs used photos. Today the cellar displays [virtual labels](fiches.md#virtual-labels). Use **−** and **+** to adjust stock. The location badge shows the shelves and opens the plan.
 
-![Grille sur ordinateur avec les compteurs de stock et de maturité, les huit références et les commandes de stock](maquettes/ordinateur-cave.webp)
+![Desktop cellar grid](maquettes/ordinateur-cave.webp)
 
 <p>
-  <a href="maquettes/mobile-cave.webp"><img src="maquettes/mobile-cave.webp" width="31%" alt="Grille sur mobile avec deux vins par ligne"></a>
-  <a href="maquettes/mobile-fiche.webp"><img src="maquettes/mobile-fiche.webp" width="31%" alt="Fiche du vin Les Terrasses 2022 avec six bouteilles réparties sur deux clayettes"></a>
-  <a href="maquettes/mobile-plan.webp"><img src="maquettes/mobile-plan.webp" width="31%" alt="Les quatre bouteilles de la clayette 2 sont sélectionnées, les deux autres se trouvent sur la clayette 4"></a>
+  <a href="maquettes/mobile-cave.webp"><img src="maquettes/mobile-cave.webp" width="31%" alt="Mobile grid"></a>
+  <a href="maquettes/mobile-fiche.webp"><img src="maquettes/mobile-fiche.webp" width="31%" alt="Wine record"></a>
+  <a href="maquettes/mobile-plan.webp"><img src="maquettes/mobile-plan.webp" width="31%" alt="Shelf plan"></a>
 </p>
 
-| Parcours | Mobile | Ordinateur |
+| Task | Mobile | Desktop |
 | --- | --- | --- |
-| Parcourir la cave | [Grille](maquettes/mobile-cave.webp) · [Liste](maquettes/mobile-liste.webp) · [Clayettes](maquettes/mobile-plan.webp) | [Grille](maquettes/ordinateur-cave.webp) · [Liste](maquettes/ordinateur-liste.webp) · [Clayettes](maquettes/ordinateur-plan.webp) |
-| Changer la présentation | [Réglages](maquettes/mobile-reglages.webp) · [Thème sombre](maquettes/mobile-cave-sombre.webp) | [Réglages](maquettes/ordinateur-reglages.webp) · [Thème sombre](maquettes/ordinateur-cave-sombre.webp) |
-| Retrouver un vin | [Filtres](maquettes/mobile-filtres.webp) · [Fiche](maquettes/mobile-fiche.webp) | [Filtres](maquettes/ordinateur-filtres.webp) · [Volet latéral](maquettes/ordinateur-fiche.webp) |
-| Entrer ou sortir des bouteilles | [Ajout](maquettes/mobile-ajout.webp) · [Choix de la clayette](maquettes/mobile-clayette.webp) | [Ajout](maquettes/ordinateur-ajout.webp) · [Choix de la clayette](maquettes/ordinateur-clayette.webp) |
-| Noter une dégustation (captures réelles) | [À l’ouverture](captures/degustation-mobile.png) | [À l’ouverture](captures/degustation-ordinateur.png) |
-| Suivre la cave | [Historique](maquettes/mobile-historique.webp) · [Statistiques](maquettes/mobile-statistiques.webp) | [Historique](maquettes/ordinateur-historique.webp) · [Statistiques](maquettes/ordinateur-statistiques.webp) |
+| Browse | [Grid](maquettes/mobile-cave.webp) · [List](maquettes/mobile-liste.webp) · [Shelves](maquettes/mobile-plan.webp) | [Grid](maquettes/ordinateur-cave.webp) · [List](maquettes/ordinateur-liste.webp) · [Shelves](maquettes/ordinateur-plan.webp) |
+| Change display | [Settings](maquettes/mobile-reglages.webp) · [Dark mode](maquettes/mobile-cave-sombre.webp) | [Settings](maquettes/ordinateur-reglages.webp) · [Dark mode](maquettes/ordinateur-cave-sombre.webp) |
+| Find a wine | [Filters](maquettes/mobile-filtres.webp) · [Wine record](maquettes/mobile-fiche.webp) | [Filters](maquettes/ordinateur-filtres.webp) · [Side panel](maquettes/ordinateur-fiche.webp) |
+| Adjust stock | [Add](maquettes/mobile-ajout.webp) · [Choose shelf](maquettes/mobile-clayette.webp) | [Add](maquettes/ordinateur-ajout.webp) · [Choose shelf](maquettes/ordinateur-clayette.webp) |
+| Record a tasting (actual screenshots) | [When opening a bottle](captures/degustation-mobile.png) | [When opening a bottle](captures/degustation-ordinateur.png) |
+| Track stock | [History](maquettes/mobile-historique.webp) · [Statistics](maquettes/mobile-statistiques.webp) | [History](maquettes/ordinateur-historique.webp) · [Statistics](maquettes/ordinateur-statistiques.webp) |
 
 ## Sommelier
 
-Choisir un plat ou poser une question libre. Chaque proposition indique le vin disponible, la raison de l’accord et la température de service. Depuis la suggestion, on peut ouvrir la fiche ou localiser la bouteille.
+Choose a dish or ask a question. Each recommendation shows an available wine, the reason for the pairing, and a serving temperature. Open the record or locate the bottle from the suggestion.
 
-![Accord entre un agneau rôti et Les Terrasses 2022, avec le champ de question libre](maquettes/ordinateur-sommelier.webp)
+![Sommelier pairing for lamb](maquettes/ordinateur-sommelier.webp)
 
-| Parcours | Mobile | Ordinateur |
+| Task | Mobile | Desktop |
 | --- | --- | --- |
-| Choisir un accord | [Suggestions](maquettes/mobile-sommelier.webp) | [Suggestions](maquettes/ordinateur-sommelier.webp) |
-| Préciser le plat et le budget | [Discussion](maquettes/mobile-discussion.webp) | [Discussion](maquettes/ordinateur-discussion.webp) |
+| Find a pairing | [Suggestions](maquettes/mobile-sommelier.webp) | [Suggestions](maquettes/ordinateur-sommelier.webp) |
+| Refine the dish and budget | [Chat](maquettes/mobile-discussion.webp) | [Chat](maquettes/ordinateur-discussion.webp) |
 
-## De l’étiquette à la cave
+## From label to cellar
 
-L’appareil photo de l’en-tête et le bouton **Ajouter** donnent accès au scanner. Après le cadrage, vérifiez les informations, choisissez la quantité et la clayette, puis validez l’entrée en stock. La maquette de prise de vue est suivie de deux captures de Home Assistant avec une lecture simulée.
+Open the scanner with the camera icon or **Add**. Frame the label, review the details, select a quantity and shelf, then confirm. The camera mockup is followed by two Home Assistant screenshots using simulated recognition.
 
 <p>
-  <a href="maquettes/scan-photo.webp"><img src="maquettes/scan-photo.webp" width="31%" alt="Prise de vue de l’étiquette Les Roches 2021"></a>
-  <a href="captures/lecture-mobile.png"><img src="captures/lecture-mobile.png" width="31%" alt="Fiche préremplie avec les sept mentions de l’étiquette"></a>
-  <a href="captures/apres-lecture-mobile.png"><img src="captures/apres-lecture-mobile.png" width="31%" alt="Fiche des Roches avec une étiquette générée après ajout"></a>
+  <a href="maquettes/scan-photo.webp"><img src="maquettes/scan-photo.webp" width="31%" alt="Camera mockup"></a>
+  <a href="captures/lecture-mobile.png"><img src="captures/lecture-mobile.png" width="31%" alt="Review of simulated label data"></a>
+  <a href="captures/apres-lecture-mobile.png"><img src="captures/apres-lecture-mobile.png" width="31%" alt="Saved wine label"></a>
 </p>
 
-Maquettes initiales du scanner · [Galerie](maquettes/scan-galerie.webp) · [Suggestions de l’IA](maquettes/scan-suggestions.webp) · [Vin déjà en cave](maquettes/scan-doublon.webp) · [Millésime incertain](maquettes/scan-millesime.webp)
+Other scanner designs · [Gallery](maquettes/scan-galerie.webp) · [AI suggestions](maquettes/scan-suggestions.webp) · [Existing wine](maquettes/scan-doublon.webp) · [Uncertain vintage](maquettes/scan-millesime.webp)

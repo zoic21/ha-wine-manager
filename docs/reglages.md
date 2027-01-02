@@ -1,59 +1,56 @@
-# Personnaliser Wine Manager
+# Settings and navigation
 
 [← Wine Manager](../README.md#guides)
 
-[Réglages](#réglages) · [Affichage et tri](#affichage-et-tri) · [Navigation](#navigation)
+[Settings](#settings) · [Display and sorting](#display-and-sorting) · [Navigation](#navigation)
 
-## Réglages
+## Settings
 
-Avec un compte administrateur, ouvrez **Wine Manager** dans la barre latérale de Home Assistant, puis touchez la roue dentée du panneau. Tous les réglages sont regroupés ici. Chaque section repliée résume vos choix. Vous pouvez passer d’une section à l’autre avant d’appuyer sur **Enregistrer**.
+As an administrator, open **Wine Manager** from the Home Assistant sidebar and tap the gear. Each collapsed section summarizes your choices. You can edit several sections before tapping **Save**.
 
-- **Affichage** — choisissez la vue de démarrage du foyer (Grille, Liste ou Clayettes) et comparez les deux styles d’étiquettes. Changer de vue dans la cave reste temporaire.
-- **Cave et capteurs** — indiquez la capacité en bouteilles et sélectionnez les capteurs de température et d’humidité. Vous pouvez masquer les mesures sans retirer les capteurs. Un appui sur une mesure ouvre sa fiche Home Assistant.
-- **Intelligence artificielle** — configurez le sommelier, la lecture des étiquettes et, si nécessaire, une tâche distincte pour les fiches et les accords.
-- **Outils de la cave** — complétez ou corrigez les fiches, consultez les [sauvegardes automatiques](sauvegardes.md#sauvegardes-automatiques) ou transférez la cave par fichier JSON. Enregistrez vos modifications avant de lancer un traitement ou une restauration.
-
-<p align="center">
-  <a href="captures/etiquettes-reglages.png"><img src="captures/etiquettes-reglages.png" width="31%" alt="Choix du style d’étiquette"></a>
-  <a href="captures/cave-capteurs-mobile.png"><img src="captures/cave-capteurs-mobile.png" width="31%" alt="Capacité et sondes de la cave"></a>
-  <a href="captures/sauvegarde-mobile.png"><img src="captures/sauvegarde-mobile.png" width="31%" alt="Outils de sauvegarde"></a>
-</p>
-
-*Affichage, sondes de la cave et outils de sauvegarde.*
-
-## Affichage et tri
-
-Après avoir consulté le plan des clayettes, revenez en grille ou en liste pour retrouver votre page. Une nouvelle recherche repart de la première page.
-
-Dans **Ma cave**, ouvrez **Par page** sous la grille sur téléphone. En liste ou sur grand écran, ce menu se trouve près du sélecteur de vue. La grille propose **4, 8, 12, 24, 48 ou 96** vins et la liste **5, 10, 20, 50 ou 100**. Les deux vues proposent aussi **Tous les vins**. En mode **Auto**, la grille affiche deux rangées de 2, 3 ou 4 vins selon la largeur. Dans ce même mode, la liste affiche 5 vins sur petit écran et 10 sur grand écran.
-
-Chaque utilisateur retrouve son choix dans le même navigateur, y compris en lecture seule. La grille et la liste mémorisent chacune leur réglage.
-
-En liste, l’en-tête reste visible pendant le défilement. Les nombres de vins et de bouteilles tiennent compte de la recherche et des filtres sur l’ensemble des pages. Appuyez sur le nombre de vins pour trier par nom ou sur le nombre de bouteilles pour trier par quantité. Un second appui inverse le tri.
-
-Sur ordinateur, vous pouvez aussi trier directement par **Millésime**, **Clayette**, **Maturité** ou **Note**. Sur téléphone, le millésime reste près du domaine et ces tris sont accessibles dans **Filtrer et trier**.
+- **Display** sets the household’s starting view (grid, list, or shelves) and lets you compare the two [label styles](fiches.md#virtual-labels). Switching views in the cellar is temporary.
+- **Cellar and sensors** sets the bottle capacity and connects temperature and humidity sensors. You can hide readings without removing the sensors. Tap a reading to open its Home Assistant details.
+- **Artificial intelligence** configures the [sommelier](sommelier.md), label scanning, and an optional separate task for wine records and pairings.
+- **Cellar tools** lets you [update several wines](fiches.md#update-several-wines), review [nightly backups](sauvegardes.md#automatic-backups), or transfer your cellar via JSON. Save pending changes before starting a batch or restoring a backup.
 
 <p align="center">
-  <a href="captures/liste-ordinateur.png"><img src="captures/liste-ordinateur.png" width="76%" alt="Cave en liste"></a>
-  <a href="captures/liste-mobile.png"><img src="captures/liste-mobile.png" width="20%" alt="Choix du nombre de vins par page"></a>
+  <a href="captures/etiquettes-reglages.png"><img src="captures/etiquettes-reglages.png" width="31%" alt="Label style previews"></a>
+  <a href="captures/cave-capteurs-mobile.png"><img src="captures/cave-capteurs-mobile.png" width="31%" alt="Cellar capacity and sensors"></a>
+  <a href="captures/sauvegarde-mobile.png"><img src="captures/sauvegarde-mobile.png" width="31%" alt="Backup and transfer tools"></a>
 </p>
 
-*La vue Liste et le choix du nombre de vins par page.*
+## Display and sorting
+
+In the mobile grid, look for **Per page** below the wines. In list view or on a large screen, look beside the view selector.
+
+| View | Page sizes | Auto |
+| --- | --- | --- |
+| Grid | 4, 8, 12, 24, 48, 96, or all | Two rows of 2, 3, or 4 wines depending on width |
+| List | 5, 10, 20, 50, 100, or all | 5 wines on small screens and 10 on large screens |
+
+The browser remembers each user’s choice separately for grid and list, including for read-only users. Returning from the shelf plan restores your page. A new search starts on page one.
+
+The list header stays visible as you scroll. Counts include all matching pages. Tap the wine count to sort by name or the bottle count to sort by quantity. Tap again to reverse the order.
+
+On desktop, you can also tap the **Vintage**, **Shelf**, **Maturity**, or **Rating** heading. On phones, the vintage appears beside the producer. Use **Filter and sort** for these options.
+
+<p align="center">
+  <a href="captures/liste-ordinateur.png"><img src="captures/liste-ordinateur.png" width="76%" alt="Desktop list with sortable columns"></a>
+  <a href="captures/liste-mobile.png"><img src="captures/liste-mobile.png" width="20%" alt="Page size choices on a phone"></a>
+</p>
 
 ## Navigation
 
-Avec un compte administrateur, le menu de Home Assistant apparaît quand la barre latérale est masquée. Pour les autres comptes, Home Assistant gère la flèche de retour. Après un changement d’onglet, cette flèche ramène à l’onglet précédent.
+The four tabs appear at the bottom on phones and at the top on desktop. In the cellar, switch between grid, list, and shelves. Tap a label to open its wine record.
 
-Le violet prune identifie l’onglet actif, les actions et les sélections de Wine Manager. Il s’adapte au thème clair et au thème sombre de Home Assistant. La maturité, le type de vin et le sens des mouvements conservent leurs couleurs. Pour chaque type de vin, l’étiquette, la pastille, l’onde **Quand boire ?** et les jauges du **Profil gustatif** déclinent une même teinte.
+Administrators see the Home Assistant menu when the sidebar is hidden. For other users, Home Assistant handles the back arrow. After switching tabs, use it to return to the previous tab.
 
-Les quatre onglets de Home Assistant restent en bas sur téléphone et en haut sur ordinateur. Dans **Ma cave**, choisissez **Grille**, **Liste** ou **Clayettes**. Touchez une étiquette pour ouvrir la fiche du vin.
+Plum highlights the active tab, actions, and selections in light and dark themes. Maturity and stock movements have their own colors. Each wine type has a consistent hue across its label, badge, drinking window, and taste profile.
 
-La croix en haut à gauche ferme la fiche ou le détail d’une statistique. Sur mobile, vous pouvez aussi faire glisser le volet vers le bas. Sur ordinateur, un trait apparaît au survol du bord gauche du volet. Faites-le glisser pour ajuster la largeur ou sélectionnez-le avec **Tab** et utilisez les flèches **←** et **→**. Un double-clic rétablit la largeur initiale.
+Use the **×** at the top left to close a wine record or statistics panel. On a phone, you can also swipe down. On desktop, hover over the left edge and drag the handle to resize the panel. You can also focus the handle with **Tab** and use **←** or **→**. Double-click to reset the width.
 
 <p align="center">
-  <a href="captures/onde-cave-mobile.webp"><img src="captures/onde-cave-mobile.webp" width="31%" alt="Cave sur téléphone en thème clair"></a>
-  <a href="captures/onde-cave-sombre.webp"><img src="captures/onde-cave-sombre.webp" width="31%" alt="Cave sur téléphone en thème sombre"></a>
-  <a href="captures/onde-fiche-mobile.webp"><img src="captures/onde-fiche-mobile.webp" width="31%" alt="Fiche du vin et période de dégustation"></a>
+  <a href="captures/onde-cave-mobile.webp"><img src="captures/onde-cave-mobile.webp" width="31%" alt="Cellar in light mode"></a>
+  <a href="captures/onde-cave-sombre.webp"><img src="captures/onde-cave-sombre.webp" width="31%" alt="Cellar in dark mode"></a>
+  <a href="captures/onde-fiche-mobile.webp"><img src="captures/onde-fiche-mobile.webp" width="31%" alt="Wine details and drinking window"></a>
 </p>
-
-*La cave en thèmes clair et sombre, puis la fiche détaillée.*
