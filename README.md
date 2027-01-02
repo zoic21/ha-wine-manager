@@ -12,7 +12,8 @@ Ajoutez un vin à la main ou à partir d’une étiquette. La grille, la liste e
 
 Home Assistant 2026.12.3 ou ultérieur. La gestion manuelle fonctionne sans sonde, compte externe ni service d’IA.
 
-- **Avec HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**. Ouvrez Wine Manager et téléchargez la version stable `1.4.1`.
+- **Avec HACS (recommandé)** — ouvrez **HACS** dans Home Assistant, recherchez **Wine Manager**, ouvrez sa fiche et téléchargez la dernière version stable.
+- **Si Wine Manager n’apparaît pas dans HACS** — dans **Dépôts personnalisés**, ajoutez `https://github.com/zoic21/ha-wine-manager` comme **Intégration**, puis recherchez **Wine Manager** et téléchargez la dernière version stable.
 - **Manuellement** — extrayez l’[archive de la version 1.4.1](https://github.com/zoic21/ha-wine-manager/archive/refs/tags/1.4.1.zip). Copiez le dossier `custom_components/wine_manager` dans le répertoire de configuration de Home Assistant en conservant cette arborescence. Vous devez obtenir `/config/custom_components/wine_manager/manifest.json`.
 
 Redémarrez Home Assistant, puis ouvrez **Paramètres → Appareils et services → Ajouter une intégration → Wine Manager**. Validez et ouvrez **Wine Manager** depuis la barre latérale.
