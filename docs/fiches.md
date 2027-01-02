@@ -18,11 +18,23 @@ Dans **Wine Manager → Réglages → Intelligence artificielle → Lecture des 
 
 Avant de scanner une bouteille, consultez les [données transmises au fournisseur IA](sommelier.md#données).
 
+<p align="center">
+  <a href="captures/lecture-mobile.png"><img src="captures/lecture-mobile.png" width="38%" alt="Informations lues sur une étiquette"></a>
+  <a href="captures/apres-lecture-mobile.png"><img src="captures/apres-lecture-mobile.png" width="38%" alt="Fiche après lecture"></a>
+</p>
+
+*Lecture simulée d’une étiquette, puis fiche enregistrée dans la cave.*
+
 ## Compléter une fiche
 
 Dans **Ma cave**, ouvrez **Filtrer et trier** en grille ou en liste, activez **À compléter** puis touchez **Appliquer**. Le filtre affiche les vins en stock auxquels il manque le domaine, le pays, la région, les cépages ou les accords. Un accord écrit ou un seul score, même à 0 %, suffit pour les accords. Les champs manquants apparaissent sur la carte et dans la fiche. Une fois la fiche complétée et enregistrée, elle disparaît des résultats filtrés.
 
-Aperçus · [Filtre sur mobile](captures/filtre-mobile.webp) · [Grille sur ordinateur](captures/a-completer-ordinateur.webp)
+<p align="center">
+  <a href="captures/a-completer-ordinateur.webp"><img src="captures/a-completer-ordinateur.webp" width="76%" alt="Vins dont la fiche est à compléter"></a>
+  <a href="captures/filtre-mobile.webp"><img src="captures/filtre-mobile.webp" width="20%" alt="Filtre À compléter"></a>
+</p>
+
+*Le filtre À compléter permet de retrouver les fiches incomplètes.*
 
 - Vérifiez le **format**. Vous pouvez choisir une contenance dans la liste ou saisir une autre valeur en centilitres, par exemple `72,5`. Les formats enregistrés sont proposés lors des prochains ajouts.
 - Dans **Cépages**, touchez **Ajouter** pour chercher un cépage puis recommencez pour chaque variété de l’assemblage. La croix retire uniquement le cépage choisi. Vous pouvez ajouter une variété absente de la liste.
@@ -31,14 +43,29 @@ Aperçus · [Filtre sur mobile](captures/filtre-mobile.webp) · [Grille sur ordi
 
 ## Remarque et conseils de dégustation
 
-- Dans **Remarque**, indiquez par exemple où vous avez découvert le vin ou qui vous l’a offert. Ce texte facultatif apparaît [sous le stock de la fiche](captures/remarque-mobile.png), indépendamment des dégustations. Pour le retirer, videz le champ puis enregistrez. Tous les utilisateurs de la cave peuvent le lire. Wine Manager le conserve dans les sauvegardes et ne le transmet pas à l’IA.
+- Dans **Remarque**, indiquez par exemple où vous avez découvert le vin ou qui vous l’a offert. Ce texte facultatif apparaît sous le stock de la fiche, indépendamment des dégustations. Pour le retirer, videz le champ puis enregistrez. Tous les utilisateurs de la cave peuvent le lire. Wine Manager le conserve dans les sauvegardes et ne le transmet pas à l’IA.
 - Les années de garde et les accords écrits sont directement accessibles. Les scores se règlent dans **Accords par plat (%)**. Les anciennes dates d’achat restent consultables sur la fiche.
 - Dans **Service et carafage**, saisissez librement la température de service, puis les conseils de carafage dans le champ suivant. Le texte peut occuper plusieurs lignes. Chaque vin garde ses propres indications sans suggestion automatique à la saisie.
+
+<p align="center">
+  <a href="captures/remarque-mobile.png"><img src="captures/remarque-mobile.png" width="31%" alt="Remarque sur la fiche du vin"></a>
+  <a href="captures/service-mobile.png"><img src="captures/service-mobile.png" width="31%" alt="Service et carafage"></a>
+  <a href="captures/fiche-profil-mobile.png"><img src="captures/fiche-profil-mobile.png" width="31%" alt="Profil et dégustations"></a>
+</p>
+
+*Remarque, conseils de service et profil du vin.*
 
 ## Compléter avec l’IA
 
 - Dans **Ajouter un vin** ou **Modifier le vin**, indiquez le domaine et les caractéristiques que vous connaissez. **Compléter avec l’IA** propose uniquement les informations manquantes, y compris sur une fiche importée. Ouvrez **À vérifier** pour voir les rubriques complétées. Le bouton **Retirer** annule les suggestions et conserve vos corrections manuelles.
 - Le **profil gustatif** est une estimation de l’IA. Il décrit les arômes et indique la puissance, les tanins, l’acidité et la sucrosité sur 100. Consultez-le sur la fiche du vin ou dans **À vérifier** quand il vient d’être proposé. Vous pouvez [noter votre dégustation](cave.md#noter-un-vin-à-louverture) à l’ouverture de la bouteille.
+
+<p align="center">
+  <a href="captures/edition-ordinateur.png"><img src="captures/edition-ordinateur.png" width="76%" alt="Édition de la fiche sur ordinateur"></a>
+  <a href="captures/edition-mobile.png"><img src="captures/edition-mobile.png" width="20%" alt="Édition des caractéristiques du vin"></a>
+</p>
+
+*Modification d’une fiche sur ordinateur et sur téléphone.*
 
 ## Étiquettes virtuelles
 
@@ -50,7 +77,12 @@ Sous l’étiquette, faites défiler la fiche pour retrouver les cépages, le pr
 
 Dans **Quand boire ?**, la partie colorée de l’onde représente la période de dégustation indiquée sur la fiche. Le trait vertical repère l’année en cours dans Home Assistant. Si une seule date est connue, la fiche affiche uniquement cette indication.
 
-Aperçus · [Fiche sur mobile](captures/onde-fiche-mobile.webp) · [Fiche sur ordinateur](captures/onde-fiche-ordinateur.webp)
+<p align="center">
+  <a href="captures/onde-fiche-ordinateur.webp"><img src="captures/onde-fiche-ordinateur.webp" width="76%" alt="Fiche du vin ouverte à côté de la cave"></a>
+  <a href="captures/onde-fiche-mobile.webp"><img src="captures/onde-fiche-mobile.webp" width="20%" alt="Fiche du vin et période de dégustation"></a>
+</p>
+
+*La période de dégustation et les emplacements figurent sur la fiche du vin.*
 
 Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la même cave fictive, puis le réglage associé.
 
@@ -65,8 +97,6 @@ Ces captures de Home Assistant montrent les styles Gravure et Monogramme sur la 
 Pour les fiches et les accords, Wine Manager utilise la tâche des étiquettes par défaut. Vous pouvez choisir une tâche distincte dans **Réglages → Intelligence artificielle**. Si vous y activez la recherche web, l’IA privilégie les informations du domaine pour la cuvée et le millésime choisis. Le fournisseur peut facturer les recherches. Vérifiez les propositions avant d’enregistrer.
 
 La demande de complément utilise la description du vin, les conseils, les accords et le profil déjà disponibles. Elle exclut la date d’achat, le prix, les quantités, les emplacements, la note et les commentaires personnels. Le millésime et le format se renseignent à la main ou par lecture de l’étiquette.
-
-Captures de Home Assistant avec une fiche fictive et des réponses IA simulées · [Service et carafage](captures/service-mobile.png) · [Résumé après repli](captures/service-replie-mobile.png) · [Édition mobile](captures/edition-mobile.png) · [Profil et accords sur mobile](captures/fiche-profil-mobile.png) · [Édition sur ordinateur](captures/edition-ordinateur.png)
 
 ## Compléter tous les vins avec l’IA
 
@@ -83,7 +113,12 @@ Vous pouvez aussi recalculer la température de service, le carafage, les cépag
 
 Vous pouvez fermer le panneau et revenir au même endroit. **Arrêter** laisse finir la demande en cours. Les réponses déjà obtenues suivent le mode choisi. Une erreur de l’IA sur un vin ne bloque pas les suivants. Wine Manager ignore les fiches modifiées entre-temps et les doublons. Le stock reste intact. Un redémarrage de Home Assistant ou un rechargement de l’intégration interrompt le traitement et efface les propositions en attente. Les lots enregistrés sont conservés.
 
-Captures de Home Assistant avec des vins fictifs et une IA simulée · [Choix des champs sur mobile](captures/completion-mobile.webp) · [Aperçu sur ordinateur](captures/completion-ordinateur.webp)
+<p align="center">
+  <a href="captures/completion-ordinateur.webp"><img src="captures/completion-ordinateur.webp" width="76%" alt="Vérification des modifications proposées"></a>
+  <a href="captures/completion-mobile.webp"><img src="captures/completion-mobile.webp" width="20%" alt="Champs à compléter"></a>
+</p>
+
+*Exemple de sélection de champs et de vérification des propositions de l’IA. Réponses simulées.*
 
 ## Corriger les domaines et les régions
 
@@ -96,11 +131,23 @@ Pour les noms sans séparation claire, **Analyser avec l’IA** demande à la t�
 
 Les propositions qui créeraient un doublon sont écartées. Si la cave a changé depuis l’aperçu, rouvrez la fenêtre. Aucune correction ne modifie les quantités, les emplacements ou les dégustations.
 
-Captures de Home Assistant avec des vins fictifs et une IA simulée · [Aperçu sur mobile](captures/corrections-mobile.webp) · [Aperçu sur ordinateur](captures/corrections-ordinateur.webp)
+<p align="center">
+  <a href="captures/corrections-ordinateur.webp"><img src="captures/corrections-ordinateur.webp" width="76%" alt="Corrections des domaines et régions"></a>
+  <a href="captures/corrections-mobile.webp"><img src="captures/corrections-mobile.webp" width="20%" alt="Sélection des corrections"></a>
+</p>
+
+*Vérifiez les corrections proposées avant de les appliquer. Réponses simulées.*
 
 ## Modifier un vin en YAML
 
-Dans **Modifier le vin** ou **Ajouter un vin**, ouvrez le [menu ⋮ en haut à droite](captures/menu-yaml-mobile.png) puis choisissez **Modifier en YAML**. L’[éditeur de Home Assistant](captures/edition-yaml-ordinateur.png) reprend vos saisies. Vous pouvez enregistrer directement ou choisir **⋮ → Modifier visuellement** pour vérifier le résultat avant de valider.
+Dans **Modifier le vin** ou **Ajouter un vin**, ouvrez le **menu ⋮** en haut à droite puis choisissez **Modifier en YAML**. L’éditeur de Home Assistant reprend vos saisies. Vous pouvez enregistrer directement ou choisir **⋮ → Modifier visuellement** pour vérifier le résultat avant de valider.
+
+<p align="center">
+  <a href="captures/edition-yaml-ordinateur.png"><img src="captures/edition-yaml-ordinateur.png" width="76%" alt="Fiche dans l’éditeur YAML"></a>
+  <a href="captures/menu-yaml-mobile.png"><img src="captures/menu-yaml-mobile.png" width="20%" alt="Menu de modification en YAML"></a>
+</p>
+
+*Le menu ⋮ permet de basculer entre le formulaire et le YAML.*
 
 Le YAML représente la fiche entière. Si vous retirez une clé facultative, sa valeur sera effacée à l’enregistrement. Le stock, les emplacements, les dégustations et le profil gustatif restent séparés. En cas d’erreur, corrigez le texte dans l’éditeur ou fermez avec **Annuler** pour abandonner vos changements.
 

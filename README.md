@@ -2,7 +2,7 @@
 
 Gérez votre cave depuis Home Assistant. Retrouvez une bouteille sur sa clayette, voyez quels vins boire en priorité et gardez une trace de vos dégustations. Le stock, les statistiques et les accords par type de plat fonctionnent sans IA ni sonde.
 
-[Installation](#installation) · [Première bouteille](#ma-première-bouteille) · [Guides](#guides) · [Dernière version stable](https://github.com/zoic21/ha-wine-manager/releases/latest)
+[Installation](#installation) · [Première bouteille](#ma-première-bouteille) · [Sur mobile](#wine-manager-sur-mobile) · [Guides](#guides) · [Dernière version stable](https://github.com/zoic21/ha-wine-manager/releases/latest)
 
 ![Vue Ma cave avec les bouteilles en stock et les années de fin de garde](docs/captures/onde-cave-ordinateur.webp)
 
@@ -35,16 +35,26 @@ Pour retrouver le vin, touchez la pastille de sa tuile. **Ouvrir ici** retire un
 
 **Vous ne voyez pas le bouton + ?** Seuls les administrateurs peuvent modifier le stock et les réglages. Les autres comptes peuvent consulter la cave, filtrer les vins et utiliser le sommelier.
 
+## Wine Manager sur mobile
+
+<p align="center">
+  <a href="docs/captures/onde-cave-sombre.webp"><img src="docs/captures/onde-cave-sombre.webp" width="31%" alt="Cave sur téléphone en thème sombre"></a>
+  <a href="docs/captures/onde-fiche-mobile.webp"><img src="docs/captures/onde-fiche-mobile.webp" width="31%" alt="Fiche du vin et période de dégustation"></a>
+  <a href="docs/captures/accords-mobile.webp"><img src="docs/captures/accords-mobile.webp" width="31%" alt="Accord viande rouge sur téléphone"></a>
+</p>
+
+*La cave en mode sombre, la période de dégustation d’un vin et une suggestion du sommelier.*
+
 ## Guides
 
-| Je veux… | Guide |
-| --- | --- |
-| Organiser les clayettes, déplacer des bouteilles ou corriger une note | [Gérer la cave](docs/cave.md) |
-| Compléter une fiche, scanner une étiquette ou modifier le YAML | [Fiches et étiquettes](docs/fiches.md) |
-| Choisir un vin pour un plat ou configurer un agent de conversation | [Sommelier et confidentialité](docs/sommelier.md) |
-| Comprendre les compteurs, la valeur et les dates de garde | [Historique et statistiques](docs/statistiques.md) |
-| Régler l’affichage ou connecter des sondes | [Réglages et navigation](docs/reglages.md) |
-| Changer d’installation ou retrouver une ancienne copie | [Sauvegarde et restauration](docs/sauvegardes.md) |
+- [Gérer la cave](docs/cave.md) — Organiser les clayettes, déplacer des bouteilles et corriger une note.
+- [Fiches et étiquettes](docs/fiches.md) — Scanner une étiquette ou compléter une fiche.
+- [Sommelier et confidentialité](docs/sommelier.md) — Choisir un vin pour un plat ou configurer un agent.
+- [Historique et statistiques](docs/statistiques.md) — Suivre les mouvements, la valeur et les dates de garde.
+- [Réglages et navigation](docs/reglages.md) — Personnaliser l’affichage et connecter des sondes.
+- [Sauvegarde et restauration](docs/sauvegardes.md) — Transférer la cave ou restaurer une copie.
+
+![Évolution du stock, maturité des vins et répartition de la cave](docs/captures/statistiques-onde-ordinateur.webp)
 
 **Avant un import ou une restauration**, exportez la cave actuelle dans **Réglages → Outils de la cave → Exporter la cave**. La restauration remplace tout le stock et son historique.
 

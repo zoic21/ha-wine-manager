@@ -42,7 +42,12 @@ Pour revenir à une date antérieure, ouvrez **Réglages → Outils de la cave �
 
 Pour vous protéger aussi d’une panne du disque, gardez un export JSON ou une sauvegarde complète de Home Assistant sur un autre support.
 
-Aperçus · [Réglages sur mobile](captures/sauvegarde-mobile.png) · [Aperçu sur mobile](captures/restauration-mobile.png) · [Aperçu sur ordinateur](captures/restauration-ordinateur.png)
+<p align="center">
+  <a href="captures/restauration-ordinateur.png"><img src="captures/restauration-ordinateur.png" width="76%" alt="Aperçu de la sauvegarde avant restauration"></a>
+  <a href="captures/restauration-mobile.png"><img src="captures/restauration-mobile.png" width="20%" alt="Choix de la sauvegarde"></a>
+</p>
+
+*Vérifiez la date et les quantités avant de restaurer une copie.*
 
 ## Récupérer une cave après une mise à jour
 
